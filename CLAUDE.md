@@ -150,6 +150,7 @@ document.querySelector('[data-nav="X"]').classList.add('active');
 | `GET /api/audio/all-dates` | همه تاریخ‌های انتشار صوت (برای تقویم) |
 | `GET /api/videos/categories` | دسته‌بندی ویدیو |
 | `GET /api/videos/all-dates` | همه تاریخ‌های انتشار ویدیو (برای تقویم) |
+| `GET /api/videos/latest?limit=` | «آخرین ویدیوها»ی خانه — ویدیوهای استوری (`vertical=1`، تیک «ویدیوی عمودی (استوری)») را برنمی‌گرداند |
 | `GET /api/gallery/categories` | دسته‌بندی گالری |
 | `GET /api/wp?path=...` | پروکسی WordPress REST API |
 | `GET /api/lectures/categories` · `posts?cat=ID` · `latest?n=10` · `all-dates` | سخنرانی‌ها از نسخهٔ محلی (شکل فشرده `{id,date,title,thumb}`)؛ تا آماده نشده 503 |

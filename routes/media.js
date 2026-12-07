@@ -7,9 +7,10 @@ app.get('/api/gallery/latest',(req,res)=>{
     const limit=Math.min(parseInt(req.query.limit||'8'),20);
     mainDb.all('SELECT * FROM gallery_photos ORDER BY created_at DESC LIMIT ?',[limit],(err,rows)=>res.json(rows||[]));
 });
+// «آخرین ویدیوها»ی صفحهٔ خانه: ویدیوهای استوری (تیک «ویدیوی عمودی (استوری)» = vertical) فقط در نوار استوری‌اند
 app.get('/api/videos/latest',(req,res)=>{
     const limit=Math.min(parseInt(req.query.limit||'5'),20);
-    mainDb.all(`SELECT vi.*, COALESCE(NULLIF(vi.thumbnail,''), vc.cover) as thumbnail, COALESCE(vc.cover,'') as _catCover FROM video_items vi LEFT JOIN video_categories vc ON vi.category_id=vc.id ORDER BY COALESCE(vi.publish_date, vi.created_at) DESC LIMIT ?`,[limit],(err,rows)=>res.json(rows||[]));
+    mainDb.all(`SELECT vi.*, COALESCE(NULLIF(vi.thumbnail,''), vc.cover) as thumbnail, COALESCE(vc.cover,'') as _catCover FROM video_items vi LEFT JOIN video_categories vc ON vi.category_id=vc.id WHERE COALESCE(vi.vertical,0)=0 ORDER BY COALESCE(vi.publish_date, vi.created_at) DESC LIMIT ?`,[limit],(err,rows)=>res.json(rows||[]));
 });
 app.get('/api/audio/search',(req,res)=>{
     const q=(req.query.q||'').trim().substring(0,100);

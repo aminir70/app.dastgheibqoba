@@ -440,10 +440,16 @@ test('ویدیو: ویرایش با پرچم vertical و publish_date در GETه
   assert.match(it.embed_url, /videohash\/newhash9\//);
   assert.equal((await form('PUT', `/api/admin/video/items/${vItem}`, { title: '' })).status, 400);
 
-  const latest = (await get('/api/videos/latest?limit=3')).body;
+  // ویدیوی استوری (vertical) در «آخرین ویدیوها»ی خانه نمی‌آید؛ با برداشتن تیک برمی‌گردد
+  let latest = (await get('/api/videos/latest?limit=20')).body;
+  assert.ok(!latest.some(v => v.id === vItem), 'ویدیوی استوری نباید در آخرین ویدیوها باشد');
+  assert.ok(latest.every(v => !v.vertical));
+  await form('PUT', `/api/admin/video/items/${vItem}`, { title: 'عنوان ویدیوی ویرایش‌شده', publish_date: '1404/06/07' });
+  latest = (await get('/api/videos/latest?limit=3')).body;
   assert.ok(latest.length <= 3);
   assert.equal(latest[0].id, vItem);
-  assert.equal(latest[0].vertical, 1);
+  assert.equal(latest[0].vertical, 0);
+  await form('PUT', `/api/admin/video/items/${vItem}`, { title: 'عنوان ویدیوی ویرایش‌شده', publish_date: '1404/06/07', vertical: '1' });
   const dates = (await get('/api/videos/all-dates')).body.find(v => v.id === vItem);
   assert.equal(dates.publish_date, '1404/06/07');
   assert.match(dates.embed_url, /newhash9/);
