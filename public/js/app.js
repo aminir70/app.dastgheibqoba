@@ -428,62 +428,22 @@ function startSliderAuto() {
 // آخرین رسانه‌های صفحه اصلی
 // ====================================================
 // ====================================================
-// بخش استوری صفحه اصلی (ویدیوهای دستهٔ «کلیپ»)
+// بخش استوری صفحه اصلی (ویدیوهای تیک‌دار «ویدیوی عمودی (استوری)» از هر دسته)
 // ====================================================
-let _homeStoryCat = null, _homeStoryItems = [];
-
-// جمع‌آوری ویدیوهای یک دسته و همهٔ زیردسته‌هایش
-async function _collectCategoryVideos(catId) {
-    const out = [], seen = new Set();
-    async function walk(id) {
-        try {
-            const items = await fetch('/api/videos/categories/' + encodeURIComponent(id) + '/items').then(r => r.json());
-            if (Array.isArray(items)) items.forEach(v => { if (!seen.has(v.id)) { seen.add(v.id); out.push(v); } });
-        } catch(e) {}
-        try {
-            const subs = await fetch('/api/videos/categories?parent_id=' + encodeURIComponent(id)).then(r => r.json());
-            if (Array.isArray(subs)) for (const sc of subs) await walk(sc.id);
-        } catch(e) {}
-    }
-    await walk(catId);
-    return out;
-}
-
-async function _findClipCategory() {
-    const match = c => /کلیپ/.test(c.name || '');
-    let roots = [];
-    try { roots = await sharedJson('/api/videos/categories'); } catch(e) {}
-    if (!Array.isArray(roots)) return null;
-    const found = roots.find(match);
-    if (found) return found;
-    for (const c of roots) {
-        if (c.sub_count > 0) {
-            try {
-                const kids = await fetch('/api/videos/categories?parent_id=' + encodeURIComponent(c.id)).then(r => r.json());
-                const f = (kids || []).find(match);
-                if (f) return f;
-            } catch(e) {}
-        }
-    }
-    return null;
-}
+let _homeStoryItems = [];
 
 async function loadHomeStories() {
     const sec = document.getElementById('home-story-section');
     const strip = document.getElementById('home-story-strip');
     if (!sec || !strip) return;
     try {
-        const cat = await _findClipCategory();
-        if (!cat) return;
-        const items = await _collectCategoryVideos(cat.id);
+        // استوری = هر ویدیویی که در پنل تیک «ویدیوی عمودی (استوری)» دارد، از هر دسته‌ای؛ جدیدترین اول (ترتیب سرور).
+        // همین ویدیوها در «آخرین ویدیوها» نمی‌آیند.
+        const r = await fetch('/api/videos/latest?stories=1&limit=100');
+        if (!r.ok) return;
+        const items = await r.json();
         if (!Array.isArray(items) || !items.length) return;
-        // جدیدترین بر اساس تاریخ (publish_date و در نبودش created_at)
-        items.sort((a, b) => {
-            const ka = (a.publish_date && a.publish_date.trim()) ? a.publish_date : (a.created_at || '');
-            const kb = (b.publish_date && b.publish_date.trim()) ? b.publish_date : (b.created_at || '');
-            return kb.localeCompare(ka);
-        });
-        _homeStoryCat = cat; _homeStoryItems = items;
+        _homeStoryItems = items;
         strip.innerHTML = items.slice(0, 10).map(v => {
             const thumb = safeUrl(v.thumbnail || v._catCover || '');
             const t = thumb ? `<img src="${thumb}" loading="lazy" class="w-full h-full object-cover" data-error="uiHideSelf">` : '';
@@ -506,22 +466,14 @@ async function loadHomeStories() {
 
 function openHomeStory(id) {
     if (typeof _renderReels === 'function' && _homeStoryItems.length) {
-        _renderReels(_homeStoryItems, (_homeStoryCat && _homeStoryCat.name) || 'استوری', id);
+        _renderReels(_homeStoryItems, 'استوری', id);
     }
 }
 
+// «مشاهده همه»: همهٔ استوری‌ها در نمای ریلز، از جدیدترین
 function openHomeStoriesAll() {
-    const cat = _homeStoryCat; if (!cat) return;
-    navToScreen('media');
-    setTimeout(() => {
-        try { switchMediaTab('video'); } catch(e) {}
-        setTimeout(() => {
-            try {
-                if (cat.sub_count > 0 && typeof videoNavToSub === 'function') videoNavToSub(cat.id, cat.name, cat.video_count);
-                else if (typeof loadVideoList === 'function') loadVideoList(cat.id, cat.name, (_homeStoryItems || []).length);
-            } catch(e) {}
-        }, 120);
-    }, 120);
+    if (!_homeStoryItems.length) return;
+    openHomeStory(_homeStoryItems[0].id);
 }
 
 let _homeLatestImages = [], _homeLatestVideos = [], _homeLatestAudios = [];

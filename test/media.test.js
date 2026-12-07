@@ -444,6 +444,10 @@ test('ویدیو: ویرایش با پرچم vertical و publish_date در GETه
   let latest = (await get('/api/videos/latest?limit=20')).body;
   assert.ok(!latest.some(v => v.id === vItem), 'ویدیوی استوری نباید در آخرین ویدیوها باشد');
   assert.ok(latest.every(v => !v.vertical));
+  // ?stories=1: فقط ویدیوهای استوری (نوار استوری خانه)، از هر دسته
+  const stories = (await get('/api/videos/latest?stories=1&limit=100')).body;
+  assert.ok(stories.some(v => v.id === vItem));
+  assert.ok(stories.length && stories.every(v => v.vertical == 1));
   await form('PUT', `/api/admin/video/items/${vItem}`, { title: 'عنوان ویدیوی ویرایش‌شده', publish_date: '1404/06/07' });
   latest = (await get('/api/videos/latest?limit=3')).body;
   assert.ok(latest.length <= 3);
