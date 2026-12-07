@@ -1937,7 +1937,7 @@ async function performGlobalSearch() {
             const thumb = safeUrl(l.thumb);
             const date = l.date ? toFa(new Date(l.date).toLocaleDateString('fa-IR')) : '';
             return `<button data-act="lecture" data-idx="${i}" class="gs-result w-full text-right p-3 bg-white rounded-xl border border-gray-100 hover:bg-amber-50 transition shadow-sm flex items-start gap-3 mb-2">
-                ${thumb?`<img src="${thumb}" class="w-12 h-12 rounded-lg object-cover shrink-0 pointer-events-none" loading="lazy">`:`<div class="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center shrink-0 pointer-events-none"><i class="fas fa-microphone-alt text-amber-300"></i></div>`}
+                ${thumb?`<img src="${thumb}" class="w-12 h-12 rounded-lg object-cover shrink-0 pointer-events-none" loading="lazy">`:`<div class="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center shrink-0 pointer-events-none"><i class="fas fa-file-alt text-amber-300"></i></div>`}
                 <div class="text-right min-w-0 flex-1 pointer-events-none">
                     <h4 class="gs-hl font-bold text-sm text-gray-800 mb-0.5 line-clamp-2">${l.title}</h4>
                     ${l.snippet?`<p class="gs-hl text-xs text-gray-500 leading-5 line-clamp-2">${escHtml(toFa(l.snippet))}…</p>`:''}

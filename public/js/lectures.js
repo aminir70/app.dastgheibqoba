@@ -595,7 +595,7 @@ async function fetchLatestLectures() {
             const date = toFa(new Date(post.date).toLocaleDateString('fa-IR'));
             return `<div${act('click', 'openLatestPost', post.id)} class="snap-start shrink-0 w-32 cursor-pointer active:scale-95 transition">
                 <div class="w-full aspect-square rounded-xl overflow-hidden mb-1.5 bg-amber-50 shadow-sm">
-                    ${imgUrl ? `<img src="${escHtml(imgUrl)}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i class="fas fa-microphone-alt text-amber-300 text-2xl"></i></div>`}
+                    ${imgUrl ? `<img src="${escHtml(imgUrl)}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i class="fas fa-file-alt text-amber-300 text-2xl"></i></div>`}
                 </div>
                 <h4 class="font-bold text-[10px] text-gray-800 line-clamp-2 leading-snug px-0.5">${post.title.rendered}</h4>
                 <span class="text-[9px] text-gray-400 px-0.5">${date}</span>
