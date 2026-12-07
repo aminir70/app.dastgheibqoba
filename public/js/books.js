@@ -452,8 +452,9 @@ function saveSelectionToNote() {
 // ====================================================
 // جستجوی داخل کتاب
 // ====================================================
-// جاافتادن روی نتیجهٔ جستجوی داخل کتاب: برو به صفحه و جستجو را ببند (دو کار پشت هم)
-function goToPageFromSearch(idx){goToPage(idx);closeSearch();}
+// زدن روی نتیجهٔ جستجوی داخل کتاب: برو به صفحه، جستجو را ببند و اگر از فهرست جستجو شده بود متن را باز کن
+// (openReader وقتی متن از قبل باز است کاری نمی‌کند؛ از فهرست، back دوباره فهرست را نشان می‌دهد)
+function goToPageFromSearch(idx){goToPage(idx);closeSearch();openReader();}
 // جلد کتاب نیامد: تصویر پنهان و جلد جایگزین (برادر بعدی) نمایش داده شود
 function bookCoverImgErr(img){img.style.display='none';img.nextElementSibling.style.display='flex';}
 function openSearch(){document.getElementById('search-modal').classList.remove('hidden');document.getElementById('search-modal').classList.add('flex');document.getElementById('search-input').focus();}
