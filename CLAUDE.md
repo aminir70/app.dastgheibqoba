@@ -212,6 +212,9 @@ document.querySelector('[data-nav="X"]').classList.add('active');
   می‌تواند تصویر، PDF یا صوت باشد (سقف ۲۵ مگابایت — کاربر ۵ مگابایت). پیام
   می‌تواند فقط متن، فقط پیوست، یا هر دو باشد.
 
+- `PUT /api/admin/sliders/:id` (multipart؛ همهٔ فیلدها اختیاری — ارسال‌نشده = بدون تغییر): `title`، `link`، `pages`، `display_section`،
+  و تصویر تازه با `slider_image` یا `image_url` (فایل آپلودیِ قبلی پاک می‌شود). رابط: تب اسلایدر ← «ویرایش» روی هر اسلاید؛
+  فرمِ بالای تب به حالت ویرایش درمی‌آید (`editSlider`/`cancelSliderEdit`/`resetSliderForm` در `admin/books-sliders.js`).
 - `PUT /api/admin/video/items/:id` و `PUT /api/admin/audio/tracks/:id` فیلد اختیاری `category_id` دارند: انتقال به
   دستهٔ دیگر (باید موجود باشد؛ 400 اگر نه). آیتم آخر دستهٔ مقصد می‌نشیند؛ فایل‌ها دست نمی‌خورند. رابط: پنل ← ویرایش
   ویدیو/صوت ← «دسته‌بندی» (`categoryOptionsHtml` در `admin/core.js`).

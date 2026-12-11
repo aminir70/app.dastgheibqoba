@@ -148,6 +148,51 @@ test('اسلایدر: image_url بیرونی، بخش نامعتبر main می�
   assert.equal(row.pages, 'home');
 });
 
+test('اسلایدر: ویرایش با PUT — فیلدهای ارسال‌نشده می‌مانند، تصویر تازه فایل قبلی را پاک می‌کند', async () => {
+  const c = await srv.api('POST', '/api/admin/sliders', { cookie, form: makeForm(
+    { title: 'قبل از ویرایش', link: 'app://book/3', display_section: 'after_books', pages: 'home,library' }, { slider_image: await pngFile('e1.png') }) });
+  assert.equal(c.status, 200, c.text);
+  sliderIds.push(c.body.id);
+  const id = c.body.id, first = c.body.image;
+  files.track(first);
+
+  assert.equal((await srv.api('PUT', '/api/admin/sliders/abc', { cookie, form: makeForm({ title: 'x' }) })).status, 400);
+  assert.equal((await srv.api('PUT', '/api/admin/sliders/999999', { cookie, form: makeForm({ title: 'x' }) })).status, 404);
+  assert.equal((await srv.api('PUT', `/api/admin/sliders/${id}`, { form: makeForm({ title: 'x' }) })).status, 401);
+
+  // فقط عنوان و لینک؛ تصویر، بخش و صفحه‌ها دست نمی‌خورند
+  const e1 = await srv.api('PUT', `/api/admin/sliders/${id}`, { cookie, form: makeForm({ title: '<b>عنوان تازه</b>', link: 'app://video/9' }) });
+  assert.equal(e1.status, 200, e1.text);
+  let row = (await get('/api/admin/sliders', cookie)).body.find(x => x.id === id);
+  assert.deepEqual({ t: row.title, l: row.link, i: row.image, s: row.display_section, p: row.pages }, { t: 'عنوان تازه', l: 'app://video/9', i: first, s: 'after_books', p: 'home,library' });
+  assert.ok(files.exists(first));
+
+  // تغییر صفحه‌ها و بخش (مقدار نامعتبر بخش = بدون تغییر)، خالی کردن عنوان و لینک
+  const e2 = await srv.api('PUT', `/api/admin/sliders/${id}`, { cookie, form: makeForm({ title: '', link: '', pages: 'lectures,nope', display_section: 'zzz' }) });
+  assert.equal(e2.status, 200, e2.text);
+  row = (await get('/api/admin/sliders', cookie)).body.find(x => x.id === id);
+  assert.deepEqual({ t: row.title, l: row.link, s: row.display_section, p: row.pages }, { t: '', l: '', s: 'after_books', p: 'lectures' });
+
+  // تصویر تازه با آپلود: فایل قبلی پاک می‌شود
+  const e3 = await srv.api('PUT', `/api/admin/sliders/${id}`, { cookie, form: makeForm({ title: 'با تصویر تازه' }, { slider_image: await pngFile('e2.png') }) });
+  assert.equal(e3.status, 200, e3.text);
+  const second = e3.body.image;
+  files.track(second);
+  assert.match(second, /^\/sliders\//);
+  assert.notEqual(second, first);
+  assert.ok(!files.exists(first), 'فایل قبلی باید پاک شود');
+  assert.ok(files.exists(second));
+  assert.equal((await get('/api/admin/sliders', cookie)).body.find(x => x.id === id).image, second);
+
+  // لینک تصویر بیرونی: فایل آپلودی قبلی پاک می‌شود؛ لینک نامعتبر نادیده گرفته می‌شود
+  assert.equal((await srv.api('PUT', `/api/admin/sliders/${id}`, { cookie, form: makeForm({ image_url: 'javascript:alert(1)' }) })).status, 200);
+  assert.equal((await get('/api/admin/sliders', cookie)).body.find(x => x.id === id).image, second, 'لینک نامعتبر تصویر را عوض نمی‌کند');
+  const e4 = await srv.api('PUT', `/api/admin/sliders/${id}`, { cookie, form: makeForm({ image_url: 'https://example.com/new.jpg' }) });
+  assert.equal(e4.status, 200, e4.text);
+  assert.equal(e4.body.image, 'https://example.com/new.jpg');
+  assert.ok(!files.exists(second));
+});
+
 test('اسلایدر: سقف ۱۰ اسلاید', async () => {
   const have = (await get('/api/admin/sliders', cookie)).body.length;
   for (let i = have; i < 10; i++) {

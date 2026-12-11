@@ -96,6 +96,11 @@
   <div id="tab-slider" class="hidden flex-1 overflow-y-auto p-6 flex flex-col gap-6">
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
       <h2 class="text-lg font-black mb-5 border-b pb-4"><i class="fas fa-plus-circle text-teal-600 ml-2"></i>افزودن اسلاید جدید (حداکثر ۱۰)</h2>
+      <div id="slider-edit-bar" class="hidden items-center gap-3 bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-xl mb-4 text-sm font-bold">
+        <img id="slider-edit-thumb" class="w-16 aspect-video object-cover rounded-lg shrink-0 bg-gray-100" alt="">
+        <span class="flex-1 min-w-0 truncate" id="slider-edit-label">در حال ویرایش اسلاید</span>
+        <button type="button" class="bg-white border border-amber-200 text-amber-700 px-3 py-1.5 rounded-lg text-xs font-bold shrink-0" data-click="cancelSliderEdit">انصراف</button>
+      </div>
       <form id="slider-form" class="grid grid-cols-1 md:grid-cols-2 gap-4" data-submit="addSlider" data-args='[{"$":"event"}]'>
         <div><label class="block text-xs font-bold text-gray-500 mb-2">عنوان (اختیاری)</label><input type="text" id="slider-title" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500" placeholder="عنوان اسلاید"></div>
         <div>
@@ -1486,7 +1491,7 @@
 </div>
 
 <script src="/js/admin/core.js?v=57975ed9"></script>
-<script src="/js/admin/books-sliders.js?v=7a582847"></script>
+<script src="/js/admin/books-sliders.js?v=f4251430"></script>
 <script src="/js/admin/banners-content.js?v=61c0913f"></script>
 <script src="/js/admin/support.js?v=8a29a0ed"></script>
 <script src="/js/admin/analytics.js?v=f32afcab"></script>

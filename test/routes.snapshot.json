@@ -140,6 +140,7 @@
     "/api/admin/banners/:pos",
     "/api/admin/nav-items",
     "/api/admin/news-sliders/:id",
+    "/api/admin/sliders/:id",
     "/api/admin/page-content/:id",
     "/api/admin/ticket-categories/:id",
     "/api/admin/canned-responses/:id",

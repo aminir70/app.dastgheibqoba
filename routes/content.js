@@ -190,6 +190,26 @@ app.post('/api/admin/sliders',adminAuth,uploadImage.single('slider_image'),(req,
         });
     });
 });
+// ویرایش اسلاید: همهٔ فیلدها اختیاری‌اند؛ ارسال‌نشده = بدون تغییر. تصویر تازه (فایل یا لینک) تصویر قبلی را عوض می‌کند و فایل قبلی (اگر آپلودی بود) پاک می‌شود
+app.put('/api/admin/sliders/:id',adminAuth,uploadImage.single('slider_image'),(req,res)=>{
+    const id=+req.params.id;if(isNaN(id)){_discardUploads(req);return res.status(400).json({error:'شناسه نامعتبر'});}
+    mainDb.get('SELECT * FROM sliders WHERE id=?',[id],(err,sl)=>{
+        if(err){_discardUploads(req);return res.status(500).json({error:failMsg(err)});}
+        if(!sl){_discardUploads(req);return res.status(404).json({error:'اسلاید پیدا نشد'});}
+        const imageUrl = req.body.image_url && req.body.image_url.trim().length > 5 ? (sanUrl(req.body.image_url) || null) : null;
+        const img = req.file ? `/sliders/${req.file.filename}` : (imageUrl || sl.image);
+        const title = req.body.title!==undefined ? sanText(req.body.title||'') : sl.title;
+        const link = req.body.link!==undefined ? sanLink(req.body.link||'') : sl.link;
+        const section = ['main','after_books','after_shortcuts','after_lectures','after_banners'].includes(req.body.display_section) ? req.body.display_section : sl.display_section;
+        const validSliderPages=['home','media_video','media_audio','media_photo','lectures','library'];
+        const pages = req.body.pages!==undefined ? ((req.body.pages||'').split(',').filter(p=>validSliderPages.includes(p)).join(',') || 'home') : sl.pages;
+        mainDb.run('UPDATE sliders SET title=?,image=?,link=?,display_section=?,pages=? WHERE id=?',[title,img,link,section,pages,id],err2=>{
+            if(err2){_discardUploads(req);return res.status(500).json({error:failMsg(err2)});}
+            if(img!==sl.image) unlinkPublicFile(sl.image);
+            res.json({success:true,image:img});
+        });
+    });
+});
 app.delete('/api/admin/sliders/:id',adminAuth,(req,res)=>{
     const id=+req.params.id;if(isNaN(id)) return res.status(400).json({error:'شناسه نامعتبر'});
     mainDb.get('SELECT image FROM sliders WHERE id=?',[id],(err,sl)=>{

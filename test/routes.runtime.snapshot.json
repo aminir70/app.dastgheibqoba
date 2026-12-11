@@ -100,6 +100,7 @@
  {"type":"route","methods":["put"],"path":"/api/admin/nav-items","handlers":["adminAuth","<anonymous>"]},
  {"type":"route","methods":["get"],"path":"/api/admin/sliders","handlers":["adminAuth","<anonymous>"]},
  {"type":"route","methods":["post"],"path":"/api/admin/sliders","handlers":["adminAuth","multerMiddleware","optimizeUploadsMiddleware","<anonymous>"]},
+ {"type":"route","methods":["put"],"path":"/api/admin/sliders/:id","handlers":["adminAuth","multerMiddleware","optimizeUploadsMiddleware","<anonymous>"]},
  {"type":"route","methods":["delete"],"path":"/api/admin/sliders/:id","handlers":["adminAuth","<anonymous>"]},
  {"type":"route","methods":["get"],"path":"/api/admin/wp-posts-preview","handlers":["adminAuth","<anonymous>"]},
  {"type":"route","methods":["get"],"path":"/api/admin/news-sliders","handlers":["adminAuth","<anonymous>"]},

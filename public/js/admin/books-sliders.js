@@ -215,32 +215,73 @@ function getSliderLinkValue(){
   return 'app://'+type+'/'+id;
 }
 
-// SLIDER
+// SLIDER — فرم بالای تب هم برای افزودن است و هم (با editSlider) برای ویرایش یک اسلاید قبلی
+let _sliderEditId=null;
+function resetSliderForm(){
+  _sliderEditId=null;
+  document.getElementById('slider-form').reset();
+  document.getElementById('slider-link-type').value='external';
+  document.getElementById('slider-link-ext').style.display='';
+  document.getElementById('slider-link-int').style.display='none';
+  document.getElementById('slider-edit-bar').classList.add('hidden');
+  document.getElementById('slider-edit-bar').classList.remove('flex');
+  const btn=document.getElementById('btn-add-slider');
+  btn.innerHTML='<i class="fas fa-plus ml-2"></i>افزودن اسلاید';
+}
+function cancelSliderEdit(){ resetSliderForm(); }
+async function editSlider(id){
+  let s=null;
+  try{ s=(await (await adminFetch('/api/admin/sliders')).json()).find(x=>x.id==id); }catch(e){}
+  if(!s) return showToast('اسلاید پیدا نشد',false);
+  resetSliderForm();
+  _sliderEditId=s.id;
+  document.getElementById('slider-title').value=s.title||'';
+  // لینک داخلی (app://نوع/شناسه) یا بیرونی
+  const m=/^app:\/\/([a-z_]+)\/(.+)$/.exec(s.link||'');
+  const typeSel=document.getElementById('slider-link-type');
+  if(m && Array.from(typeSel.options).some(o=>o.value===m[1])){
+    typeSel.value=m[1];
+    document.getElementById('slider-link-ext').style.display='none';
+    document.getElementById('slider-link-int').style.display='';
+    await loadSliderContentOptions(m[1],m[2]);
+  } else {
+    document.getElementById('slider-link').value=s.link||'';
+  }
+  const pages=(s.pages||'home').split(',');
+  ['home','media_video','media_audio','media_photo','lectures','library'].forEach(p=>{const cb=document.getElementById('slider-pages-'+p);if(cb)cb.checked=pages.includes(p);});
+  document.getElementById('slider-edit-thumb').src=safeUrl(s.image);
+  document.getElementById('slider-edit-label').textContent='در حال ویرایش: '+(s.title||'اسلاید بدون عنوان')+' — برای نگه‌داشتن تصویر فعلی، تصویر تازه انتخاب نکنید';
+  const bar=document.getElementById('slider-edit-bar');
+  bar.classList.remove('hidden');bar.classList.add('flex');
+  document.getElementById('btn-add-slider').innerHTML='<i class="fas fa-save ml-2"></i>ذخیرهٔ تغییرات اسلاید';
+  document.getElementById('slider-form').scrollIntoView({behavior:'smooth',block:'start'});
+}
 async function addSlider(e){
   e.preventDefault();
+  const editing=_sliderEditId;
   const img=document.getElementById('slider-image').files[0];
   const imgUrl=document.getElementById('slider-image-url')?.value?.trim()||'';
-  if(!img && !imgUrl) return showToast('تصویر یا لینک تصویر الزامی است',false);
+  if(!editing && !img && !imgUrl) return showToast('تصویر یا لینک تصویر الزامی است',false);
   if(img && img.size > 10*1024*1024) return showToast('حجم تصویر نباید بیشتر از ۱۰ مگابایت باشد',false);
   const fd=new FormData();
   if(img) fd.append('slider_image',img);
-  else fd.append('image_url',imgUrl);
+  else if(imgUrl) fd.append('image_url',imgUrl);
   fd.append('title',document.getElementById('slider-title').value);
   fd.append('link',getSliderLinkValue());
   fd.append('display_section',document.getElementById('slider-section')?document.getElementById('slider-section').value||'main':'main');
   const sliderPages=['home','media_video','media_audio','media_photo','lectures','library'].filter(p=>document.getElementById('slider-pages-'+p)?.checked).join(',')||'home';
   fd.append('pages',sliderPages);
   const btn=document.getElementById('btn-add-slider');
-  btn.innerHTML='<i class="fas fa-spinner fa-spin ml-2"></i>در حال آپلود...';btn.disabled=true;
+  btn.innerHTML='<i class="fas fa-spinner fa-spin ml-2"></i>'+(editing?'در حال ذخیره...':'در حال آپلود...');btn.disabled=true;
   try{
-    const r=await adminFetch('/api/admin/sliders',{method:'POST',body:fd});
+    const r=await adminFetch(editing?'/api/admin/sliders/'+editing:'/api/admin/sliders',{method:editing?'PUT':'POST',body:fd});
     let d;
     try{ d=await r.json(); }catch(je){ d={}; }
-    if(r.ok&&d.success){showToast('اسلاید اضافه شد');document.getElementById('slider-form').reset();document.getElementById('slider-link-type').value='external';document.getElementById('slider-link-ext').style.display='';document.getElementById('slider-link-int').style.display='none';loadSliders();}
+    if(r.ok&&d.success){showToast(editing?'اسلاید ویرایش شد':'اسلاید اضافه شد');resetSliderForm();loadSliders();}
     else if(r.status===413) showToast('حجم تصویر بیش از ۱۰ مگابایت است',false);
     else showToast(d.error||'خطا در آپلود تصویر',false);
   }catch(e){if(e.message!=='401 Unauthorized')showToast('خطا در اتصال',false);}
-  finally{btn.innerHTML='<i class="fas fa-plus ml-2"></i>افزودن اسلاید';btn.disabled=false;}
+  finally{btn.innerHTML=_sliderEditId?'<i class="fas fa-save ml-2"></i>ذخیرهٔ تغییرات اسلاید':'<i class="fas fa-plus ml-2"></i>افزودن اسلاید';btn.disabled=false;}
 }
 async function loadSliders(){
   try{
@@ -251,13 +292,16 @@ async function loadSliders(){
     const sectionLabel={'main':'بالای صفحه','after_shortcuts':'بعد از میانبرها','after_books':'بعد از کتاب‌ها','after_banners':'بعد از بنرها','after_lectures':'بعد از سخنرانی‌ها'};
     c.innerHTML=slides.map(s=>`
       <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 relative group">
-        <button${act('click','deleteSlider',s.id)} class="absolute top-2 right-2 bg-white/90 text-rose-500 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-sm z-10 text-xs"><i class="fas fa-trash"></i></button>
         <img src="${safeUrl(s.image)}" class="w-full aspect-video object-cover">
         <div class="p-2">
           <p class="text-xs font-bold truncate">${escHtml(s.title||'بدون عنوان')}</p>
           ${s.link?`<p class="text-[10px] text-teal-600 truncate">${escHtml(s.link)}</p>`:''}
           <p class="text-[10px] bg-teal-50 text-teal-700 px-1.5 py-0.5 rounded mt-1 inline-block">${sectionLabel[s.display_section]||'بالای صفحه'}</p>
           ${s.pages&&s.pages!=='home'?`<p class="text-[10px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded mt-1 inline-block mr-1">${escHtml((s.pages||'home').split(',').map(p=>({home:'اصلی',media:'رسانه',lectures:'سخنرانی',library:'کتابخانه'}[p]||p)).join('، '))}</p>`:''}
+          <div class="flex gap-1.5 mt-2">
+            <button${act('click','editSlider',s.id)} class="flex-1 bg-amber-50 text-amber-700 hover:bg-amber-100 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition"><i class="fas fa-edit"></i>ویرایش</button>
+            <button${act('click','deleteSlider',s.id)} class="bg-rose-50 text-rose-500 hover:bg-rose-100 w-9 py-1.5 rounded-lg text-xs flex items-center justify-center transition" aria-label="حذف"><i class="fas fa-trash"></i></button>
+          </div>
         </div>
       </div>
     `).join('');
