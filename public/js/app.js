@@ -147,7 +147,7 @@ function navToScreen(name, opts) {
     // مقداردهی اولیه صفحه — entryهایی که initها بسازند لازم نیست (همین entry کافی است)
     if (!_skipHistoryPush && opts.init !== false) noBackPush(function() {
         if (name === 'live') initLiveScreen();
-        if (name === 'home') loadBanners();
+        if (name === 'home') { loadBanners(); try { renderHomeDateLine(); renderContinueReading(); } catch(e) {} }
         if (name === 'lectures') { initWP(prevName === 'lectures'); loadSectionContent('lectures'); }
         if (name === 'news') initNews();
         if (name === 'statements') initStatements();
@@ -211,7 +211,8 @@ async function init() {
         loadBanners().catch(e => console.warn('Banners err:', e));
         loadHomeShortcuts().catch(e => console.warn('Shortcuts err:', e));
         loadHomeLinkShortcuts().catch(e => console.warn('LinkShortcuts err:', e));
-        try { fetchLatestLectures(); } catch(e) { console.warn('Lectures err:', e); }
+        try { renderHomeDateLine(); renderContinueReading(); } catch(e) {}
+        try { freshBegin(['posts']); fetchLatestLectures(); } catch(e) { console.warn('Lectures err:', e); }
         try { loadHomeLatestMedia(); } catch(e) {}
         try { loadHomeStories(); } catch(e) {}
         // مهمان هم اعلان‌های عمومی را می‌گیرد (نقطهٔ قرمز زنگوله)؛ loadNotifications خودش مسیر را بر اساس qaUser انتخاب می‌کند
@@ -230,6 +231,18 @@ async function init() {
 // ====================================================
 // آیکن‌های میانبر صفحه اصلی (از API)
 // ====================================================
+// رنگ پس‌زمینهٔ ملایم آیکن (از رنگ انتخابی ادمین)؛ رنگ نامعتبر → null و پالت پیش‌فرض
+function _hxTint(color, alpha) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || '').trim());
+    if (!m) return null;
+    let h = m[1];
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+const _HX_QA_PALETTE = [['#0d9488', '#e6f5f3'], ['#b45309', '#fdf1dc'], ['#4f46e5', '#eceefe'], ['#e11d48', '#fde8ee'],
+    ['#15803d', '#e4f6ea'], ['#0369a1', '#e3f2fb'], ['#7c3aed', '#f1e8fd'], ['#c2410c', '#fde9e2']];
+
 async function loadHomeShortcuts() {
     const container = document.getElementById('home-shortcuts-section');
     if (!container) return;
@@ -239,19 +252,22 @@ async function loadHomeShortcuts() {
         shortcuts = await r.json();
         if (!Array.isArray(shortcuts)) shortcuts = [];
     } catch(e) { return; }
-    container.innerHTML = shortcuts.map(sc => {
+    const liveOn = (window._siteSettings || {}).live_active === '1';
+    container.innerHTML = shortcuts.map((sc, i) => {
         const clickAttr = _shortcutClickAttr(sc);
+        const pal = _HX_QA_PALETTE[i % _HX_QA_PALETTE.length];
+        const fg = /^#[0-9a-f]{3,6}$/i.test(String(sc.color1 || '').trim()) ? String(sc.color1).trim() : pal[0];
+        const bg = (/^#[0-9a-f]{3,6}$/i.test(String(sc.color1 || '').trim()) && _hxTint(sc.color1, 0.14)) || pal[1];
         const inner = sc.image
-            ? `<img src="${safeUrl(sc.image)}" class="w-full h-full object-cover">`
+            ? `<img src="${safeUrl(sc.image)}" alt="" class="w-full h-full object-cover">`
             : `<i class="${escHtml(sc.icon||'fas fa-star')}"></i>`;
-        const style = sc.image
-            ? ''
-            : `background:linear-gradient(135deg,${escHtml(sc.color1||'#14b8a6')},${escHtml(sc.color2||'#0f766e')});`;
-        const textClass = sc.image ? '' : 'text-white';
-        return `<div class="shortcut-item flex flex-col items-center gap-1.5 cursor-pointer"${clickAttr}>
-            <div class="w-14 h-14 rounded-2xl shadow-md flex items-center justify-center text-xl active:scale-90 overflow-hidden ${textClass}" style="${style}">${inner}</div>
-            <span class="shortcut-label text-[10px] font-bold text-gray-600 text-center transition-colors duration-200">${escHtml(sc.label||'')}</span>
-        </div>`;
+        const style = sc.image ? '' : `background:${bg};color:${fg};`;
+        const live = liveOn && sc.action === 'screen:live';
+        return `<button type="button" class="shortcut-item hx-q${live ? ' live' : ''}"${clickAttr}>
+            <span class="hx-q-ic${sc.image ? ' has-img' : ''}" style="${style}">${inner}</span>
+            <span class="shortcut-label hx-q-label">${escHtml(sc.label||'')}</span>
+            ${live ? '<span class="hx-q-live">زنده</span>' : ''}
+        </button>`;
     }).join('');
 }
 
@@ -278,6 +294,9 @@ function _shortcutClickAttr(sc) {
 // ====================================================
 async function loadHomeLinkShortcuts() {
     const container = document.getElementById('home-link-shortcuts-section');
+    const wrap = document.getElementById('home-link-shortcuts-wrapper');
+    const strip = document.getElementById('home-social-strip');
+    const icons = document.getElementById('home-social-icons');
     if (!container) return;
     let shortcuts = [];
     try {
@@ -287,22 +306,34 @@ async function loadHomeLinkShortcuts() {
     } catch(e) { return; }
     // فقط آیکن‌هایی که عنوان یا تصویر دارند نمایش داده می‌شوند
     const visible = shortcuts.filter(sc => sc.label || sc.image);
-    if (visible.length === 0) { container.innerHTML = ''; return; }
-    container.innerHTML = visible.map(sc => {
+    // آیکن برندی (fab …: تلگرام، اینستاگرام، …) بدون تصویر سفارشی = شبکهٔ اجتماعی → نوار پایین صفحه؛ بقیه = «لینک‌ها»
+    const isSocial = sc => !sc.image && /(^|\s)fab\b/.test(String(sc.icon || ''));
+    const links = visible.filter(sc => !isSocial(sc));
+    const socials = visible.filter(isSocial);
+    container.innerHTML = links.map(sc => {
         const url = sc.url || '';
         const clickAttr = url ? act('click', 'openLinkShortcut', act.s(url)) : '';
         const inner = sc.image
-            ? `<img src="${safeUrl(sc.image)}" class="w-full h-full object-cover">`
+            ? `<img src="${safeUrl(sc.image)}" alt="" class="w-full h-full object-cover">`
             : `<i class="${escHtml(sc.icon||'fas fa-link')}"></i>`;
         const style = sc.image
             ? ''
             : `background:linear-gradient(135deg,${escHtml(sc.color1||'#3b82f6')},${escHtml(sc.color2||'#1d4ed8')});`;
         const textClass = sc.image ? '' : 'text-white';
-        return `<div class="shortcut-item flex flex-col items-center gap-1 cursor-pointer shrink-0"${clickAttr}>
-            <div class="w-11 h-11 rounded-xl flex items-center justify-center text-lg active:scale-90 overflow-hidden ${textClass}" style="${style}">${inner}</div>
-            <span class="shortcut-label text-[10px] font-bold text-gray-600 text-center transition-colors duration-200">${escHtml(sc.label||'')}</span>
-        </div>`;
+        return `<button type="button" class="shortcut-item hx-lk"${clickAttr}>
+            <span class="hx-lk-ic ${textClass}" style="${style}">${inner}</span>
+            <span class="shortcut-label hx-lk-label">${escHtml(sc.label||'')}</span>
+        </button>`;
     }).join('');
+    if (wrap) wrap.classList.toggle('hidden', links.length === 0);
+    if (icons) {
+        icons.innerHTML = socials.map(sc => {
+            const url = sc.url || '';
+            const clickAttr = url ? act('click', 'openLinkShortcut', act.s(url)) : '';
+            return `<button type="button" class="hx-soc"${clickAttr} aria-label="${escHtml(sc.label || 'شبکهٔ اجتماعی')}"><i class="${escHtml(sc.icon)}"></i></button>`;
+        }).join('');
+    }
+    if (strip) strip.classList.toggle('hidden', socials.length === 0);
 }
 
 function openLinkShortcut(url) {
@@ -312,9 +343,10 @@ function openLinkShortcut(url) {
 }
 
 // ====================================================
-// اسلایدر صفحه اصلی
+// اسلایدر صفحه اصلی («سخن روز»): کارت گرد با نیم‌نگاه به اسلاید بعد
 // ====================================================
-let sliderData = [], sliderIndex = 0, sliderTimer = null, sliderSlideW = 0;
+let sliderData = [], sliderIndex = 0, sliderTimer = null, sliderSlideW = 0, sliderGap = 10, sliderGut = 18;
+let _sliderTouchBound = false, _sliderResizeT = null;
 
 async function loadSliders() {
     // بارگذاری موازی اسلایدهای معمولی و خبری
@@ -354,29 +386,11 @@ async function loadSliders() {
     const track = document.getElementById('slider-track');
     const dots = document.getElementById('slider-dots');
     if (!wrapper || !track || !dots) return;
-    const s = window._siteSettings || {};
-    const padding = parseInt(s.slider_padding || '0');
-    const radius = parseInt(s.slider_radius || '0');
-    const vw = window.innerWidth;
-    // استفاده از ارتفاع‌های جداگانه برای هر دستگاه
-    const mobileH = parseInt(s.slider_height_mobile || s.slider_height || '200');
-    const tabletH = parseInt(s.slider_height_tablet || s.slider_height || '350');
-    const desktopH = parseInt(s.slider_height_desktop || s.slider_height || '500');
-    const height = vw >= 1024 ? desktopH : vw >= 640 ? tabletH : mobileH;
     wrapper.style.display = 'block';
-    wrapper.style.height = height + 'px';
-    wrapper.style.padding = padding + 'px';
-    wrapper.style.borderRadius = radius + 'px';
-    wrapper.style.direction = 'ltr'; // جلوگیری از RTL overflow که اسلاید اشتباه نشون داده میشه
-    wrapper.style.overflow = 'hidden';
-    if (padding > 0) wrapper.style.boxSizing = 'border-box';
-    wrapper.getBoundingClientRect();
-    // clientWidth = عرض داخلی (بدون padding) — مهمه که padding کسر بشه
-    sliderSlideW = wrapper.clientWidth || (wrapper.offsetWidth - 2 * padding) || document.getElementById('app-wrapper')?.offsetWidth || window.innerWidth;
-    const slideW = sliderSlideW;
-    track.style.width = (sliderData.length * slideW) + 'px';
-    track.style.direction = 'ltr'; // جلوگیری از RTL-flip روی اسلایدر
-    track.innerHTML = sliderData.map(sl => {
+    _layoutSlider();
+    const s = window._siteSettings || {};
+    const radius = parseInt(s.slider_radius || '0') || 24;
+    track.innerHTML = sliderData.map((sl, i) => {
         let clickAttr = '';
         if (sl.isNews && sl.postId) {
             clickAttr = act('click', 'sliderOpenNews', +sl.postId||0, act.s(sl.link));
@@ -386,41 +400,81 @@ async function loadSliders() {
         // عنوان اسلایدهای خبری HTML وردپرس است؛ بقیه escape می‌شوند
         const slTitle = sl.isNews ? (sl.title || '') : escHtml(sl.title || '');
         const showTitle = sl.title && (sl.isNews ? sl.show_title !== false : true);
-        const titleOverlay = showTitle ? `<div style="position:absolute;bottom:0;left:0;right:0;padding:60px 16px 14px;background:linear-gradient(to bottom,transparent,rgba(0,0,0,0.5) 45%,rgba(0,0,0,0.88));color:#fff;font-size:15px;font-weight:800;line-height:1.5;direction:rtl;text-align:right;text-shadow:0 2px 8px rgba(0,0,0,0.9),0 1px 2px rgba(0,0,0,0.8);">${slTitle}</div>` : '';
-        return `<div style="flex-shrink:0;width:${slideW}px;height:100%;cursor:pointer;overflow:hidden;border-radius:${radius}px;position:relative;"${clickAttr}><img src="${safeUrl(sl.image)}" style="width:100%;height:100%;object-fit:cover;display:block;" alt="${slTitle}">${titleOverlay}</div>`;
+        const titleOverlay = showTitle ? `<div class="hx-slide-title">${slTitle}</div>` : '';
+        return `<div class="hx-slide" style="border-radius:${radius}px;"${clickAttr}><img src="${safeUrl(sl.image)}" style="width:100%;height:100%;object-fit:cover;display:block;" alt="${slTitle.replace(/<[^>]*>/g, '')}" draggable="false">${titleOverlay}</div>`;
     }).join('');
-    dots.innerHTML = sliderData.map((_,i) =>
-        `<button${act('click', 'goToSlide', i)} class="w-2 h-2 rounded-full transition-all ${i===0?'bg-white w-4':'bg-white/50'}"></button>`
-    ).join('');
+    dots.innerHTML = sliderData.length > 1 ? sliderData.map((_,i) =>
+        `<button type="button"${act('click', 'goToSlide', i)} class="hx-dot${i===0?' on':''}" aria-label="اسلاید ${toFa(i+1)}"></button>`
+    ).join('') : '';
     sliderIndex = 0;
+    _layoutSlider();
+    goToSlide(0);
     startSliderAuto();
 
     // Touch swipe برای موبایل
-    let _sliderTouchX = 0;
-    wrapper.addEventListener('touchstart', e => {
-        _sliderTouchX = e.touches[0].clientX;
-        if (sliderTimer) clearInterval(sliderTimer);
-    }, { passive: true });
-    wrapper.addEventListener('touchend', e => {
-        const dx = e.changedTouches[0].clientX - _sliderTouchX;
-        if (Math.abs(dx) > 40) { if (dx < 0) sliderNext(); else sliderPrev(); }
-        startSliderAuto();
-    }, { passive: true });
+    if (!_sliderTouchBound) {
+        _sliderTouchBound = true;
+        let _sliderTouchX = 0;
+        wrapper.addEventListener('touchstart', e => {
+            _sliderTouchX = e.touches[0].clientX;
+            if (sliderTimer) clearInterval(sliderTimer);
+        }, { passive: true });
+        wrapper.addEventListener('touchend', e => {
+            const dx = e.changedTouches[0].clientX - _sliderTouchX;
+            if (Math.abs(dx) > 40) { if (dx < 0) sliderNext(); else sliderPrev(); }
+            startSliderAuto();
+        }, { passive: true });
+        window.addEventListener('resize', () => {
+            clearTimeout(_sliderResizeT);
+            _sliderResizeT = setTimeout(() => { if (sliderData.length) { _layoutSlider(); goToSlide(sliderIndex); } }, 150);
+        });
+    }
+}
+
+// اندازهٔ اسلایدها: عرض کارت = عرض ظرف − دو حاشیه − کمی نیم‌نگاه به اسلاید بعد (تک‌اسلاید: بدون نیم‌نگاه)
+function _layoutSlider() {
+    const wrapper = document.getElementById('home-slider');
+    const vp = document.getElementById('slider-viewport');
+    const track = document.getElementById('slider-track');
+    if (!wrapper || !vp || !track || !sliderData.length) return;
+    const s = window._siteSettings || {};
+    const vw = window.innerWidth;
+    const mobileH = parseInt(s.slider_height_mobile || s.slider_height || '200');
+    const tabletH = parseInt(s.slider_height_tablet || s.slider_height || '350');
+    const desktopH = parseInt(s.slider_height_desktop || s.slider_height || '500');
+    const height = vw >= 1024 ? desktopH : vw >= 640 ? tabletH : mobileH;
+    vp.style.height = height + 'px';
+    const W = vp.clientWidth || wrapper.clientWidth || window.innerWidth;
+    // موبایل: حاشیهٔ ۱۸px و نیم‌نگاه به اسلاید بعد؛ دسکتاپ: کارت تمام‌عرض با فلش
+    const mobile = vw < 640;
+    sliderGut = mobile ? 18 : 0;
+    const peek = (sliderData.length > 1 && mobile) ? 30 : 0;
+    sliderSlideW = Math.max(120, W - 2 * sliderGut - peek);
+    track.style.width = (sliderData.length * sliderSlideW + (sliderData.length - 1) * sliderGap) + 'px';
+    track.querySelectorAll('.hx-slide').forEach(el => { el.style.width = sliderSlideW + 'px'; });
 }
 
 function goToSlide(i) {
+    if (!sliderData.length) return;
     sliderIndex = (i + sliderData.length) % sliderData.length;
     const track = document.getElementById('slider-track');
-    const w = sliderSlideW || document.getElementById('home-slider')?.offsetWidth || window.innerWidth;
-    if (track) track.style.transform = `translateX(-${sliderIndex * w}px)`;
-    document.querySelectorAll('#slider-dots button').forEach((b, idx) => {
-        b.className = `w-2 h-2 rounded-full transition-all ${idx === sliderIndex ? 'bg-white w-4' : 'bg-white/50'}`;
+    const vp = document.getElementById('slider-viewport');
+    const W = (vp && vp.clientWidth) || window.innerWidth;
+    const step = sliderSlideW + sliderGap;
+    const total = sliderData.length * sliderSlideW + (sliderData.length - 1) * sliderGap;
+    // آخرین اسلاید لبهٔ راست را می‌گیرد (جای خالی کنار آن نمی‌ماند)
+    const maxX = Math.max(0, total + 2 * sliderGut - W);
+    const x = Math.min(sliderIndex * step, maxX);
+    if (track) track.style.transform = `translateX(${sliderGut - x}px)`;
+    document.querySelectorAll('#slider-dots .hx-dot').forEach((b, idx) => {
+        b.classList.toggle('on', idx === sliderIndex);
     });
 }
 function sliderNext() { goToSlide(sliderIndex + 1); }
 function sliderPrev() { goToSlide(sliderIndex - 1); }
 function startSliderAuto() {
     if (sliderTimer) clearInterval(sliderTimer);
+    if (sliderData.length < 2) return;
     sliderTimer = setInterval(() => sliderNext(), 4000);
 }
 
@@ -431,6 +485,20 @@ function startSliderAuto() {
 // بخش استوری صفحه اصلی (ویدیوهای تیک‌دار «ویدیوی عمودی (استوری)» از هر دسته)
 // ====================================================
 let _homeStoryItems = [];
+const _STORY_SEEN_LS = 'home_story_seen';
+
+function _storySeenSet() {
+    try { return new Set((JSON.parse(localStorage.getItem(_STORY_SEEN_LS) || '[]') || []).map(Number)); } catch (e) { return new Set(); }
+}
+function _storyMarkSeen(id) {
+    try {
+        const arr = Array.from(_storySeenSet());
+        id = Number(id);
+        if (arr.includes(id)) return;
+        arr.push(id);
+        localStorage.setItem(_STORY_SEEN_LS, JSON.stringify(arr.slice(-300)));
+    } catch (e) {}
+}
 
 async function loadHomeStories() {
     const sec = document.getElementById('home-story-section');
@@ -438,36 +506,36 @@ async function loadHomeStories() {
     if (!sec || !strip) return;
     try {
         // استوری = هر ویدیویی که در پنل تیک «ویدیوی عمودی (استوری)» دارد، از هر دسته‌ای؛ جدیدترین اول (ترتیب سرور).
-        // همین ویدیوها در «آخرین ویدیوها» نمی‌آیند.
+        // همین ویدیوها در «تازه‌ها»ی ویدیو نمی‌آیند.
         const r = await fetch('/api/videos/latest?stories=1&limit=100');
         if (!r.ok) return;
         const items = await r.json();
         if (!Array.isArray(items) || !items.length) return;
         _homeStoryItems = items;
+        const seen = _storySeenSet();
         strip.innerHTML = items.slice(0, 10).map(v => {
             const thumb = safeUrl(v.thumbnail || v._catCover || '');
-            // بدون تصویر شاخص (یا اگر تصویر نیامد) جای خالیِ سفید/خاکستری نمی‌ماند: پس‌زمینهٔ تیره با آیکن ویدیو زیر تصویر است
-            const ph = '<div class="absolute inset-0 bg-gradient-to-br from-rose-900 to-gray-900 flex items-center justify-center"><i class="fas fa-video text-white/40 text-2xl"></i></div>';
-            const t = ph + (thumb ? `<img src="${thumb}" loading="lazy" class="relative w-full h-full object-cover" data-error="uiHideSelf">` : '');
-            // شکل کارت = شکل خود ویدیو (همان فلگ «عمودی» ادمین): عمودی ۹:۱۶، افقی ۱۶:۹.
-            // قبلاً همه ۹:۱۶ بودند و کاور افقی از دو طرف بریده و زوم می‌شد.
-            const vert = (v.vertical == 1 || v.vertical === '1' || v.vertical === true);
-            const w = vert ? '6rem' : '12rem';
-            return `<div${act('click', 'openHomeStory', v.id)} class="${vert ? '' : 'story-land '}snap-start shrink-0 cursor-pointer active:scale-95 transition" style="width:${w}">
-                <div class="rounded-2xl overflow-hidden bg-gray-900 relative shadow-sm ring-2 ring-rose-500" style="width:${w};aspect-ratio:${vert ? '9/16' : '16/9'}">
-                    ${t}
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-                    <div class="absolute bottom-1.5 inset-x-1.5"><p class="text-white text-[9px] font-bold line-clamp-2 leading-tight">${escHtml(v.title || '')}</p></div>
-                    <div class="absolute top-1.5 right-1.5 w-6 h-6 bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center"><i class="fas fa-play text-white text-[9px] mr-[-1px]"></i></div>
-                </div>
-            </div>`;
-        }).join('');
+            // بدون تصویر شاخص (یا اگر تصویر نیامد) پس‌زمینهٔ تیره با آیکن ویدیو زیر تصویر می‌ماند
+            const ph = '<span class="hx-st-ph"><i class="fas fa-video"></i></span>';
+            const t = ph + (thumb ? `<img src="${thumb}" alt="" loading="lazy" data-error="uiHideSelf">` : '');
+            const ttl = escHtml(v.title || '');
+            return `<button type="button" id="hx-story-${+v.id}"${act('click', 'openHomeStory', v.id)} class="hx-st${seen.has(+v.id) ? ' seen' : ''}" aria-label="استوری: ${ttl}">
+                <span class="hx-ring"><span class="hx-st-in">${t}</span></span>
+                <span class="hx-st-t">${ttl}</span>
+            </button>`;
+        }).join('') + (items.length > 1 ? `<button type="button"${act('click', 'openHomeStoriesAll')} class="hx-st hx-st-all" aria-label="مشاهدهٔ همهٔ استوری‌ها">
+                <span class="hx-ring"><span class="hx-st-in"><i class="fas fa-play"></i></span></span>
+                <span class="hx-st-t">مشاهده همه</span>
+            </button>` : '');
         sec.classList.remove('hidden');
     } catch(e) {}
 }
 
 function openHomeStory(id) {
     if (typeof _renderReels === 'function' && _homeStoryItems.length) {
+        _storyMarkSeen(id);
+        const tile = document.getElementById('hx-story-' + (+id));
+        if (tile) tile.classList.add('seen');
         _renderReels(_homeStoryItems, 'استوری', id);
     }
 }
@@ -500,65 +568,22 @@ function openHomeAudio(idx) {
     openAudioSingleScreen(_homeLatestAudios, idx);
 }
 
+// منبع‌های «تازه‌ها»ی خانه (تصویر/ویدیو/صوت) هر کدام مستقل بارگذاری می‌شوند؛ نتیجه به ماژول تب‌دار می‌رسد (freshSet در home.js)
 async function loadHomeLatestMedia() {
-    try {
-        const [imgRes, vidRes, audRes] = await Promise.all([
-            fetch('/api/gallery/latest?limit=12').catch(()=>null),
-            fetch('/api/videos/latest?limit=10').catch(()=>null),
-            fetch('/api/audio/latest?limit=10').catch(()=>null)
-        ]);
-        _homeLatestImages = imgRes ? await imgRes.json().catch(()=>[]) : [];
-        _homeLatestVideos = vidRes ? await vidRes.json().catch(()=>[]) : [];
-        _homeLatestAudios = audRes ? await audRes.json().catch(()=>[]) : [];
-
-        // تصاویر
-        const imgSec = document.getElementById('home-media-images-section');
-        const imgEl = document.getElementById('home-latest-images');
-        if (imgEl && _homeLatestImages.length > 0) {
-            imgEl.innerHTML = _homeLatestImages.slice(0, 10).map((ph, i) => {
-                const src = safeUrl(ph.image);
-                return `<div${act('click', 'openHomeImage', i)} class="snap-start shrink-0 w-24 rounded-2xl overflow-hidden bg-gray-200 cursor-pointer shadow-sm active:scale-95 transition-transform flex items-center justify-center" style="aspect-ratio:9/16"><img src="${src}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover block" data-error="uiHideParent"></div>`;
-            }).join('');
-            if (imgSec) imgSec.classList.remove('hidden');
-        }
-
-        // ویدیوها
-        const vidSec = document.getElementById('home-media-videos-section');
-        const vidEl = document.getElementById('home-latest-videos');
-        if (vidEl && _homeLatestVideos.length > 0) {
-            vidEl.innerHTML = _homeLatestVideos.map((v, i) => {
-                const thumb = safeUrl(v.thumbnail || v._catCover || '');
-                const thumbHtml = thumb
-                    ? `<img src="${thumb}" ${act('error', '_videoImgErr', act.el, act.s(v._catCover || ''))} class="w-full h-full object-cover">`
-                    : `<div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center"><i class="fas fa-video text-white/50 text-xl"></i></div>`;
-                return `<div${act('click', 'openHomeVideo', i)} class="snap-start shrink-0 w-36 cursor-pointer active:scale-95 transition">
-                    <div class="w-full rounded-xl overflow-hidden bg-white relative mb-1.5" style="aspect-ratio:16/9">
-                        ${thumbHtml}
-                        <div class="absolute inset-0 bg-black/25 flex items-center justify-center"><div class="w-7 h-7 bg-white/20 rounded-full flex items-center justify-center border border-white/40"><i class="fas fa-play text-white text-xs mr-[-1px]"></i></div></div>
-                    </div>
-                    <h4 class="font-bold text-[10px] text-gray-800 line-clamp-2 leading-snug px-0.5">${escHtml(v.title)}</h4>
-                </div>`;
-            }).join('');
-            if (vidSec) vidSec.classList.remove('hidden');
-        }
-
-        // صوت‌ها
-        const audSec = document.getElementById('home-media-audio-section');
-        const audEl = document.getElementById('home-latest-audio');
-        if (audEl && _homeLatestAudios.length > 0) {
-            audEl.innerHTML = _homeLatestAudios.map((tr, i) => {
-                const coverHtml = tr.cover
-                    ? `<img src="${safeUrl(tr.cover)}" class="w-full h-full object-cover" data-error="uiFallbackSrc" data-args='["/img/default-audio.svg"]'>`
-                    : `<img src="/img/default-audio.svg" class="w-full h-full object-cover">`;
-                return `<div${act('click', 'openHomeAudio', i)} class="snap-start shrink-0 w-28 cursor-pointer active:scale-95 transition">
-                    <div class="w-full aspect-square rounded-xl overflow-hidden mb-1.5 shadow-sm">${coverHtml}</div>
-                    <h4 class="font-bold text-[10px] text-gray-800 line-clamp-2 leading-snug px-0.5">${escHtml(tr.title)}</h4>
-                    ${tr.artist ? `<p class="text-[9px] text-gray-400 px-0.5 mt-0.5">${escHtml(tr.artist)}</p>` : ''}
-                </div>`;
-            }).join('');
-            if (audSec) audSec.classList.remove('hidden');
-        }
-    } catch(e) {}
+    const get = async (url) => {
+        try {
+            const r = await fetch(url);
+            if (!r.ok) return null;
+            const j = await r.json();
+            return Array.isArray(j) ? j : null;
+        } catch (e) { return null; }
+    };
+    ['image', 'video', 'audio'].forEach(k => { if (typeof freshBegin === 'function') freshBegin([k]); });
+    await Promise.all([
+        get('/api/gallery/latest?limit=12').then(list => { _homeLatestImages = list || []; freshSet('image', list); }),
+        get('/api/videos/latest?limit=10').then(list => { _homeLatestVideos = list || []; freshSet('video', list); }),
+        get('/api/audio/latest?limit=10').then(list => { _homeLatestAudios = list || []; freshSet('audio', list); })
+    ]);
 }
 
 // ====================================================
@@ -614,9 +639,13 @@ async function loadNavItems() {
 // ====================================================
 // بنرهای صفحه اصلی
 // ====================================================
+// جای بنرها در خانه (page_section). مقدارهای قدیمی بخش‌های حذف‌شده به جای معادل می‌روند:
+// after_lectures / after_images / after_videos / after_audio → after_fresh (بعد از ماژول «تازه‌ها»)
+const _BANNER_SLOT_ALIAS = { after_lectures: 'after_fresh', after_images: 'after_fresh', after_videos: 'after_fresh', after_audio: 'after_fresh' };
+const _BANNER_SLOTS = ['after_slider', 'after_books', 'after_shortcuts', 'after_fresh'];
+
 async function loadBanners() {
-    const allIds = ['after_slider','after_shortcuts','after_books','after_lectures','after_images','after_videos','after_audio'];
-    allIds.forEach(s => { const el = document.getElementById('home-banner-' + s); if (el) el.innerHTML = ''; });
+    _BANNER_SLOTS.forEach(s => { const el = document.getElementById('home-banner-' + s); if (el) el.innerHTML = ''; });
     try {
         const res = await fetch('/api/banners', { cache: 'no-store' });
         if (!res.ok) return;
@@ -629,7 +658,8 @@ async function loadBanners() {
         const height = parseInt(s.banner_height ?? '120');
         const groups = {};
         active.forEach(b => {
-            const sec = b.page_section || 'after_books';
+            let sec = b.page_section || 'after_books';
+            sec = _BANNER_SLOT_ALIAS[sec] || sec;
             if (!groups[sec]) groups[sec] = [];
             groups[sec].push(b);
         });

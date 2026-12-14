@@ -1003,6 +1003,9 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div><label class="block text-xs font-bold text-gray-500 mb-2">نام سایت</label><input type="text" id="s-site_name" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500"></div>
           <div><label class="block text-xs font-bold text-gray-500 mb-2">زیرنویس</label><input type="text" id="s-site_subtitle" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500"></div>
+          <div class="md:col-span-2"><label class="block text-xs font-bold text-gray-500 mb-2" for="s-hijri_offset">تعدیل تاریخ قمری صفحهٔ اصلی (روز)</label>
+            <input type="number" id="s-hijri_offset" min="-2" max="2" step="1" value="0" inputmode="numeric" class="w-full md:w-40 bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500" dir="ltr">
+            <p class="text-[11px] text-gray-400 mt-1.5 leading-6">تاریخ قمری زیر تاریخ جلالی صفحهٔ اصلی از تقویم مرورگر می‌آید و ممکن است با تقویم رسمی ایران یک روز فرق کند. عددی بین ۲- و ۲+ (روز) برای جلو یا عقب بردن آن؛ ۰ = بدون تغییر.</p></div>
         </div>
       </div>
 
@@ -1193,39 +1196,21 @@
             <span class="text-xs text-gray-400">px</span>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از آیکن‌ها</span>
+            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از دسترسی سریع</span>
             <input type="range" min="0" max="80" value="16" id="s-gap_shortcuts" class="flex-1 accent-teal-600" data-input="uiMirrorText" data-args='["sv-gap_shortcuts"]'>
             <span id="sv-gap_shortcuts" class="text-sm font-black text-teal-600 w-7 text-center">16</span>
             <span class="text-xs text-gray-400">px</span>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از کتاب‌ها</span>
+            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از کتابخانه</span>
             <input type="range" min="0" max="80" value="16" id="s-gap_books" class="flex-1 accent-teal-600" data-input="uiMirrorText" data-args='["sv-gap_books"]'>
             <span id="sv-gap_books" class="text-sm font-black text-teal-600 w-7 text-center">16</span>
             <span class="text-xs text-gray-400">px</span>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از تصاویر</span>
-            <input type="range" min="0" max="80" value="16" id="s-gap_images" class="flex-1 accent-teal-600" data-input="uiMirrorText" data-args='["sv-gap_images"]'>
-            <span id="sv-gap_images" class="text-sm font-black text-teal-600 w-7 text-center">16</span>
-            <span class="text-xs text-gray-400">px</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از آخرین مطالب</span>
+            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از تازه‌ها</span>
             <input type="range" min="0" max="80" value="16" id="s-gap_lectures" class="flex-1 accent-teal-600" data-input="uiMirrorText" data-args='["sv-gap_lectures"]'>
             <span id="sv-gap_lectures" class="text-sm font-black text-teal-600 w-7 text-center">16</span>
-            <span class="text-xs text-gray-400">px</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از آخرین صوت‌ها</span>
-            <input type="range" min="0" max="80" value="16" id="s-gap_audio" class="flex-1 accent-teal-600" data-input="uiMirrorText" data-args='["sv-gap_audio"]'>
-            <span id="sv-gap_audio" class="text-sm font-black text-teal-600 w-7 text-center">16</span>
-            <span class="text-xs text-gray-400">px</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-xs font-bold text-gray-600 w-44 shrink-0">بعد از آخرین ویدیوها</span>
-            <input type="range" min="0" max="80" value="16" id="s-gap_videos" class="flex-1 accent-teal-600" data-input="uiMirrorText" data-args='["sv-gap_videos"]'>
-            <span id="sv-gap_videos" class="text-sm font-black text-teal-600 w-7 text-center">16</span>
             <span class="text-xs text-gray-400">px</span>
           </div>
           <div class="border-t pt-4 mt-1">
@@ -1491,12 +1476,12 @@
 </div>
 
 <script src="/js/admin/core.js?v=57975ed9"></script>
-<script src="/js/admin/books-sliders.js?v=f4251430"></script>
-<script src="/js/admin/banners-content.js?v=61c0913f"></script>
+<script src="/js/admin/books-sliders.js?v=09eed185"></script>
+<script src="/js/admin/banners-content.js?v=e81670c5"></script>
 <script src="/js/admin/support.js?v=8a29a0ed"></script>
 <script src="/js/admin/analytics.js?v=f32afcab"></script>
 <script src="/js/admin/users-admins.js?v=b63bd2c9"></script>
-<script src="/js/admin/settings.js?v=a84bb25c"></script>
+<script src="/js/admin/settings.js?v=f2dfb48b"></script>
 <script src="/js/admin/gallery.js?v=ba92b372"></script>
 <script src="/js/admin/audio.js?v=cb0c470e"></script>
 <script src="/js/admin/video.js?v=f52a5940"></script>

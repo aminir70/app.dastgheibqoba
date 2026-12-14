@@ -104,6 +104,8 @@ app.post('/api/admin/settings',adminAuth,(req,res)=>{
             }
         }
         if (URL_SETTING_KEYS.has(key)) val = sanUrl(val);
+        // تعدیل تاریخ قمری صفحهٔ اصلی: عدد صحیح بین ۲- و ۲+ (روز)
+        if (key==='hijri_offset') { const n=parseInt(val,10); val=String(isNaN(n)?0:Math.max(-2,Math.min(2,n))); }
         stmt.run(key,val);
     });
     stmt.finalize(err=>err?res.status(500).json({error:failMsg(err)}):res.json({success:true}));

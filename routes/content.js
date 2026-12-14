@@ -142,7 +142,8 @@ app.put('/api/admin/banners/:pos',adminAuth,uploadImage.single('banner_image'),(
         const act=req.body.active==='1'||req.body.active==='true'?1:0;
         const title=sanText(req.body.title||'');
         const link=sanLink(req.body.link||'');
-        const validSections=['after_slider','after_shortcuts','after_books','after_lectures','after_images','after_videos','after_audio'];
+        // after_fresh = بعد از ماژول «تازه‌ها»؛ after_lectures/images/videos/audio مقدارهای قدیمی‌اند و همچنان معتبر (در خانه به after_fresh می‌روند)
+        const validSections=['after_slider','after_shortcuts','after_books','after_fresh','after_lectures','after_images','after_videos','after_audio'];
         const pageSec=validSections.includes(req.body.page_section)?req.body.page_section:(bn&&bn.page_section||'after_books');
         const deskSec=validSections.includes(req.body.desktop_section)?req.body.desktop_section:'';
         const validPages=['home','media_video','media_audio','media_photo','lectures','library'];
@@ -181,7 +182,7 @@ app.post('/api/admin/sliders',adminAuth,uploadImage.single('slider_image'),(req,
     mainDb.get('SELECT COUNT(*) as c FROM sliders',[],(err,r)=>{
         if(r&&r.c>=10){_discardUploads(req);return res.status(400).json({error:'حداکثر ۱۰ اسلاید مجاز است'});}
         const img = req.file ? `/sliders/${req.file.filename}` : imageUrl;
-        const section = ['main','after_books','after_shortcuts','after_lectures','after_banners'].includes(req.body.display_section) ? req.body.display_section : 'main';
+        const section = ['main','after_books','after_shortcuts','after_fresh','after_lectures','after_banners'].includes(req.body.display_section) ? req.body.display_section : 'main';
         const validSliderPages=['home','media_video','media_audio','media_photo','lectures','library'];
         const sliderPages=(req.body.pages||'home').split(',').filter(p=>validSliderPages.includes(p)).join(',') || 'home';
         mainDb.run('INSERT INTO sliders (title,image,link,sort_order,display_section,pages) VALUES (?,?,?,?,?,?)',[sanText(req.body.title||''),img,sanLink(req.body.link||''),r?r.c:0,section,sliderPages],function(err){
@@ -200,7 +201,7 @@ app.put('/api/admin/sliders/:id',adminAuth,uploadImage.single('slider_image'),(r
         const img = req.file ? `/sliders/${req.file.filename}` : (imageUrl || sl.image);
         const title = req.body.title!==undefined ? sanText(req.body.title||'') : sl.title;
         const link = req.body.link!==undefined ? sanLink(req.body.link||'') : sl.link;
-        const section = ['main','after_books','after_shortcuts','after_lectures','after_banners'].includes(req.body.display_section) ? req.body.display_section : sl.display_section;
+        const section = ['main','after_books','after_shortcuts','after_fresh','after_lectures','after_banners'].includes(req.body.display_section) ? req.body.display_section : sl.display_section;
         const validSliderPages=['home','media_video','media_audio','media_photo','lectures','library'];
         const pages = req.body.pages!==undefined ? ((req.body.pages||'').split(',').filter(p=>validSliderPages.includes(p)).join(',') || 'home') : sl.pages;
         mainDb.run('UPDATE sliders SET title=?,image=?,link=?,display_section=?,pages=? WHERE id=?',[title,img,link,section,pages,id],err2=>{

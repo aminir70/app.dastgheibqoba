@@ -20,10 +20,10 @@
     <link href="/vendor/fonts/shabnam/font-face-local.css" rel="stylesheet">
     <link rel="stylesheet" href="/vendor/fa/all.app.min.css?v=6b01eab3">
 
-    <link rel="stylesheet" href="/css/tailwind.dist.css?v=feb97680">
-    <link rel="stylesheet" href="/css/app.css?v=e10c2ffd">
+    <link rel="stylesheet" href="/css/tailwind.dist.css?v=6b15d5f2">
+    <link rel="stylesheet" href="/css/app.css?v=a1015e86">
     <!-- چیدمان دسکتاپ: فقط از ۶۴۰px به بالا بارگذاری/اعمال می‌شود؛ موبایل از آن اثر نمی‌گیرد -->
-    <link rel="stylesheet" href="/css/desktop.css?v=e53b4f09" media="(min-width: 640px)">
+    <link rel="stylesheet" href="/css/desktop.css?v=59b7e170" media="(min-width: 640px)">
 </head>
 <body class="font-vazir antialiased text-gray-800">
 
@@ -178,32 +178,7 @@
         <!-- ============================================== -->
         <!-- 1. داشبورد اصلی (Home) -->
         <!-- ============================================== -->
-        <div id="screen-home" class="screen active flex-col bg-gray-50 h-full">
-            <header class="shrink-0 pt-3 pb-3 px-6 bg-white/80 backdrop-blur-md sticky top-0 z-10 flex justify-between items-center">
-                <div class="flex items-center gap-3 cursor-pointer" data-click="navToScreen" data-args='["auth"]'>
-                    <div class="w-11 h-11 bg-brand-100 rounded-full flex items-center justify-center overflow-hidden border-2 border-white shadow-sm">
-                        <i class="fas fa-user text-brand-600"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-[15px] font-black text-gray-800">نرم افزار آیت الله دستغیب</h1>
-                        <h2 class="text-[11px] font-bold text-brand-600">DastgheibQoba.info</h2>
-                    </div>
-                </div>
-                <div class="flex gap-2">
-                    <button aria-label="جستجو" data-click="openGlobalSearch" class="w-10 h-10 bg-white shadow-sm border border-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:text-brand-600 transition">
-                        <i class="fas fa-search"></i>
-                    </button>
-                    <button aria-label="حالت تاریک" data-click="toggleGlobalTheme" id="global-theme-btn" class="w-10 h-10 bg-white shadow-sm border border-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:text-brand-600 transition">
-                        <i class="fas fa-moon" id="global-theme-icon"></i>
-                    </button>
-                    <button aria-label="اعلان‌ها" data-click="openNotifications" class="w-10 h-10 bg-white shadow-sm border border-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:text-brand-600 transition relative" id="bell-btn">
-                        <i class="far fa-bell"></i>
-                        <span id="notif-badge" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-                    </button>
-
-                </div>
-            </header>
-
+        <div id="screen-home" class="screen active flex-col h-full">
             <!-- هدر دسکتاپ: جستجو + آیکون‌ها (فقط در حالت دسکتاپ نمایش داده می‌شه) -->
             <div id="home-desktop-header" class="hidden shrink-0 px-6 py-3 bg-white border-b border-gray-100 items-center gap-4">
                 <h1 class="font-black text-gray-800 text-base shrink-0">خانه</h1>
@@ -224,19 +199,44 @@
 
             <div id="home-scroll-content" class="flex-1 overflow-y-auto pb-10">
 
-                <!-- SLIDER -->
-                <div id="home-slider" class="relative w-full overflow-hidden mb-4" style="height:180px;display:none;">
-                    <div id="slider-track" class="flex h-full transition-transform duration-500 ease-in-out" style="direction:ltr;will-change:transform;"></div>
-                    <button aria-label="اسلاید بعدی" data-click="sliderNext" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/30 text-white rounded-full flex items-center justify-center z-10 backdrop-blur-sm"><i class="fas fa-chevron-right text-xs"></i></button>
-                    <button aria-label="اسلاید قبلی" data-click="sliderPrev" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/30 text-white rounded-full flex items-center justify-center z-10 backdrop-blur-sm"><i class="fas fa-chevron-left text-xs"></i></button>
-                    <div id="slider-dots" class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5"></div>
+                <!-- ۱) بالای صفحه: هویت، زنگوله، تاریخ روز، جستجوی اصلی -->
+                <div id="home-top" class="hx-top">
+                    <div class="hx-brandrow">
+                        <button type="button" id="home-brand" class="hx-brand" data-click="navToScreen" data-args='["auth"]' aria-label="حساب کاربری">
+                            <span class="hx-logo"><i class="fas fa-book-open"></i></span>
+                            <span class="hx-brandtext">
+                                <h1 id="home-brand-name" class="hx-name">نرم افزار آیت الله دستغیب</h1>
+                                <h2 id="home-brand-sub" class="hx-sub">DastgheibQoba.info</h2>
+                            </span>
+                        </button>
+                        <button type="button" aria-label="حالت تاریک" data-click="toggleGlobalTheme" id="global-theme-btn" class="hx-iconbtn">
+                            <i class="fas fa-moon" id="global-theme-icon"></i>
+                        </button>
+                        <button type="button" aria-label="اعلان‌ها" data-click="openNotifications" id="bell-btn" class="hx-iconbtn">
+                            <i class="far fa-bell"></i>
+                            <span id="notif-badge" class="hidden hx-badge"></span>
+                        </button>
+                    </div>
+                    <div id="home-dateline" class="hx-date" aria-label="تاریخ امروز">
+                        <i class="fas fa-moon hx-date-ic"></i>
+                        <b id="home-date-jalali"></b>
+                        <span id="home-date-sep" class="hx-sep hidden"></span>
+                        <span id="home-date-hijri" class="hidden"></span>
+                    </div>
+                    <button type="button" class="hx-search" data-click="openGlobalSearch" aria-label="جستجو در کتاب‌ها، سخنرانی‌ها، صوت و ویدیو">
+                        <i class="fas fa-search"></i>
+                        <span class="hx-search-t">جستجو در کتاب‌ها، سخنرانی‌ها، صوت و ویدیو</span>
+                        <em>همه‌جا</em>
+                    </button>
                 </div>
 
-                <!-- BANNERS position: after_slider -->
-                <div id="home-banner-after_slider" class="px-4 mb-4 flex flex-col gap-3"></div>
+                <!-- ۲) استوری‌ها -->
+                <div id="home-story-section" class="hx-stories hidden">
+                    <div id="home-story-strip" class="hx-story-strip hide-scrollbar"></div>
+                </div>
 
-                <!-- LIVE BANNER -->
-                <div id="home-live-banner" class="px-6 mt-4 mb-4" data-click="navToScreen" data-args='["live"]' style="display:none;">
+                <!-- ۳) پخش زنده (فقط وقتی فعال است) -->
+                <div id="home-live-banner" class="hx-live" data-click="navToScreen" data-args='["live"]' style="display:none;">
                     <div class="bg-gradient-to-r from-red-600 to-rose-500 rounded-3xl p-4 flex items-center justify-between shadow-lg shadow-red-500/30 text-white cursor-pointer active:scale-95 transition-transform">
                         <div class="flex items-center gap-3 min-w-0 flex-1">
                             <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center relative shrink-0">
@@ -255,89 +255,68 @@
                     </div>
                 </div>
 
-                <!-- SHORTCUTS: یک ردیف زیر اسلایدر -->
-                <div id="home-col-shortcuts">
-                <div id="home-shortcuts-section" class="grid grid-cols-4 gap-x-1 gap-y-3 px-4 mb-6">
-                </div>
-                <!-- BANNERS position: after_shortcuts -->
-                <div id="home-banner-after_shortcuts" class="px-4 mb-4 flex flex-col gap-3"></div>
-                </div><!-- /home-col-shortcuts -->
-
-                <!-- LATEST BOOKS (زیر two-col، تمام عرض) -->
-                <div id="home-books-section" class="mb-4">
-                    <div class="flex items-center justify-between px-6 mb-3">
-                        <h3 id="home-books-title" class="text-sm font-black text-gray-800">آخرین کتاب‌ها</h3>
-                        <button data-click="navToScreen" data-args='["library"]' class="text-[10px] font-bold text-brand-600 bg-brand-50 px-3 py-1 rounded-full">ورود به کتابخانه</button>
+                <!-- ۴) اسلایدر اصلی (کارت گرد با نیم‌نگاه به اسلاید بعد) -->
+                <div id="home-slider" class="hx-hero" style="display:none;">
+                    <div id="slider-viewport" class="hx-hero-vp">
+                        <div id="slider-track" class="hx-hero-track" style="direction:ltr;will-change:transform;"></div>
+                        <button type="button" aria-label="اسلاید بعدی" data-click="sliderNext" class="hx-hero-arrow hx-hero-next"><i class="fas fa-chevron-right"></i></button>
+                        <button type="button" aria-label="اسلاید قبلی" data-click="sliderPrev" class="hx-hero-arrow hx-hero-prev"><i class="fas fa-chevron-left"></i></button>
                     </div>
-                    <div id="home-books-container" class="flex overflow-x-auto hide-scrollbar gap-2 px-6 pb-4 snap-x"></div>
+                    <div id="slider-dots" class="hx-dots"></div>
+                </div>
+                <!-- BANNERS position: after_slider -->
+                <div id="home-banner-after_slider" class="px-4 flex flex-col gap-3"></div>
+
+                <!-- ۵) ادامهٔ مطالعه (فقط وقتی سابقهٔ مطالعه هست) -->
+                <div id="home-continue" class="hx-sec hidden"></div>
+
+                <!-- ۶) کتابخانه -->
+                <div id="home-books-section" class="hx-sec">
+                    <div class="hx-sh">
+                        <h2><span id="home-books-title">کتابخانه</span><small id="home-books-sub"></small></h2>
+                        <button type="button" data-click="navToScreen" data-args='["library"]' class="hx-sh-link" aria-label="ورود به کتابخانه">همه <i class="fas fa-chevron-left"></i></button>
+                    </div>
+                    <div id="home-books-container" class="hx-shelf hide-scrollbar"></div>
                 </div>
                 <!-- BANNERS position: after_books -->
-                <div id="home-banner-after_books" class="px-4 mb-4 flex flex-col gap-3"></div>
+                <div id="home-banner-after_books" class="px-4 flex flex-col gap-3"></div>
 
-                <!-- LATEST IMAGES -->
-                <div id="home-media-images-section" class="mb-4 hidden">
-                    <div class="flex items-center justify-between px-6 mb-3">
-                        <h3 class="text-sm font-black text-gray-800">آخرین تصاویر</h3>
-                        <button data-click="navToMediaTab" data-args='["photo"]' class="text-[10px] font-bold text-purple-600 bg-purple-50 px-3 py-1 rounded-full">مشاهده همه</button>
-                    </div>
-                    <div id="home-latest-images" class="flex overflow-x-auto hide-scrollbar gap-2 px-4 pb-2 snap-x"></div>
+                <!-- ۷) دسترسی سریع (میانبرهای ادمین) -->
+                <div id="home-col-shortcuts" class="hx-sec">
+                    <div class="hx-sh"><h2>دسترسی سریع</h2></div>
+                    <div id="home-shortcuts-section" class="hx-qa"></div>
                 </div>
-                <!-- STORY — ویدیوهای عمودی به سبک استوری -->
-                <div id="home-story-section" class="mb-4 hidden">
-                    <div class="flex items-center justify-between px-6 mb-3">
-                        <h3 class="text-sm font-black text-gray-800"><i class="fas fa-circle-play text-rose-500 ml-1"></i>استوری</h3>
-                        <button data-click="openHomeStoriesAll" class="text-[10px] font-bold text-rose-600 bg-rose-50 px-3 py-1 rounded-full">مشاهده همه</button>
-                    </div>
-                    <div id="home-story-strip" class="flex overflow-x-auto hide-scrollbar gap-3 px-4 pt-1 pb-2 snap-x"></div>
-                </div>
-                <!-- BANNERS position: after_images -->
-                <div id="home-banner-after_images" class="mb-4 flex flex-col gap-3"></div>
+                <!-- BANNERS position: after_shortcuts -->
+                <div id="home-banner-after_shortcuts" class="px-4 flex flex-col gap-3"></div>
 
-                <!-- ۳ ستون دسکتاپ: مطالب | صوت | ویدیو -->
-                <div id="home-three-col-wrap">
-                <!-- ستون ۱: آخرین مطالب + بنر -->
-                <div id="home-col-lectures">
-                <div id="home-lectures-section" class="mb-4">
-                    <div class="flex items-center justify-between px-6 mb-3">
-                        <h3 class="text-sm font-black text-gray-800">آخرین مطالب</h3>
-                        <button data-click="navToScreen" data-args='["lectures"]' class="text-[10px] font-bold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">مشاهده همه</button>
-                    </div>
-                    <div id="home-lectures-container" class="flex overflow-x-auto hide-scrollbar gap-3 px-4 pb-2 snap-x">
-                        <div class="text-center py-6 text-gray-400 text-xs w-full">در حال بارگذاری...</div>
+                <!-- ۸) لینک‌های خانه (آیکن‌های لینک خارجی که ادمین گذاشته؛ شبکه‌های اجتماعی جدا پایین می‌آیند) -->
+                <div id="home-link-shortcuts-wrapper" class="hx-sec hidden">
+                    <div class="hx-sh"><h2>لینک‌ها</h2></div>
+                    <div class="hx-card hx-links">
+                        <div id="home-link-shortcuts-section" class="hx-links-row hide-scrollbar"></div>
                     </div>
                 </div>
-                <div id="home-banner-after_lectures" class="px-4 mb-4 flex flex-col gap-3"></div>
-                </div><!-- /home-col-lectures -->
 
-                <!-- آخرین صوت‌ها -->
-                <div id="home-media-audio-section" class="mb-4 hidden">
-                    <div class="flex items-center justify-between px-6 mb-3">
-                        <h3 class="text-sm font-black text-gray-800">آخرین صوت‌ها</h3>
-                        <button data-click="navToMediaTab" data-args='["audio"]' class="text-[10px] font-bold text-brand-600 bg-brand-50 px-3 py-1 rounded-full">مشاهده همه</button>
+                <!-- ۹) تازه‌ها: یک ماژول با تب (مطالب | صوت | ویدیو | تصاویر) -->
+                <div id="home-fresh-section" class="hx-sec">
+                    <div class="hx-sh"><h2>تازه‌ها<small>جدیدترین‌ها در یک نگاه</small></h2></div>
+                    <div class="hx-card hx-fresh">
+                        <div id="home-fresh-tabs" class="hx-tabs hidden" role="tablist" aria-label="تازه‌ها"></div>
+                        <div id="home-fresh-body" class="hx-fresh-body" aria-live="polite">
+                            <div class="hx-skel-row"><i></i><span><b></b><b></b></span></div>
+                            <div class="hx-skel-row"><i></i><span><b></b><b></b></span></div>
+                            <div class="hx-skel-row"><i></i><span><b></b><b></b></span></div>
+                        </div>
+                        <div id="home-fresh-more" class="hx-more-wrap hidden"></div>
                     </div>
-                    <div id="home-latest-audio" class="flex overflow-x-auto hide-scrollbar gap-3 px-4 pb-2 snap-x"></div>
-                    <!-- BANNERS position: after_audio -->
-                    <div id="home-banner-after_audio" class="px-4 mt-2 flex flex-col gap-3"></div>
                 </div>
+                <!-- BANNERS position: after_fresh (و مقدارهای قدیمی after_lectures / after_images / after_videos / after_audio) -->
+                <div id="home-banner-after_fresh" class="px-4 flex flex-col gap-3"></div>
 
-                <!-- آخرین ویدیوها -->
-                <div id="home-media-videos-section" class="mb-4 hidden">
-                    <div class="flex items-center justify-between px-6 mb-3">
-                        <h3 class="text-sm font-black text-gray-800">آخرین ویدیوها</h3>
-                        <button data-click="navToMediaTab" data-args='["video"]' class="text-[10px] font-bold text-rose-600 bg-rose-50 px-3 py-1 rounded-full">مشاهده همه</button>
-                    </div>
-                    <div id="home-latest-videos" class="flex overflow-x-auto hide-scrollbar gap-3 px-4 pb-2 snap-x"></div>
-                    <!-- BANNERS position: after_videos -->
-                    <div id="home-banner-after_videos" class="px-4 mt-2 flex flex-col gap-3"></div>
-                </div>
-                </div><!-- /home-three-col-wrap -->
-
-                <!-- آیکن‌های لینک پایین صفحه -->
-                <div id="home-link-shortcuts-wrapper" class="mb-6">
-                    <div class="flex items-center px-6 mb-3">
-                        <h3 class="text-sm font-black text-gray-800">شبکه‌های اجتماعی</h3>
-                    </div>
-                    <div id="home-link-shortcuts-section" class="flex flex-row gap-4 overflow-x-auto px-4 pb-1 hide-scrollbar"></div>
+                <!-- ۱۰) شبکه‌های اجتماعی (لینک‌های خانه‌ای که آیکن برندی دارند) -->
+                <div id="home-social-strip" class="hx-social hidden">
+                    <p>ما را در شبکه‌های اجتماعی دنبال کنید</p>
+                    <div id="home-social-icons" class="hx-social-icons"></div>
                 </div>
             </div>
         </div>
@@ -946,24 +925,24 @@
     <nav id="bottom-nav" class="shrink-0 bg-white border-t border-gray-100 shadow-[0_-10px_40px_rgba(0,0,0,.04)] z-50">
         <div class="flex items-center justify-around px-1 pt-2 pb-2 h-16">
             <button class="nav-item active flex flex-col items-center justify-center gap-0.5 flex-1" data-nav="home" data-click="navToScreen" data-args='["home"]'>
-                <i class="fas fa-home text-lg" style="color:#0d9488"></i>
-                <span class="text-[9px] font-bold" style="color:#0d9488">خانه</span>
+                <i class="fas fa-home text-lg"></i>
+                <span class="text-[9px] font-bold">خانه</span>
             </button>
             <button class="nav-item flex flex-col items-center justify-center gap-0.5 flex-1" data-nav="library" data-click="navToScreen" data-args='["library"]'>
-                <i class="fas fa-book text-lg" style="color:#9ca3af"></i>
-                <span class="text-[9px] font-bold" style="color:#9ca3af">کتابخانه</span>
+                <i class="fas fa-book text-lg"></i>
+                <span class="text-[9px] font-bold">کتابخانه</span>
             </button>
             <button class="nav-item flex flex-col items-center justify-center gap-0.5 flex-1" data-nav="media" data-click="navToScreen" data-args='["media"]'>
-                <i class="fas fa-photo-film text-lg" style="color:#9ca3af"></i>
-                <span class="text-[9px] font-bold" style="color:#9ca3af">رسانه</span>
+                <i class="fas fa-photo-film text-lg"></i>
+                <span class="text-[9px] font-bold">رسانه</span>
             </button>
             <button class="nav-item flex flex-col items-center justify-center gap-0.5 flex-1" data-nav="lectures" data-click="navToScreen" data-args='["lectures"]'>
-                <i class="fas fa-microphone-alt text-lg" style="color:#9ca3af"></i>
-                <span class="text-[9px] font-bold" style="color:#9ca3af">سخنرانی</span>
+                <i class="fas fa-microphone-alt text-lg"></i>
+                <span class="text-[9px] font-bold">سخنرانی</span>
             </button>
             <button class="nav-item flex flex-col items-center justify-center gap-0.5 flex-1" data-nav="qa" data-click="navToScreen" data-args='["qa"]'>
-                <i class="fas fa-question-circle text-lg" style="color:#9ca3af"></i>
-                <span class="text-[9px] font-bold" style="color:#9ca3af">سوال</span>
+                <i class="fas fa-question-circle text-lg"></i>
+                <span class="text-[9px] font-bold">سوال</span>
             </button>
         </div>
     </nav>
@@ -1378,13 +1357,14 @@
 
 <script src="/js/dist/utils.min.js?v=3c8e73c1"></script>
 <script src="/js/dist/offline.min.js?v=0ea6c6e0"></script>
-<script src="/js/dist/books.min.js?v=c0cf335f"></script>
-<script src="/js/dist/lectures.min.js?v=1dfee03d"></script>
+<script src="/js/dist/books.min.js?v=90808ec1"></script>
+<script src="/js/dist/lectures.min.js?v=10b700e5"></script>
 <script src="/js/dist/media.min.js?v=4ea4eb62"></script>
 <script src="/js/dist/news.min.js?v=16f2f1bf"></script>
+<script src="/js/dist/home.min.js?v=56dbd4e2"></script>
 <script src="/js/dist/nowplaying.min.js?v=9720268d"></script>
 <script src="/js/dist/aichat.min.js?v=4665e37b"></script>
-<script src="/js/dist/app.min.js?v=ab21b789"></script>
+<script src="/js/dist/app.min.js?v=7ff5d6b5"></script>
 
 <!-- PWA Install Modal -->
 <div id="pwa-install-modal" class="hidden fixed inset-0 z-[9999] flex items-end justify-center p-4" style="background:rgba(0,0,0,0.5)" data-click="closePwaModal">

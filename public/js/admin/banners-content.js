@@ -22,7 +22,10 @@ function renderBannerCards(bns){
   const c=document.getElementById('banners-list');
   c.innerHTML=Array.from({length:10},(_,i)=>i+1).map(pos=>{
     const b=(Array.isArray(bns)?bns:[]).find(x=>x.position===pos)||{};
-    const curSec=b.page_section||'after_books';
+    // مقدارهای قدیمی (بخش‌های حذف‌شدهٔ خانه) همان گزینهٔ معادل را نشان می‌دهند
+    const _secAlias={after_lectures:'after_fresh',after_images:'after_fresh',after_videos:'after_fresh',after_audio:'after_fresh'};
+    const curSec0=b.page_section||'after_books';
+    const curSec=_secAlias[curSec0]||curSec0;
     const lp=parseBannerLink(b.link||'');
     const linkTypes=[
       {v:'external',l:'لینک خارجی (URL)'},
@@ -67,12 +70,9 @@ function renderBannerCards(bns){
         <label class="block text-xs font-bold text-gray-500 mb-1.5">موقعیت در موبایل</label>
         <select id="banner-section-${pos}" class="w-full bg-white border border-gray-200 p-2.5 rounded-xl text-sm outline-none focus:border-teal-500">
           <option value="after_slider" ${curSec==='after_slider'?'selected':''}>بعد از اسلایدر</option>
-          <option value="after_shortcuts" ${curSec==='after_shortcuts'?'selected':''}>بعد از میانبرها</option>
-          <option value="after_books" ${curSec==='after_books'?'selected':''}>بعد از کتاب‌های اخیر</option>
-          <option value="after_lectures" ${curSec==='after_lectures'?'selected':''}>بعد از سخنرانی‌ها</option>
-          <option value="after_images" ${curSec==='after_images'?'selected':''}>بعد از آخرین تصاویر</option>
-          <option value="after_videos" ${curSec==='after_videos'?'selected':''}>بعد از آخرین ویدیوها</option>
-          <option value="after_audio" ${curSec==='after_audio'?'selected':''}>بعد از آخرین صوت‌ها</option>
+          <option value="after_books" ${curSec==='after_books'?'selected':''}>بعد از کتابخانه</option>
+          <option value="after_shortcuts" ${curSec==='after_shortcuts'?'selected':''}>بعد از دسترسی سریع</option>
+          <option value="after_fresh" ${curSec==='after_fresh'?'selected':''}>بعد از تازه‌ها (مطالب، صوت، ویدیو، تصاویر)</option>
         </select>
       </div>
       <div>

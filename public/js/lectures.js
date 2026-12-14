@@ -586,22 +586,10 @@ function wpNavBack() { handleBackButton(); }
 // آخرین سخنرانی‌ها (صفحه اصلی)
 // ====================================================
 async function fetchLatestLectures() {
-    const container = document.getElementById('home-lectures-container');
-    if (!container) return;
+    // نتیجه به ماژول «تازه‌ها»ی خانه می‌رود (freshSet در home.js)؛ تب «مطالب»
     const render = (posts) => {
-        if (!Array.isArray(posts) || posts.length === 0) { container.innerHTML = '<div class="text-center py-4 text-gray-400 text-xs">محتوایی یافت نشد</div>'; return; }
-        container.innerHTML = posts.map(post => {
-            const imgUrl = post._embedded && post._embedded['wp:featuredmedia'] ? post._embedded['wp:featuredmedia'][0].source_url : '';
-            const date = toFa(new Date(post.date).toLocaleDateString('fa-IR'));
-            return `<div${act('click', 'openLatestPost', post.id)} class="snap-start shrink-0 w-32 cursor-pointer active:scale-95 transition">
-                <div class="w-full aspect-square rounded-xl overflow-hidden mb-1.5 bg-amber-50 shadow-sm">
-                    ${imgUrl ? `<img src="${escHtml(imgUrl)}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i class="fas fa-file-alt text-amber-300 text-2xl"></i></div>`}
-                </div>
-                <h4 class="font-bold text-[10px] text-gray-800 line-clamp-2 leading-snug px-0.5">${post.title.rendered}</h4>
-                <span class="text-[9px] text-gray-400 px-0.5">${date}</span>
-            </div>`;
-        }).join('');
-        window._latestPosts = posts;
+        window._latestPosts = Array.isArray(posts) ? posts : [];
+        freshSet('posts', window._latestPosts);
     };
     const cached = _lecCacheGet('latest');
     if (cached && cached.length) render(cached.map(_lecWp));
@@ -610,7 +598,7 @@ async function fetchLatestLectures() {
         try { fresh = await lecLocal('latest?n=10'); } catch (e) {}
         if (Array.isArray(fresh)) {
             _lecCacheSet('latest', fresh);
-            if (!_sameJson(fresh, cached)) render(fresh.map(_lecWp));
+            if (!_sameJson(fresh, cached) || !(cached && cached.length)) render(fresh.map(_lecWp));
             return;
         }
         if (cached && cached.length) return;
@@ -618,7 +606,7 @@ async function fetchLatestLectures() {
         if (!res.ok) throw new Error();
         render(await res.json());
     } catch(e) {
-        if (!(cached && cached.length)) container.innerHTML = '<div class="text-center py-4 text-gray-400 text-xs">خطا در دریافت</div>';
+        if (!(cached && cached.length)) freshSet('posts', null);
     }
 }
 

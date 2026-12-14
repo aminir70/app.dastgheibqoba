@@ -261,7 +261,8 @@ body.global-dark .screen > header button:hover { background-color: rgba(255, 255
 #screens-wrapper .active\:scale-\[0\.98\]:active { transform: scale(.985); }
 
 /* =====================================================================
-   خانه
+   خانه (طراحی تازهٔ کاغذی؛ ساختار و کلاس‌های hx- در app.css)
+   ≥۶۴۰: ستون تک با کارت‌های عریض‌تر · ≥۱۱۰۰: شبکهٔ ۱۲ ستونی (اسلایدر کنار «ادامهٔ مطالعه» و دسترسی سریع)
    ===================================================================== */
 #home-desktop-header {
     display: flex !important;
@@ -269,57 +270,117 @@ body.global-dark .screen > header button:hover { background-color: rgba(255, 255
     gap: 20px;
     min-height: 76px;
     padding: 14px var(--gut) !important;
-    background: rgba(255, 255, 255, .88) !important;
+    background: rgba(246, 243, 236, .9) !important;
     backdrop-filter: saturate(1.4) blur(14px);
     -webkit-backdrop-filter: saturate(1.4) blur(14px);
-    border-bottom: 1px solid var(--d-border) !important;
+    border-bottom: 1px solid #e8e2d6 !important;
     position: relative;
     z-index: 5;
 }
-body.global-dark #home-desktop-header { background: rgba(15, 23, 42, .92) !important; }
+body.global-dark #home-desktop-header { background: rgba(15, 23, 42, .92) !important; border-bottom-color: var(--d-border) !important; }
 #home-desktop-header h1 { font-size: 22px !important; }
 #home-desktop-header > button:first-of-type {
     max-width: 560px;
     height: 46px;
     margin-inline: auto;
     border-radius: 14px !important;
-    background: var(--d-soft) !important;
-    border-color: var(--d-border) !important;
+    background: var(--hx-card, #fff) !important;
+    border-color: #e8e2d6 !important;
     transition: background .18s, box-shadow .18s, border-color .18s;
 }
-#home-desktop-header > button:first-of-type:hover { background: var(--d-surface) !important; border-color: #cfe9e5 !important; box-shadow: 0 0 0 4px rgba(13, 148, 136, .08); }
+body.global-dark #home-desktop-header > button:first-of-type { border-color: var(--d-border) !important; }
+#home-desktop-header > button:first-of-type:hover { border-color: #cfe9e5 !important; box-shadow: 0 0 0 4px rgba(13, 148, 136, .08); }
 #home-desktop-header > button:first-of-type span { font-size: 13.5px !important; }
 #home-desktop-header .w-9 { width: 42px !important; height: 42px !important; }
 
-#home-scroll-content {
-    padding: 28px var(--gut) 56px !important;
-}
-#home-scroll-content > div { margin-bottom: 36px !important; }
-/* فاصله‌های داخلی موبایل (px-4/px-6) در ستون دسکتاپ لازم نیست */
-#home-scroll-content :is(.px-4, .px-6):not(.shortcut-item):not(button) { padding-left: 0 !important; padding-right: 0 !important; }
+#screen-home { background: var(--hx-paper) !important; }
+#home-scroll-content { padding: 26px var(--gut) 56px !important; }
+#home-scroll-content > * { margin-bottom: 34px !important; }
+#home-scroll-content > .hidden { display: none !important; }
 
-/* عنوان بخش‌ها */
-#home-scroll-content h3.text-sm.font-black { font-size: 18px !important; color: var(--d-text); }
-#home-scroll-content h3 + button,
-#home-scroll-content .justify-between > button.rounded-full {
-    font-size: 12.5px !important;
-    padding: 7px 16px !important;
-    transition: filter .18s, transform .18s;
-}
-#home-scroll-content .justify-between > button.rounded-full:hover { filter: brightness(.96); transform: translateX(-2px); }
-#home-scroll-content .justify-between.mb-3 { margin-bottom: 18px !important; }
+/* بالای صفحه: هویت و جستجو در هدر دسکتاپ/نوار کناری‌اند؛ فقط خط تاریخ می‌ماند */
+#home-top { padding: 0 !important; background: none !important; }
+#home-top::before { display: none; }
+#home-scroll-content > #home-top { margin-bottom: 22px !important; }
+#home-top .hx-brandrow, #home-top .hx-search { display: none; }
+#home-top .hx-date { margin: 0; font-size: 14px; }
 
-/* اسلایدر: کارت گرد داخل ستون */
-#home-slider {
-    border-radius: 24px !important;
-    max-height: 420px;
-    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .35);
+/* عنوان بخش‌ها و کارت‌ها: بدون حاشیهٔ موبایل */
+.hx-sh { padding: 0; margin-bottom: 16px; }
+.hx-sh h2 { font-size: 19px; }
+.hx-sh h2 small { font-size: 12.5px; }
+.hx-sh-link { font-size: 13.5px; transition: transform .18s; }
+.hx-sh-link:hover { transform: translateX(-3px); }
+.hx-card { margin: 0; border-radius: 24px; padding: 22px; }
+.hx-cont { margin: 0; width: 100%; padding: 14px 16px; transition: transform .22s var(--d-ease), box-shadow .22s; }
+.hx-cont:hover { transform: translateY(-2px); box-shadow: var(--d-shadow-hover); }
+#home-live-banner.hx-live { margin-inline: 0; }
+#home-live-banner > div { border-radius: 22px !important; padding: 20px 24px !important; }
+
+/* استوری */
+.hx-stories { padding: 0; }
+.hx-story-strip { padding: 0 0 6px; gap: 18px; }
+.hx-st, .hx-ring { width: 80px; }
+.hx-ring { height: 80px; border-radius: 27px; padding: 3px; }
+.hx-st-in { border-radius: 24px; }
+.hx-st-t { font-size: 12px; margin-top: 8px; }
+
+/* اسلایدر: کارت گرد، فلش‌ها */
+#home-slider { overflow: visible; }
+.hx-hero-vp { border-radius: 24px; max-height: 420px; box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .35); }
+.hx-hero-arrow {
+    display: grid; place-items: center; position: absolute; top: 50%; z-index: 3; transform: translateY(-50%);
+    width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0;
+    background: rgba(255, 255, 255, .28); color: #fff; font-size: 14px; cursor: pointer;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background .18s;
 }
-#home-slider > button { width: 44px !important; height: 44px !important; background: rgba(255, 255, 255, .22) !important; transition: background .18s; }
-#home-slider > button:hover { background: rgba(255, 255, 255, .4) !important; }
-#home-slider > button:first-of-type { right: 18px !important; }
-#home-slider > button:last-of-type { left: 18px !important; }
-#slider-dots { bottom: 16px !important; }
+.hx-hero-arrow:hover { background: rgba(255, 255, 255, .5); }
+.hx-hero-next { right: 18px; }
+.hx-hero-prev { left: 18px; }
+.hx-dots { margin-top: 8px; }
+
+/* دسترسی سریع */
+.hx-qa { padding: 0; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; }
+.hx-q { padding: 16px 6px 14px; border-radius: 20px; transition: transform .2s var(--d-ease), box-shadow .2s; }
+.hx-q:hover { transform: translateY(-3px); box-shadow: var(--d-shadow-hover); }
+.hx-q-ic { width: 48px; height: 48px; border-radius: 16px; font-size: 19px; }
+.hx-q-label { font-size: 12.5px; }
+
+/* کتابخانه: قفسهٔ عریض، همهٔ ۸ عنوان بدون اسکرول افقی */
+.hx-shelf { padding: 2px 0 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 18px; overflow: visible; }
+@media (min-width: 1000px) { .hx-shelf { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.hx-bk { width: auto; min-width: 0; }
+.hx-cv { width: 100%; height: auto; aspect-ratio: 3 / 4; border-radius: 14px; box-shadow: 0 14px 26px -14px rgba(15, 23, 42, .5), inset 4px 0 0 rgba(0, 0, 0, .10); transition: transform .22s var(--d-ease), box-shadow .22s; }
+.hx-bk:hover .hx-cv { transform: translateY(-4px); box-shadow: 0 20px 30px -14px rgba(15, 23, 42, .55), inset 4px 0 0 rgba(0, 0, 0, .10); }
+.hx-bk:hover { transform: none; }
+.hx-bk-t { font-size: 13px; }
+.hx-bk-m { font-size: 11.5px; }
+
+/* لینک‌ها و شبکه‌های اجتماعی */
+.hx-links-row { flex-wrap: wrap; gap: 18px 24px; overflow: visible; }
+.hx-lk { max-width: 90px; }
+.hx-lk-ic { width: 50px; height: 50px; border-radius: 16px; transition: transform .2s var(--d-ease); }
+.hx-lk:hover .hx-lk-ic { transform: translateY(-3px); }
+.hx-lk-label { font-size: 12px; }
+.hx-social { margin: 0; padding: 20px 22px; }
+.hx-social p { font-size: 13.5px; }
+.hx-soc { transition: transform .2s var(--d-ease); }
+.hx-soc:hover { transform: translateY(-3px); }
+
+/* تازه‌ها: کارت عریض با فهرست دو ستونه */
+.hx-tabs { max-width: 520px; }
+.hx-tab { font-size: 13.5px; }
+.hx-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
+.hx-list > .hx-row:nth-last-child(-n+2):nth-child(odd), .hx-list > .hx-row:last-child { border-bottom: 0; }
+.hx-row { padding: 12px 4px; border-radius: 14px; transition: background .18s; }
+.hx-row:hover { background: var(--hx-chip); }
+.hx-th { width: 56px; height: 56px; }
+.hx-title { font-size: 14px; }
+.hx-meta { font-size: 12px; }
+.hx-imgs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.hx-img { transition: transform .22s var(--d-ease); }
+.hx-img:hover { transform: translateY(-3px); }
+.hx-morebtn { font-size: 13px; }
 
 /* بنرها: کنار هم */
 [id^="home-banner-"]:not(:empty) {
@@ -333,188 +394,43 @@ body.global-dark #home-desktop-header { background: rgba(15, 23, 42, .92) !impor
 [id^="home-banner-"] > div:hover { transform: translateY(-3px); box-shadow: var(--d-shadow-hover); }
 [id^="home-banner-"] img { display: block; height: 100%; }
 
-#home-live-banner { margin-top: 0 !important; }
-#home-live-banner > div { border-radius: 22px !important; padding: 20px 24px !important; }
-
-/* میانبرها: کاشی‌های یک‌اندازه */
-#home-col-shortcuts { padding: 0 !important; }
-#home-shortcuts-section {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)) !important;
-    gap: 14px !important;
-    padding: 0 !important;
-    margin-bottom: 0 !important;
-}
-#home-shortcuts-section .shortcut-item {
-    background: var(--d-surface);
-    border: 1px solid var(--d-border);
-    border-radius: 20px;
-    padding: 20px 10px 16px;
-    gap: 12px !important;
-    box-shadow: var(--d-shadow);
-    transition: transform .22s var(--d-ease), box-shadow .22s, border-color .22s;
-}
-#home-shortcuts-section .shortcut-item:hover { transform: translateY(-3px); box-shadow: var(--d-shadow-hover); border-color: transparent; }
-#home-shortcuts-section .shortcut-item > div { width: 56px !important; height: 56px !important; border-radius: 17px !important; font-size: 22px !important; box-shadow: 0 8px 18px -8px rgba(15, 23, 42, .45) !important; }
-#home-shortcuts-section .shortcut-label { font-size: 13px !important; color: var(--d-text) !important; }
-#home-shortcuts-section .shortcut-item:hover .shortcut-label { color: var(--d-brand) !important; }
-#home-banner-after_shortcuts:not(:empty) { margin-top: 24px; }
-
-/* کتاب‌ها: یک ردیف قفسه — هر تعداد که جا شود (کتاب‌های اضافه در ردیف‌های
-   بعدی با ارتفاع صفر پنهان می‌شوند؛ تعداد کل همان است که برنامه می‌فرستد) */
-#home-books-section { padding: 0 !important; }
-#home-books-container {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
-    grid-template-rows: auto;
-    grid-auto-rows: 0;
-    column-gap: 22px !important;
-    row-gap: 0 !important;
-    overflow: hidden !important;
-    padding: 8px 2px 22px !important;
-    margin: -8px -2px -22px;
-}
-#home-books-container > div:not(.book-card) { display: none !important; }
-#home-books-container > .book-card { width: auto !important; }
-#home-books-container .book-cover-wrap { border-radius: 14px !important; box-shadow: 0 10px 24px -12px rgba(15, 23, 42, .45) !important; }
-#home-books-container .book-title,
-#books-grid .book-title { font-size: 13.5px !important; line-height: 1.6 !important; margin-top: 10px !important; }
-#home-books-container .book-title + p,
-#books-grid .book-title + p { font-size: 12px !important; margin-top: 2px; }
-
-/* آخرین تصاویر: شبکه */
-#home-latest-images {
-    display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 16px !important;
-    overflow: visible !important;
-    padding: 0 !important;
-}
-#home-latest-images > div {
-    width: auto !important;
-    aspect-ratio: 4 / 5 !important;
-    border-radius: 18px !important;
-    transition: transform .25s var(--d-ease), box-shadow .25s;
-}
-#home-latest-images > div:hover { transform: translateY(-3px); box-shadow: var(--d-shadow-hover); }
-#home-latest-images img { transition: transform .5s var(--d-ease); }
-#home-latest-images > div:hover img { transform: scale(1.04); }
-@media (max-width: 1023px) {
-    #home-latest-images { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    #home-latest-images > div:nth-child(n+9) { display: none !important; }
-}
-
-/* استوری: نوار افقی با کارت‌های بزرگ‌تر */
-#home-story-strip { gap: 16px !important; padding: 4px 4px 12px !important; }
-#home-story-strip > div, #home-story-strip > div > div { width: 132px !important; }
-#home-story-strip > .story-land, #home-story-strip > .story-land > div { width: 236px !important; }
-#home-story-strip p { font-size: 12px !important; }
-
-/* سه ستون: مطالب | صوت | ویدیو */
-#home-three-col-wrap {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 22px;
-    align-items: start;
-    padding: 0 !important;
-}
 @media (max-width: 1099px) {
-    #home-three-col-wrap { grid-template-columns: minmax(0, 1fr); }
+    #slider-viewport { height: 300px !important; }
 }
-#home-col-lectures, #home-media-audio-section, #home-media-videos-section { margin-bottom: 0 !important; }
-#home-lectures-section,
-#home-media-audio-section,
-#home-media-videos-section { margin-bottom: 0 !important; padding: 0 !important; }
-/* کارتِ هر ستون = ردیف عنوان (نیمهٔ بالا) + فهرست (نیمهٔ پایین)؛ نه کل بخش —
-   چون بنرهای after_audio/after_videos داخل همان بخش‌اند و باید زیر کارت بیایند */
-#home-scroll-content #home-lectures-section > .justify-between.mb-3,
-#home-scroll-content #home-media-audio-section > .justify-between.mb-3,
-#home-scroll-content #home-media-videos-section > .justify-between.mb-3 {
-    background: var(--d-surface);
-    border: 1px solid var(--d-border);
-    border-bottom: 0;
-    border-radius: 22px 22px 0 0;
-    padding: 20px 22px 12px !important;
-    margin-bottom: 0 !important;
+@media (min-width: 1100px) {
+    #home-scroll-content {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        column-gap: 26px;
+        align-content: start;
+    }
+    #home-scroll-content > * { grid-column: 1 / -1; min-width: 0; }
+    #home-top { grid-row: 1; }
+    #home-story-section { grid-row: 2; }
+    #home-live-banner { grid-row: 3; }
+    /* ردیف ۴: اسلایدر (ستون‌های ۱–۸) کنار «ادامهٔ مطالعه» و «دسترسی سریع» (ستون‌های ۹–۱۲، هر دو در یک خانه) */
+    #home-slider { grid-column: 1 / span 8; grid-row: 4; align-self: start; }
+    #slider-viewport { height: 372px !important; }
+    #home-continue { grid-column: 9 / -1; grid-row: 4; align-self: start; }
+    #home-col-shortcuts { grid-column: 9 / -1; grid-row: 4; align-self: start; }
+    #home-scroll-content:has(#home-continue:not(.hidden)) #home-col-shortcuts { align-self: end; }
+    #home-col-shortcuts .hx-sh { margin-bottom: 12px; }
+    #home-col-shortcuts .hx-qa { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    #home-col-shortcuts .hx-q { padding: 12px 4px 10px; }
+    #home-col-shortcuts .hx-q-ic { width: 42px; height: 42px; font-size: 17px; border-radius: 14px; }
+    #home-col-shortcuts .hx-q-label { font-size: 11.5px; }
+    #home-banner-after_slider { grid-row: 5; }
+    #home-books-section { grid-row: 6; }
+    #home-banner-after_books { grid-row: 7; }
+    #home-banner-after_shortcuts { grid-row: 8; }
+    #home-fresh-section { grid-row: 9; }
+    #home-link-shortcuts-wrapper { grid-column: 1 / span 8; grid-row: 10; }
+    #home-social-strip { grid-column: 9 / -1; grid-row: 10; align-self: end; margin-bottom: 34px !important; flex-wrap: wrap; }
+    #home-social-strip p { flex-basis: 100%; }
+    #home-social-icons { justify-content: flex-start; }
+    #home-banner-after_fresh { grid-row: 11; }
+    #home-continue .hx-cont { padding: 12px; }
 }
-#home-lectures-section h3, #home-media-audio-section h3, #home-media-videos-section h3 { font-size: 16.5px !important; }
-
-#home-lectures-container, #home-latest-audio, #home-latest-videos {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 2px !important;
-    overflow: visible !important;
-    background: var(--d-surface);
-    border: 1px solid var(--d-border);
-    border-top: 0;
-    border-radius: 0 0 22px 22px;
-    padding: 0 16px 12px !important;
-    box-shadow: 0 10px 18px -14px rgba(15, 23, 42, .18);
-}
-#home-lectures-container > *, #home-latest-audio > *, #home-latest-videos > * {
-    width: auto !important;
-    display: grid !important;
-    grid-template-columns: 58px minmax(0, 1fr);
-    grid-auto-rows: min-content;
-    column-gap: 14px;
-    row-gap: 3px;
-    align-content: center;
-    padding: 9px 8px !important;
-    border-radius: 14px;
-    transition: background .18s;
-}
-#home-latest-videos > * { grid-template-columns: 104px minmax(0, 1fr); }
-#home-lectures-container > *:hover, #home-latest-audio > *:hover, #home-latest-videos > *:hover { background: var(--d-soft); }
-#home-lectures-container > * > :first-child,
-#home-latest-audio > * > :first-child,
-#home-latest-videos > * > :first-child {
-    grid-row: 1 / span 3;
-    grid-column: 1;
-    width: 58px !important;
-    height: 58px !important;
-    aspect-ratio: auto !important;
-    margin: 0 !important;
-    border-radius: 13px !important;
-    align-self: center;
-}
-#home-latest-videos > * > :first-child { width: 104px !important; height: 58px !important; }
-#home-lectures-container > * > :not(:first-child),
-#home-latest-audio > * > :not(:first-child),
-#home-latest-videos > * > :not(:first-child) { grid-column: 2; padding: 0 !important; align-self: end; }
-#home-lectures-container > * > :nth-child(3),
-#home-latest-audio > * > :nth-child(3) { align-self: start; }
-#home-lectures-container h4, #home-latest-audio h4, #home-latest-videos h4 {
-    font-size: 13.5px !important;
-    line-height: 1.7 !important;
-    color: var(--d-text);
-}
-#home-latest-videos h4 { align-self: center !important; }
-#home-lectures-container > *:nth-child(n+6),
-#home-latest-audio > *:nth-child(n+6),
-#home-latest-videos > *:nth-child(n+6) { display: none !important; }
-#home-banner-after_lectures:not(:empty),
-#home-banner-after_audio:not(:empty),
-#home-banner-after_videos:not(:empty) { grid-template-columns: 1fr; margin-top: 18px !important; }
-
-/* شبکه‌های اجتماعی */
-#home-link-shortcuts-wrapper {
-    background: var(--d-surface);
-    border: 1px solid var(--d-border);
-    border-radius: 22px;
-    padding: 22px 24px;
-    box-shadow: var(--d-shadow);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 18px;
-    margin-bottom: 0 !important;
-}
-#home-link-shortcuts-wrapper > div:first-child { margin-bottom: 0 !important; justify-content: center; }
-#home-link-shortcuts-wrapper h3 { font-size: 16.5px !important; text-align: center; }
-#home-link-shortcuts-section { flex-wrap: wrap; justify-content: center; gap: 18px 26px !important; overflow: visible !important; padding: 0 !important; width: 100%; }
-#home-link-shortcuts-section .shortcut-item > div { width: 46px !important; height: 46px !important; border-radius: 14px !important; transition: transform .2s var(--d-ease); }
-#home-link-shortcuts-section .shortcut-item:hover > div { transform: translateY(-3px); }
-#home-link-shortcuts-section .shortcut-label { font-size: 12px !important; }
 
 /* =====================================================================
    کتابخانه

@@ -106,6 +106,36 @@ test('بنر: آپلود تصویر تازه فایل قبلی را حذف می�
   assert.equal((await publicBanner(4)).image, second);
 });
 
+
+test('بنر: جای تازهٔ after_fresh پذیرفته می‌شود و مقدارهای قدیمی (after_lectures/audio/images/videos) معتبر می‌مانند', async () => {
+  for (const [pos, sec] of [[3, 'after_fresh'], [4, 'after_lectures'], [5, 'after_audio'], [6, 'after_images'], [7, 'after_videos'], [8, 'after_books']]) {
+    const r = await banner(pos, { title: 'جا ' + sec, active: '1', image_url: 'https://example.com/s.png', page_section: sec });
+    assert.equal(r.status, 200, r.text);
+    assert.equal((await publicBanner(pos)).page_section, sec, sec + ' بدون تغییر ذخیره می‌شود');
+  }
+  // مقدار ناشناخته: جای قبلی می‌ماند
+  await banner(3, { title: 'x', active: '1', image_url: 'https://example.com/s.png', page_section: 'nope' });
+  assert.equal((await publicBanner(3)).page_section, 'after_fresh');
+});
+
+test('اسلایدر: display_section=after_fresh پذیرفته می‌شود', async () => {
+  const c = await srv.api('POST', '/api/admin/sliders', { cookie, form: makeForm({ title: 'تازه‌ها', image_url: 'https://example.com/s.jpg', display_section: 'after_fresh' }) });
+  assert.equal(c.status, 200, c.text);
+  sliderIds.push(c.body.id);
+  const adm = (await get('/api/admin/sliders', cookie)).body.find(x => x.id === c.body.id);
+  assert.equal(adm.display_section, 'after_fresh');
+});
+
+test('تنظیمات: hijri_offset بین ۲- و ۲+ بریده می‌شود و در GET عمومی هست', async () => {
+  const set = async v => { const r = await postJson('/api/admin/settings', { hijri_offset: v }); assert.equal(r.status, 200, r.text); return (await get('/api/settings')).body.hijri_offset; };
+  assert.equal(await set('1'), '1');
+  assert.equal(await set('-2'), '-2');
+  assert.equal(await set('9'), '2');
+  assert.equal(await set('-7'), '-2');
+  assert.equal(await set('abc'), '0');
+  assert.equal(await set(''), '0');
+});
+
 // ---------------------------------------------------------------- اسلایدر
 test('اسلایدر: ایجاد با آپلود، دیده شدن در GET عمومی و حذف (با فایل)', async () => {
   const f = makeForm({ title: 'اسلاید تست', link: 'app://video/7', display_section: 'after_books', pages: 'home,library' },

@@ -289,7 +289,7 @@ async function loadSliders(){
     const slides=await r.json();
     const c=document.getElementById('sliders-list');
     if(!Array.isArray(slides)||!slides.length){c.innerHTML='<div class="col-span-5 text-center py-8 text-gray-400 text-sm">اسلایدی یافت نشد</div>';return;}
-    const sectionLabel={'main':'بالای صفحه','after_shortcuts':'بعد از میانبرها','after_books':'بعد از کتاب‌ها','after_banners':'بعد از بنرها','after_lectures':'بعد از سخنرانی‌ها'};
+    const sectionLabel={'main':'بالای صفحه','after_shortcuts':'بعد از دسترسی سریع','after_books':'بعد از کتابخانه','after_banners':'بعد از بنرها','after_lectures':'بعد از تازه‌ها','after_fresh':'بعد از تازه‌ها'};
     c.innerHTML=slides.map(s=>`
       <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 relative group">
         <img src="${safeUrl(s.image)}" class="w-full aspect-video object-cover">

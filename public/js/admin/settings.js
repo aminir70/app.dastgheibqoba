@@ -174,13 +174,13 @@ async function loadSettings(){
   try{
     const r=await adminFetch('/api/admin/settings');
     const s=await r.json();
-    ['site_name','site_subtitle','primary_color','secondary_color','pwa_name','pwa_short_name','pwa_description','pwa_theme_color','pwa_bg_color',
+    ['site_name','site_subtitle','hijri_offset','primary_color','secondary_color','pwa_name','pwa_short_name','pwa_description','pwa_theme_color','pwa_bg_color',
      'splash_title','splash_subtitle','splash_bg_color','splash_spinner_color'].forEach(k=>{
       const el=document.getElementById('s-'+k);
-      if(el) el.value=s[k]||'';
+      if(el) el.value=(k==='hijri_offset'&&(s[k]===undefined||s[k]===''))?'0':(s[k]||'');
     });
     // فاصله بخش‌ها
-    ['gap_slider','gap_shortcuts','gap_books','gap_images','gap_lectures','gap_audio','gap_videos','gap_banner'].forEach(k=>{
+    ['gap_slider','gap_shortcuts','gap_books','gap_lectures','gap_banner'].forEach(k=>{
       const val = s[k] !== undefined ? s[k] : '16';
       const el = document.getElementById('s-'+k);
       const sv = document.getElementById('sv-'+k);
@@ -217,6 +217,7 @@ async function saveSettings(){
   const data={
     site_name:document.getElementById('s-site_name').value,
     site_subtitle:document.getElementById('s-site_subtitle').value,
+    hijri_offset:String(Math.max(-2,Math.min(2,parseInt(document.getElementById('s-hijri_offset').value,10)||0))),
     primary_color:document.getElementById('s-primary_color').value,
     secondary_color:document.getElementById('s-secondary_color').value,
     pwa_name:document.getElementById('s-pwa_name').value,
@@ -232,10 +233,7 @@ async function saveSettings(){
     gap_slider:   document.getElementById('s-gap_slider')?.value    || '16',
     gap_shortcuts:document.getElementById('s-gap_shortcuts')?.value || '16',
     gap_books:    document.getElementById('s-gap_books')?.value     || '16',
-    gap_images:   document.getElementById('s-gap_images')?.value    || '16',
     gap_lectures: document.getElementById('s-gap_lectures')?.value  || '16',
-    gap_audio:    document.getElementById('s-gap_audio')?.value     || '16',
-    gap_videos:   document.getElementById('s-gap_videos')?.value    || '16',
     gap_banner:   document.getElementById('s-gap_banner')?.value    || '0',
   };
   try{
