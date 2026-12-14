@@ -19,6 +19,8 @@ public/logos/*.png
 public/icons/*
 !public/icons/default/
 public/gallery/
+# فایل‌های صوتی آپلودی (زمان اجرا)
+public/audio/
 book_app_extracted/
 book_app_v2.zip
 npm-debug.log
