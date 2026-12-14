@@ -446,13 +446,15 @@ async function loadHomeStories() {
         _homeStoryItems = items;
         strip.innerHTML = items.slice(0, 10).map(v => {
             const thumb = safeUrl(v.thumbnail || v._catCover || '');
-            const t = thumb ? `<img src="${thumb}" loading="lazy" class="w-full h-full object-cover" data-error="uiHideSelf">` : '';
+            // بدون تصویر شاخص (یا اگر تصویر نیامد) جای خالیِ سفید/خاکستری نمی‌ماند: پس‌زمینهٔ تیره با آیکن ویدیو زیر تصویر است
+            const ph = '<div class="absolute inset-0 bg-gradient-to-br from-rose-900 to-gray-900 flex items-center justify-center"><i class="fas fa-video text-white/40 text-2xl"></i></div>';
+            const t = ph + (thumb ? `<img src="${thumb}" loading="lazy" class="relative w-full h-full object-cover" data-error="uiHideSelf">` : '');
             // شکل کارت = شکل خود ویدیو (همان فلگ «عمودی» ادمین): عمودی ۹:۱۶، افقی ۱۶:۹.
             // قبلاً همه ۹:۱۶ بودند و کاور افقی از دو طرف بریده و زوم می‌شد.
             const vert = (v.vertical == 1 || v.vertical === '1' || v.vertical === true);
             const w = vert ? '6rem' : '12rem';
             return `<div${act('click', 'openHomeStory', v.id)} class="${vert ? '' : 'story-land '}snap-start shrink-0 cursor-pointer active:scale-95 transition" style="width:${w}">
-                <div class="rounded-2xl overflow-hidden bg-white relative shadow-sm ring-2 ring-rose-500" style="width:${w};aspect-ratio:${vert ? '9/16' : '16/9'}">
+                <div class="rounded-2xl overflow-hidden bg-gray-900 relative shadow-sm ring-2 ring-rose-500" style="width:${w};aspect-ratio:${vert ? '9/16' : '16/9'}">
                     ${t}
                     <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
                     <div class="absolute bottom-1.5 inset-x-1.5"><p class="text-white text-[9px] font-bold line-clamp-2 leading-tight">${escHtml(v.title || '')}</p></div>
