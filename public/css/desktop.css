@@ -375,10 +375,11 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
 .hx-img:hover { transform: translateY(-3px); }
 .hx-morebtn { font-size: 13px; }
 
-/* بنرها: کنار هم */
+/* بنرها: کنار هم. بنر عریض (۴:۱ و مانند آن) در تمام پهنای ستون ۱۱۸۰px نزدیک ۳۰۰px بلند می‌شد؛
+   پس هر بنر حداکثر نیمی از ردیف را می‌گیرد و بنرِ تنها وسط‌چین با سقف ۷۲۰px می‌نشیند. */
 [id^="home-banner-"]:not(:empty) {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
     gap: 18px !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
@@ -386,6 +387,10 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
 [id^="home-banner-"] > div { box-shadow: var(--d-shadow); transition: transform .22s var(--d-ease), box-shadow .22s; }
 [id^="home-banner-"] > div:hover { transform: translateY(-3px); box-shadow: var(--d-shadow-hover); }
 [id^="home-banner-"] img { display: block; height: 100%; }
+:is([id^="home-banner-"], #library-banner-top, #media-banner-top, #lectures-banner-top):has(> div:only-child) {
+    grid-template-columns: minmax(0, 720px) !important;
+    justify-content: center;
+}
 
 @media (max-width: 1099px) {
     #slider-viewport { height: 300px !important; }
@@ -455,7 +460,7 @@ body.global-dark #screen-library > .lb-head { background: rgba(15, 23, 42, .92) 
 /* اسلایدر/بنر بالای صفحه‌های دیگر */
 :is(#library-slider-wrap, #media-slider-wrap, #lectures-slider-wrap) { border-radius: 22px !important; max-height: 380px; }
 :is(#library-banner-top, #media-banner-top, #lectures-banner-top):not(:empty) {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; padding: 0 !important; margin-bottom: 20px !important;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 16px; padding: 0 !important; margin-bottom: 20px !important;
 }
 :is(#library-banner-top, #media-banner-top, #lectures-banner-top) > div { margin-bottom: 0 !important; }
 
