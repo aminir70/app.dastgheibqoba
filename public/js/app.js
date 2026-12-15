@@ -147,7 +147,7 @@ function navToScreen(name, opts) {
     // مقداردهی اولیه صفحه — entryهایی که initها بسازند لازم نیست (همین entry کافی است)
     if (!_skipHistoryPush && opts.init !== false) noBackPush(function() {
         if (name === 'live') initLiveScreen();
-        if (name === 'home') { loadBanners(); try { renderHomeDateLine(); renderContinueReading(); } catch(e) {} }
+        if (name === 'home') { loadBanners(); try { renderContinueReading(); } catch(e) {} }
         if (name === 'lectures') { initWP(prevName === 'lectures'); loadSectionContent('lectures'); }
         if (name === 'news') initNews();
         if (name === 'statements') initStatements();
@@ -211,7 +211,7 @@ async function init() {
         loadBanners().catch(e => console.warn('Banners err:', e));
         loadHomeShortcuts().catch(e => console.warn('Shortcuts err:', e));
         loadHomeLinkShortcuts().catch(e => console.warn('LinkShortcuts err:', e));
-        try { renderHomeDateLine(); renderContinueReading(); } catch(e) {}
+        try { renderContinueReading(); } catch(e) {}
         try { freshBegin(['posts']); fetchLatestLectures(); } catch(e) { console.warn('Lectures err:', e); }
         try { loadHomeLatestMedia(); } catch(e) {}
         try { loadHomeStories(); } catch(e) {}
@@ -290,13 +290,11 @@ function _shortcutClickAttr(sc) {
 }
 
 // ====================================================
-// آیکن‌های لینک پایین صفحه اصلی (لینک‌های خارجی)
+// بخش «شبکه‌های اجتماعی» پایین صفحهٔ اصلی: همهٔ لینک‌های خارجی ادمین (/api/link-shortcuts) به ترتیب
 // ====================================================
 async function loadHomeLinkShortcuts() {
     const container = document.getElementById('home-link-shortcuts-section');
     const wrap = document.getElementById('home-link-shortcuts-wrapper');
-    const strip = document.getElementById('home-social-strip');
-    const icons = document.getElementById('home-social-icons');
     if (!container) return;
     let shortcuts = [];
     try {
@@ -305,11 +303,7 @@ async function loadHomeLinkShortcuts() {
         if (!Array.isArray(shortcuts)) shortcuts = [];
     } catch(e) { return; }
     // فقط آیکن‌هایی که عنوان یا تصویر دارند نمایش داده می‌شوند
-    const visible = shortcuts.filter(sc => sc.label || sc.image);
-    // آیکن برندی (fab …: تلگرام، اینستاگرام، …) بدون تصویر سفارشی = شبکهٔ اجتماعی → نوار پایین صفحه؛ بقیه = «لینک‌ها»
-    const isSocial = sc => !sc.image && /(^|\s)fab\b/.test(String(sc.icon || ''));
-    const links = visible.filter(sc => !isSocial(sc));
-    const socials = visible.filter(isSocial);
+    const links = shortcuts.filter(sc => sc.label || sc.image);
     container.innerHTML = links.map(sc => {
         const url = sc.url || '';
         const clickAttr = url ? act('click', 'openLinkShortcut', act.s(url)) : '';
@@ -326,14 +320,6 @@ async function loadHomeLinkShortcuts() {
         </button>`;
     }).join('');
     if (wrap) wrap.classList.toggle('hidden', links.length === 0);
-    if (icons) {
-        icons.innerHTML = socials.map(sc => {
-            const url = sc.url || '';
-            const clickAttr = url ? act('click', 'openLinkShortcut', act.s(url)) : '';
-            return `<button type="button" class="hx-soc"${clickAttr} aria-label="${escHtml(sc.label || 'شبکهٔ اجتماعی')}"><i class="${escHtml(sc.icon)}"></i></button>`;
-        }).join('');
-    }
-    if (strip) strip.classList.toggle('hidden', socials.length === 0);
 }
 
 function openLinkShortcut(url) {

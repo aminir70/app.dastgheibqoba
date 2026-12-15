@@ -40,7 +40,7 @@
     │   ├── media.js       # گالری، صوت، ویدیو + تقویم یکپارچه
     │   ├── news.js        # اخبار و news slider
     │   ├── nowplaying.js  # نوار «در حال پخش» سراسری (بالای اپ): کنترل صوتِ در حال پخش از هر صفحه
-    │   ├── home.js        # خانه: خط تاریخ، «ادامهٔ مطالعه»، ماژول تب‌دار «تازه‌ها»
+    │   ├── home.js        # خانه: «ادامهٔ مطالعه»، ماژول تب‌دار «تازه‌ها»
     │   ├── utils.js       # توابع مشترک: toFa، تقویم جلالی، API helper
     │   ├── offline.js     # Service Worker registration
     │   ├── admin/         # اسکریپت‌های پنل ادمین (classic، بدون minify، بدون ماژول — به ترتیب بارگذاری)
@@ -116,7 +116,7 @@ document.querySelector('[data-nav="X"]').classList.add('active');
 - صفحه‌های تمام‌صفحهٔ موبایل (فهرست/متن کتاب، تقویم، جستجو، پخش صوت، ...) در دسکتاپ
   فقط ناحیهٔ محتوا را می‌پوشانند (`right: var(--sb-w)`) و نوار کناری می‌ماند؛
   `_sdGo(fn)` قبل از رفتن به مقصد آن‌ها را می‌بندد.
-- آیتم‌های `#sd-nav` از همان `/api/nav-items` نوار پایین ساخته می‌شوند (`loadNavItems`).
+- آیتم‌های `#sd-nav` از همان `/api/nav-items` نوار پایین ساخته می‌شوند (`loadNavItems`). آیکن تصویری آیتم (`.nav-icon-img`) هرگز فیلتر/تینت نمی‌گیرد (قبلاً `brightness(0)` آن را به سیلوئت تک‌رنگ هم‌رنگ پیل می‌کرد): غیرفعال کم‌رنگ، فعال کامل + پیل ملایم؛ در حالت تاریک روی تکهٔ روشن می‌نشیند.
 - انیمیشن با `transform` روی والدِ عناصر fixed نگذارید (والد containing block می‌شود).
 
 ### دکمهٔ بازگشت (`app.js`)
@@ -192,7 +192,7 @@ document.querySelector('[data-nav="X"]').classList.add('active');
 - مدیریت کامل کتاب، صوت، ویدیو، گالری، بنر، اسلایدر
 - مدیریت کاربران و تیکت‌ها
 - تنظیمات سایت و برندینگ
-  (تب «تنظیمات» زیربخش دارد: عمومی، آیکن‌های خانه، لینک‌های خانه، نوار پایین، مدیران —
+  (تب «تنظیمات» زیربخش دارد: عمومی، آیکن‌های خانه، شبکه‌های اجتماعی (`linkshortcuts`)، نوار پایین، مدیران —
   `switchSettingsPane(pane)`؛ `switchTab('shortcuts'|'linkshortcuts'|'navitems')` هم به همان‌جا می‌رود)
 - `POST /api/admin/login` `{username, password}` — ورود ادمین (کوکی `admin_token` ست می‌شود؛ نام خالی = `admin`)
 - `POST /api/admin/logout` — خروج (کوکی پاک می‌شود)
@@ -315,7 +315,7 @@ const _csCache = {};       // { audio: [...], video: [...], lecture: [...] }
 
 ### توابع تقویم جلالی (تعریف‌شده در `utils.js` یا global)
 ```js
-_gregToJal(y, m, d)        // تبدیل میلادی به جلالی → [jy, jm, jd]
+_gregToJal(y, m, d)        // تبدیل میلادی به جلالی → [jy, jm, jd] (قاعدهٔ ۳۳ساله = Intl؛ روی شمارهٔ روز UTC، مستقل از منطقهٔ زمانی؛ test/jalali.test.js همهٔ روزهای ۲۰۱۵–۲۰۳۵ را با Intl می‌سنجد)
 _jalTodayParts()           // امروز به جلالی → [jy, jm, jd]
 _jalDaysInMonth(y, m)      // تعداد روزهای ماه
 _jalFirstWeekday(y, m)     // روز هفته اول ماه
@@ -425,9 +425,10 @@ showWPSingleView(postId)   // نمایش پست منفرد
 ## صفحهٔ اصلی (خانه)
 
 ترتیب بخش‌ها در `#home-scroll-content` (کلاس‌های `hx-` در `app.css`؛ دسکتاپ فقط `desktop.css`): بالا (`#home-top`: لوگو/نام، تم، زنگوله `#bell-btn`،
-خط تاریخ، دکمهٔ جستجو) ← استوری ← پخش زنده ← اسلایدر ← `after_slider` ← «ادامهٔ مطالعه» ← کتابخانه ← `after_books` ← دسترسی سریع ← `after_shortcuts`
-← لینک‌ها ← تازه‌ها ← `after_fresh` ← نوار شبکه‌های اجتماعی. دسکتاپ ≥۱۱۰۰: شبکهٔ ۱۲ ستونی (اسلایدر ۸ ستون؛ ادامهٔ مطالعه + دسترسی سریع در ۴ ستون کنارش، هر دو در یک خانه) —
-ردیف هر بخش در `desktop.css` صریح است، پس بخش تازه را آنجا هم جا بدهید.
+دکمهٔ جستجو؛ خط تاریخ حذف شده) ← استوری ← پخش زنده ← اسلایدر ← `after_slider` ← «ادامهٔ مطالعه» ← کتابخانه ← `after_books` ← **تازه‌ها ← `after_fresh`**
+← دسترسی سریع ← `after_shortcuts` ← «شبکه‌های اجتماعی» (انتها). دسکتاپ ≥۱۱۰۰: شبکهٔ ۱۲ ستونی (اسلایدر ۸ ستون؛ ادامهٔ مطالعه + دسترسی سریع در ۴ ستون کنارش، هر دو در یک خانه؛
+`#home-top` در دسکتاپ پنهان است) — ردیف هر بخش در `desktop.css` صریح است (۴ اسلایدر/کنارش، ۵ after_slider، ۶ کتابخانه، ۷ after_books، ۸ تازه‌ها، ۹ after_fresh،
+۱۰ after_shortcuts، ۱۱ شبکه‌های اجتماعی)، پس بخش تازه را آنجا هم جا بدهید.
 
 - **جای بنر (`banners.page_section`):** کانتینرها `#home-banner-<slot>`؛ slotهای معتبر `after_slider`، `after_books`، `after_shortcuts`، `after_fresh`.
   مقدارهای قدیمی `after_lectures|after_images|after_videos|after_audio` هنوز در سرور معتبرند و `loadBanners` (`_BANNER_SLOT_ALIAS`) آن‌ها را به `after_fresh` می‌برد؛
@@ -441,9 +442,9 @@ showWPSingleView(postId)   // نمایش پست منفرد
   (`fetchLatestLectures` برای مطالب، `loadHomeLatestMedia` برای بقیه)؛ `renderFresh` تب‌های دارای داده را می‌سازد، اسکلت/خطای `loadErrorHtml(['freshReload'])` را نشان می‌دهد و اگر همه خالی بود بخش را پنهان می‌کند.
   تب آخر در `localStorage['home_fresh_tab']`؛ پیش‌فرض «مطالب» یا اولین تب پر. ردیف صوت/ویدیو/تصویر با `openHomeAudio/openHomeVideo/openHomeImage(idx)`، مطلب با `openHomePost(id)`؛
   دکمهٔ پخش صوت همان `openHomeAudio` است (پلیر تکی؛ نوار «در حال پخش» پس از بازگشت). ردیف‌های اضافه فقط با CSS (موبایل ۴، دسکتاپ ۶) پنهان می‌شوند.
-- **تاریخ:** `renderHomeDateLine` — جلالی با `Intl` (تقویم persian؛ کمک‌تابع قدیمی `_gregToJal` در بعضی روزها یک روز اختلاف دارد) و قمری `islamic-umalqura` با تنظیم `hijri_offset`
-  (−۲…+۲؛ پنل ← تنظیمات ← عمومی؛ سرور مقدار را می‌برد). اگر Intl تقویم قمری نداشت قسمت قمری پنهان می‌شود.
-- **لینک‌های خانه (`/api/link-shortcuts`):** آیکن برندی بدون تصویر (`fab …`) در نوار «شبکه‌های اجتماعی» پایین، بقیه در کارت «لینک‌ها» می‌آیند. میانبرهای ادمین: رنگ ملایم از `color1`؛ برچسب «زنده» وقتی `live_active=1` و action=`screen:live`.
+- **تاریخ روز در خانه حذف شده** (`renderHomeDateLine` و تنظیم `hijri_offset` از اپ، پنل، سرور و تست‌ها برداشته شد؛ ردیف قدیمی در `settings` اگر باشد بی‌اثر است).
+- **شبکه‌های اجتماعی (`/api/link-shortcuts`، `loadHomeLinkShortcuts`):** یک بخش واحد با همهٔ لینک‌ها به ترتیب ادمین (کارت آیکن + برچسب؛ تصویر آپلودی و آیکن FA هر دو)؛ بدون لینک پنهان.
+  نوار جدای «شبکه‌های اجتماعی» (`hx-social/hx-soc`) و تفکیک `fab` حذف شده. تب ادمین هم «شبکه‌های اجتماعی» نام دارد. میانبرهای ادمین: رنگ ملایم از `color1`؛ برچسب «زنده» وقتی `live_active=1` و action=`screen:live`.
 - کتابخانهٔ خانه: کارت `renderHomeCard` (books.js)، دکمهٔ دانلود `.hx-dl` که `updateDlBtn` به‌روز می‌کند.
 
 ---
@@ -614,7 +615,7 @@ JWT_SECRET=...
 - `tailwind.config.js` فایل‌های `actions.js` و `dist/actions.min.js` را از content کنار می‌گذارد (فقط نام رویداد
   دارند، نه کلاس؛ وگرنه کلاس `.blur` ساخته می‌شود).
 - `public/sw.js`: بسته‌های JS پیش‌کش نمی‌شوند (network-first و بعد کش در اولین بارگذاری)؛ با تغییر پوستهٔ اپ
-  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v66).
+  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v67).
 
 **قاعده:** هیچ داده‌ای از API نباید بدون `escHtml` وارد `innerHTML` شود. sanitizer
 سمت سرور یک blacklist است و به‌تنهایی کافی نیست.

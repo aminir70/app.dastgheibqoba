@@ -1440,40 +1440,30 @@ let _videoSort = 'order'; // order | date
 // ===== تقویم شمسی =====
 const _jalMonthNames = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const _jalDayHdrs = ['ش','ی','د','س','چ','پ','ج'];
+// حساب روزشمار تقویم جلالی (قاعدهٔ ۳۳ساله، همان که Intl/ICU استفاده می‌کند): همه‌چیز با «شمارهٔ روز» (روز از ۱۹۷۰/۱/۱ UTC)
+// انجام می‌شود تا به ساعت‌ومنطقهٔ زمانی دستگاه وابسته نباشد. بازهٔ درست: حدود ۱۱۷۸ تا ۱۶۳۳ شمسی.
+function _jalYearStart(jy) { return -492268 + 365 * (jy - 1) + Math.floor((8 * jy + 21) / 33); } // روز ۱ فروردین
 function _jalDaysInMonth(jy, jm) {
     if (jm <= 6) return 31;
     if (jm <= 11) return 30;
-    const r = ((jy - (jy > 0 ? 474 : 473)) % 2820 + 474 + 38) % 2820;
-    return [1,5,9,13,17,22,26,30].some(x => x === r % 2820) ? 30 : 29;
+    return _jalYearStart(jy + 1) - _jalYearStart(jy) - 336; // اسفند: ۲۹ یا ۳۰ (کبیسه)
 }
 
 function _jalToGreg(jy, jm, jd) {
-    const jMonths = [31,31,31,31,31,31,30,30,30,30,30,29];
-    let jy1=jy-979, jDayNo=365*jy1+Math.floor(jy1/33)*8+Math.floor((jy1%33+3)/4);
-    for (let i=0;i<jm-1;i++) jDayNo+=jMonths[i];
-    jDayNo+=jd-1;
-    let gDayNo=jDayNo+79, gy=1600+400*Math.floor(gDayNo/146097); gDayNo%=146097;
-    let leap=true;
-    if(gDayNo>=36525){gDayNo--;gy+=100*Math.floor(gDayNo/36524);gDayNo%=36524;if(gDayNo>=365)gDayNo++;else leap=false;}
-    gy+=4*Math.floor(gDayNo/1461);gDayNo%=1461;
-    if(gDayNo>=366){leap=false;gDayNo--;gy+=Math.floor(gDayNo/365);gDayNo%=365;}
-    const gm=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31]; let mi=0;
-    while(gDayNo>=gm[mi])gDayNo-=gm[mi++];
-    return [gy,mi+1,gDayNo+1];
+    const off = jm <= 7 ? (jm - 1) * 31 : 186 + (jm - 7) * 30;
+    const d = new Date((_jalYearStart(jy) + off + jd - 1) * 864e5);
+    return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
 }
 
 function _gregToJal(gy, gm, gd) {
-    const gMonths=[31,28,31,30,31,30,31,31,30,31,30,31];
-    let gd0=365*(gy-1600)+Math.floor((gy-1601)/4)-Math.floor((gy-1601)/100)+Math.floor((gy-1601)/400);
-    for(let i=0;i<gm-1;i++)gd0+=gMonths[i];
-    if(gm>1&&((gy%4==0&&gy%100!=0)||(gy%400==0)))gd0++;
-    gd0+=gd-1;
-    let jd0=gd0-79, jnp=Math.floor(jd0/12053); jd0%=12053;
-    let jy=979+33*jnp+4*Math.floor(jd0/1461); jd0%=1461;
-    if(jd0>=366){jy+=Math.floor((jd0-1)/365);jd0=(jd0-1)%365;}
-    const jMonths=[31,31,31,31,31,31,30,30,30,30,30,29]; let jm=0;
-    while(jm<11&&jd0>=jMonths[jm])jd0-=jMonths[jm++];
-    return [jy,jm+1,jd0+1];
+    const n = Math.round(Date.UTC(gy, gm - 1, gd) / 864e5);
+    let jy = Math.floor((n + 492268) / 365.2425) + 1;
+    while (_jalYearStart(jy + 1) <= n) jy++;
+    while (_jalYearStart(jy) > n) jy--;
+    const doy = n - _jalYearStart(jy);
+    if (doy < 186) return [jy, Math.floor(doy / 31) + 1, doy % 31 + 1];
+    const r = doy - 186;
+    return [jy, Math.min(12, 7 + Math.floor(r / 30)), r - Math.min(5, Math.floor(r / 30)) * 30 + 1];
 }
 
 function _jalTodayParts() {
@@ -1482,7 +1472,7 @@ function _jalTodayParts() {
 
 function _jalFirstWeekday(jy, jm) {
     const [gy,gm,gd]=_jalToGreg(jy,jm,1);
-    return (new Date(gy,gm-1,gd).getDay()+1)%7; // Sat=0
+    return (new Date(Date.UTC(gy,gm-1,gd)).getUTCDay()+1)%7; // Sat=0
 }
 
 function _jalMatchDate(dateStr, y, m, d) {
@@ -1659,6 +1649,7 @@ function _renderCalScreen() {
         const has = days.has(d), sel = _csSelDay===d, today = ty===_csYear&&tm===_csMonth&&td===d;
         let cls = 'w-9 h-9 flex items-center justify-center rounded-full text-xs font-bold mx-auto transition-all ';
         if (sel) cls += 'text-white'; else if (has) cls += 'text-teal-700 cursor-pointer'; else if (today) cls += 'text-teal-500 border border-teal-300'; else cls += 'text-gray-300';
+        if (today && (sel || has)) cls += ' ring-2 ring-offset-1 ring-teal-400';
         const bg = sel ? 'style="background:#0d9488"' : has ? 'style="background:#ccfbf1"' : '';
         const click = has ? act('click', 'csSelectDay', d) : '';
         cells += `<div class="text-center"><div class="${cls}" ${bg} ${click}>${toFa(d)}</div></div>`;

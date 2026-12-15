@@ -174,10 +174,10 @@ async function loadSettings(){
   try{
     const r=await adminFetch('/api/admin/settings');
     const s=await r.json();
-    ['site_name','site_subtitle','hijri_offset','primary_color','secondary_color','pwa_name','pwa_short_name','pwa_description','pwa_theme_color','pwa_bg_color',
+    ['site_name','site_subtitle','primary_color','secondary_color','pwa_name','pwa_short_name','pwa_description','pwa_theme_color','pwa_bg_color',
      'splash_title','splash_subtitle','splash_bg_color','splash_spinner_color'].forEach(k=>{
       const el=document.getElementById('s-'+k);
-      if(el) el.value=(k==='hijri_offset'&&(s[k]===undefined||s[k]===''))?'0':(s[k]||'');
+      if(el) el.value=s[k]||'';
     });
     // فاصله بخش‌ها
     ['gap_slider','gap_shortcuts','gap_books','gap_lectures','gap_banner'].forEach(k=>{
@@ -217,7 +217,6 @@ async function saveSettings(){
   const data={
     site_name:document.getElementById('s-site_name').value,
     site_subtitle:document.getElementById('s-site_subtitle').value,
-    hijri_offset:String(Math.max(-2,Math.min(2,parseInt(document.getElementById('s-hijri_offset').value,10)||0))),
     primary_color:document.getElementById('s-primary_color').value,
     secondary_color:document.getElementById('s-secondary_color').value,
     pwa_name:document.getElementById('s-pwa_name').value,

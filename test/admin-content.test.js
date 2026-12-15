@@ -126,16 +126,6 @@ test('اسلایدر: display_section=after_fresh پذیرفته می‌شود',
   assert.equal(adm.display_section, 'after_fresh');
 });
 
-test('تنظیمات: hijri_offset بین ۲- و ۲+ بریده می‌شود و در GET عمومی هست', async () => {
-  const set = async v => { const r = await postJson('/api/admin/settings', { hijri_offset: v }); assert.equal(r.status, 200, r.text); return (await get('/api/settings')).body.hijri_offset; };
-  assert.equal(await set('1'), '1');
-  assert.equal(await set('-2'), '-2');
-  assert.equal(await set('9'), '2');
-  assert.equal(await set('-7'), '-2');
-  assert.equal(await set('abc'), '0');
-  assert.equal(await set(''), '0');
-});
-
 // ---------------------------------------------------------------- اسلایدر
 test('اسلایدر: ایجاد با آپلود، دیده شدن در GET عمومی و حذف (با فایل)', async () => {
   const f = makeForm({ title: 'اسلاید تست', link: 'app://video/7', display_section: 'after_books', pages: 'home,library' },

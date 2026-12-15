@@ -1,63 +1,9 @@
 // ====================================================
-// صفحهٔ اصلی (طراحی تازه): تاریخ روز، «ادامهٔ مطالعه» و ماژول «تازه‌ها»
+// صفحهٔ اصلی (طراحی تازه): «ادامهٔ مطالعه» و ماژول «تازه‌ها»
 // (بقیهٔ خانه — اسلایدر، استوری، میانبرها، بنرها — در app.js و کتابخانهٔ خانه در books.js است)
 // ====================================================
 
-// ----------------------------------------------------
-// خط تاریخ: جلالی (با همان کمک‌تابع‌های تقویم) + قمری (Intl، با تنظیم hijri_offset از پنل)
-// ----------------------------------------------------
-const _HX_WEEKDAYS = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'];
-
-function _hxHijriText(offsetDays) {
-    try {
-        const d = new Date();
-        d.setDate(d.getDate() + (offsetDays || 0));
-        const f = new Intl.DateTimeFormat('fa-IR-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
-        // مرورگری که تقویم قمری ندارد بی‌صدا به تقویم دیگری برمی‌گردد؛ آن را نشان نمی‌دهیم
-        if (!/islamic/.test(f.resolvedOptions().calendar || '')) return '';
-        const parts = {};
-        f.formatToParts(d).forEach(p => { parts[p.type] = p.value; });
-        if (!parts.day || !parts.month || !parts.year) return '';
-        return parts.day + ' ' + parts.month + ' ' + parts.year;
-    } catch (e) { return ''; }
-}
-
-// میلادی → جلالی با تقویم خود مرورگر (Intl)؛ اگر نبود، کمک‌تابع تقویم برنامه.
-// (کمک‌تابع قدیمی _gregToJal در بعضی روزها یک روز اختلاف دارد؛ برای تاریخ روز و برچسب فهرست‌ها از Intl استفاده می‌شود)
-let _hxPersianFmt;
-function _hxGregToJal(gy, gm, gd) {
-    try {
-        if (_hxPersianFmt === undefined) {
-            const f = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric' });
-            _hxPersianFmt = /persian/.test(f.resolvedOptions().calendar || '') ? f : null;
-        }
-        if (_hxPersianFmt) {
-            const p = {};
-            _hxPersianFmt.formatToParts(new Date(gy, gm - 1, gd, 12)).forEach(x => { p[x.type] = x.value; });
-            const jy = +p.year, jm = +p.month, jd = +p.day;
-            if (jy && jm && jd) return [jy, jm, jd];
-        }
-    } catch (e) { _hxPersianFmt = null; }
-    return _gregToJal(gy, gm, gd);
-}
-function _hxJalToday() { const n = new Date(); return _hxGregToJal(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
-
-function renderHomeDateLine() {
-    const jEl = document.getElementById('home-date-jalali');
-    const hEl = document.getElementById('home-date-hijri');
-    const sEl = document.getElementById('home-date-sep');
-    if (!jEl) return;
-    try {
-        const [jy, jm, jd] = _hxJalToday();
-        jEl.textContent = _HX_WEEKDAYS[new Date().getDay()] + ' ' + toFa(jd) + ' ' + _jalMonthNames[jm - 1] + ' ' + toFa(jy);
-    } catch (e) { jEl.textContent = ''; }
-    let off = parseInt((window._siteSettings || {}).hijri_offset, 10);
-    if (isNaN(off)) off = 0;
-    off = Math.max(-2, Math.min(2, off));
-    const h = _hxHijriText(off);
-    if (hEl) { hEl.textContent = h; hEl.classList.toggle('hidden', !h); }
-    if (sEl) sEl.classList.toggle('hidden', !h);
-}
+function _hxJalToday() { const n = new Date(); return _gregToJal(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
 
 // ----------------------------------------------------
 // ادامهٔ مطالعه: آخرین کتاب دیتابیسی که خوانده شده (کلیدهای book_<id>_last_read / book_<id>_page در localStorage؛
@@ -153,7 +99,7 @@ function _hxJalParts(v) {
     if (m) return [+m[1], +m[2], +m[3]];
     const d = /^\d{4}-\d{2}-\d{2} \d/.test(s) ? new Date(s.replace(' ', 'T') + 'Z') : new Date(s);
     if (isNaN(d.getTime())) return null;
-    return _hxGregToJal(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    return _gregToJal(d.getFullYear(), d.getMonth() + 1, d.getDate());
 }
 function _hxDateLabel(v) {
     const p = _hxJalParts(v);
@@ -311,6 +257,3 @@ function freshReload() {
     try { fetchLatestLectures(); } catch (e) { freshSet('posts', null); }
     try { loadHomeLatestMedia(); } catch (e) {}
 }
-
-// تاریخ روز با تغییر روز/برگشت به برنامه تازه شود
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { renderHomeDateLine(); } catch (e) {} } });

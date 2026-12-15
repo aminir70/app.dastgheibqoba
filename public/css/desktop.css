@@ -167,6 +167,7 @@ body.global-dark #app-wrapper ::-webkit-scrollbar-thumb { background-color: #2a3
 }
 .sdi i { width: 22px; text-align: center; font-size: 17px !important; color: var(--d-faint) !important; transform: none !important; flex-shrink: 0; transition: color .18s; }
 .sdi .nav-icon-img { width: 22px !important; height: 22px !important; flex-shrink: 0; }
+body.global-dark .sdi .nav-icon-img { background: rgba(203,213,225,.8); border-radius: 7px; padding: 2px; box-sizing: border-box; }
 .sdi span { display: block !important; font-size: 14.5px !important; color: inherit !important; font-weight: 700 !important; }
 .sdi:hover { background: var(--d-soft); color: var(--d-text); }
 .sdi:hover i { color: var(--d-brand) !important; }
@@ -298,12 +299,8 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
 #home-scroll-content > * { margin-bottom: 34px !important; }
 #home-scroll-content > .hidden { display: none !important; }
 
-/* بالای صفحه: هویت و جستجو در هدر دسکتاپ/نوار کناری‌اند؛ فقط خط تاریخ می‌ماند */
-#home-top { padding: 0 !important; background: none !important; }
-#home-top::before { display: none; }
-#home-scroll-content > #home-top { margin-bottom: 22px !important; }
-#home-top .hx-brandrow, #home-top .hx-search { display: none; }
-#home-top .hx-date { margin: 0; font-size: 14px; }
+/* بالای صفحه (هویت، زنگوله، جستجو): در دسکتاپ هدر/نوار کناری جایش را گرفته‌اند */
+#home-top { display: none !important; }
 
 /* عنوان بخش‌ها و کارت‌ها: بدون حاشیهٔ موبایل */
 .hx-sh { padding: 0; margin-bottom: 16px; }
@@ -356,16 +353,12 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
 .hx-bk-t { font-size: 13px; }
 .hx-bk-m { font-size: 11.5px; }
 
-/* لینک‌ها و شبکه‌های اجتماعی */
+/* شبکه‌های اجتماعی */
 .hx-links-row { flex-wrap: wrap; gap: 18px 24px; overflow: visible; }
-.hx-lk { max-width: 90px; }
+.hx-lk { flex: none; min-width: 64px; max-width: 90px; }
 .hx-lk-ic { width: 50px; height: 50px; border-radius: 16px; transition: transform .2s var(--d-ease); }
 .hx-lk:hover .hx-lk-ic { transform: translateY(-3px); }
 .hx-lk-label { font-size: 12px; }
-.hx-social { margin: 0; padding: 20px 22px; }
-.hx-social p { font-size: 13.5px; }
-.hx-soc { transition: transform .2s var(--d-ease); }
-.hx-soc:hover { transform: translateY(-3px); }
 
 /* تازه‌ها: کارت عریض با فهرست دو ستونه */
 .hx-tabs { max-width: 520px; }
@@ -422,13 +415,11 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
     #home-banner-after_slider { grid-row: 5; }
     #home-books-section { grid-row: 6; }
     #home-banner-after_books { grid-row: 7; }
-    #home-banner-after_shortcuts { grid-row: 8; }
-    #home-fresh-section { grid-row: 9; }
-    #home-link-shortcuts-wrapper { grid-column: 1 / span 8; grid-row: 10; }
-    #home-social-strip { grid-column: 9 / -1; grid-row: 10; align-self: end; margin-bottom: 34px !important; flex-wrap: wrap; }
-    #home-social-strip p { flex-basis: 100%; }
-    #home-social-icons { justify-content: flex-start; }
-    #home-banner-after_fresh { grid-row: 11; }
+    #home-fresh-section { grid-row: 8; }
+    #home-banner-after_fresh { grid-row: 9; }
+    /* «دسترسی سریع» در دسکتاپ کنار اسلایدر می‌نشیند (ردیف ۴)؛ بنرِ بعدش جای خودش را در ترتیب موبایل نگه می‌دارد */
+    #home-banner-after_shortcuts { grid-row: 10; }
+    #home-link-shortcuts-wrapper { grid-row: 11; }
     #home-continue .hx-cont { padding: 12px; }
 }
 

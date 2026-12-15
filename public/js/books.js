@@ -603,7 +603,6 @@ function applySettingsObject(s) {
     if (liveSub) liveSub.textContent = (s.live_banner_subtitle && s.live_banner_subtitle.trim()) || 'برای مشاهده کلیک کنید';
     if (typeof setupLiveCountdown === 'function') setupLiveCountdown(s);
     window._siteSettings = s;
-    if (typeof renderHomeDateLine === 'function') { try { renderHomeDateLine(); } catch(e) {} }
 }
 
 // درخواست JSON مشترک: درخواست‌های هم‌زمان/نزدیک به هم یک پاسخ را شریک می‌شوند (فقط چند ثانیه کش)
