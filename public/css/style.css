@@ -190,10 +190,6 @@ body {
 .h_iframe-aparat_embed_frame .ratio { display: block; width: 100%; height: auto; }
 .h_iframe-aparat_embed_frame iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 
-/* === Auth Input === */
-.auth-input { transition: all 0.3s ease; }
-.auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(13,148,136,0.1); }
-
 /* === Slider === */
 #home-slider { position: relative; overflow: hidden; border-radius: 24px; }
 #slider-track { display: flex; transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
@@ -262,16 +258,6 @@ body {
 }
 .modal-overlay.open { display: flex; }
 .modal-sheet { background: white; border-radius: 28px 28px 0 0; padding: 24px; width: 100%; max-width: 48rem; max-height: 85vh; overflow-y: auto; }
-
-/* === QA Screen === */
-.qa-choice-card {
-    display: flex; align-items: center; gap: 16px;
-    background: white; border-radius: 20px; padding: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #f1f5f9;
-    cursor: pointer; transition: all 0.2s; text-decoration: none; color: inherit;
-    margin-bottom: 12px;
-}
-.qa-choice-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); transform: translateY(-1px); }
 
 /* === Payment Screen === */
 #screen-payment .payment-webview {

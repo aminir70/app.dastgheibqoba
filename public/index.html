@@ -20,10 +20,10 @@
     <link href="/vendor/fonts/shabnam/font-face-local.css" rel="stylesheet">
     <link rel="stylesheet" href="/vendor/fa/all.app.min.css?v=6b01eab3">
 
-    <link rel="stylesheet" href="/css/tailwind.dist.css?v=da3e7669">
-    <link rel="stylesheet" href="/css/app.css?v=d86a74b5">
+    <link rel="stylesheet" href="/css/tailwind.dist.css?v=44db9441">
+    <link rel="stylesheet" href="/css/app.css?v=5ab298e5">
     <!-- چیدمان دسکتاپ: فقط از ۶۴۰px به بالا بارگذاری/اعمال می‌شود؛ موبایل از آن اثر نمی‌گیرد -->
-    <link rel="stylesheet" href="/css/desktop.css?v=0539c342" media="(min-width: 640px)">
+    <link rel="stylesheet" href="/css/desktop.css?v=027d3715" media="(min-width: 640px)">
 </head>
 <body class="font-vazir antialiased text-gray-800">
 
@@ -85,95 +85,109 @@
     <div id="screens-wrapper" class="flex-1 overflow-hidden relative flex flex-col">
 
         <!-- ============================================== -->
-        <!-- 0. صفحه ورود / ثبت‌نام -->
+        <!-- 0. حساب کاربری — ورود / ثبت‌نام / پروفایل (طراحی تازه: pf- و qa-) -->
         <!-- ============================================== -->
-        <div id="screen-auth" class="screen flex-col bg-gray-50 h-full">
-            <header class="shrink-0 pt-safe pt-3 pb-3 px-5 bg-white border-b border-gray-100 flex items-center gap-3 shadow-sm">
-                <button aria-label="بازگشت" data-click="handleBackButton" class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-2xl text-gray-500 hover:bg-gray-100 transition">
-                    <i class="fas fa-arrow-right"></i>
-                </button>
-                <h1 class="font-black text-gray-800 text-base" id="auth-screen-title">ورود به حساب کاربری</h1>
+        <div id="screen-auth" class="screen flex-col h-full">
+            <header class="hx-top md-head pf-head shrink-0">
+                <div class="md-bar">
+                    <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                    <div class="md-ttl">
+                        <h1 id="auth-screen-title">ورود به حساب کاربری</h1>
+                        <p id="auth-screen-sub">برای ارسال پرسش و پیگیری پاسخ‌ها وارد شوید</p>
+                    </div>
+                </div>
             </header>
-            <div class="flex-1 overflow-y-auto px-5 py-6 flex flex-col gap-5">
-                <!-- پروفایل کاربر (اگه لاگین باشه) -->
-                <div id="auth-profile-box" class="hidden bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex-col items-center gap-4">
-                    <div class="w-20 h-20 bg-brand-50 rounded-full flex items-center justify-center border-4 border-brand-100">
-                        <i class="fas fa-user text-3xl text-brand-600"></i>
-                    </div>
-                    <div class="text-center">
-                        <p class="font-black text-gray-800 text-lg" id="auth-profile-name"></p>
-                        <p class="text-xs text-gray-400 mt-1">عضو فعال</p>
-                    </div>
-                    <button data-click="authLogout" class="w-full bg-red-50 border border-red-100 text-red-600 font-bold rounded-2xl py-3 text-sm hover:bg-red-100 transition">
-                        <i class="fas fa-sign-out-alt ml-2"></i>خروج از حساب
-                    </button>
+            <div class="pf-scroll flex-1 overflow-y-auto">
+                <!-- پروفایل کاربر (اگر وارد شده باشد) -->
+                <div id="auth-profile-box" class="pf-stack hidden">
+                    <section class="pf-user" aria-label="اطلاعات کاربر">
+                        <span class="pf-av" id="auth-profile-av" aria-hidden="true">؟</span>
+                        <div class="pf-un">
+                            <b id="auth-profile-name"></b>
+                            <small>عضو فعال</small>
+                        </div>
+                        <button type="button" data-click="authLogout" class="pf-out" aria-label="خروج از حساب"><i class="fas fa-sign-out-alt"></i><span>خروج</span></button>
+                    </section>
+                    <section class="pf-list" aria-label="امکانات حساب">
+                        <button type="button" class="pf-row" data-click="navToScreen" data-args='["qa"]'>
+                            <span class="pf-ic"><i class="fas fa-comments"></i></span>
+                            <span class="pf-tx"><b>پرسش و پاسخ</b><small>ارسال پرسش و پیگیری پاسخ‌ها</small></span>
+                            <i class="fas fa-chevron-left pf-go"></i>
+                        </button>
+                        <button type="button" class="pf-row" data-click="openNotifications">
+                            <span class="pf-ic pf-gold"><i class="fas fa-bell"></i></span>
+                            <span class="pf-tx"><b>اعلان‌ها</b><small id="pf-notif-sub">پیام‌های همگانی و پاسخ پرسش‌ها</small></span>
+                            <em id="pf-notif-n" class="pf-n hidden"></em>
+                            <i class="fas fa-chevron-left pf-go"></i>
+                        </button>
+                        <button type="button" id="pf-push-row" class="pf-row" data-click="enableNotifications">
+                            <span class="pf-ic pf-rose"><i class="fas fa-mobile-screen-button"></i></span>
+                            <span class="pf-tx"><b>اعلان روی گوشی</b><small id="pf-push-sub">برای دریافت اعلان روی این دستگاه فعال کنید</small></span>
+                            <i class="fas fa-chevron-left pf-go"></i>
+                        </button>
+                        <button type="button" class="pf-row pf-theme" role="switch" aria-checked="false" data-click="toggleGlobalTheme">
+                            <span class="pf-ic pf-ink"><i class="fas fa-moon"></i></span>
+                            <span class="pf-tx"><b>حالت تاریک</b><small>مناسب مطالعه در شب</small></span>
+                            <span class="pf-sw" aria-hidden="true"></span>
+                        </button>
+                    </section>
                 </div>
                 <!-- فرم ورود/ثبت‌نام -->
-                <div id="auth-form-box" class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-                    <!-- تب‌ها -->
-                    <div class="flex bg-gray-50 p-1.5 gap-1">
-                        <button data-click="authTab" data-args='["login"]' id="auth-tab-login" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition bg-white shadow-sm text-brand-600">ورود</button>
-                        <button data-click="authTab" data-args='["register"]' id="auth-tab-reg" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition text-gray-500">ثبت‌نام</button>
-                    </div>
-                    <!-- فرم ورود -->
-                    <div id="auth-login-form" class="p-5 flex flex-col gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-2">نام کاربری</label>
-                            <div class="relative">
-                                <i class="fas fa-user absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                                <input id="main-login-username" type="text" autocomplete="username" class="auth-input w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-2xl p-4 pr-10 outline-none" placeholder="نام کاربری خود را وارد کنید">
-                            </div>
+                <div id="auth-form-box" class="pf-stack">
+                    <section class="qa-card">
+                        <div class="qa-intro">
+                            <span class="qa-intro-ic"><i class="fas fa-user"></i></span>
+                            <div><b>حساب کاربری</b><small>با یک حساب، پرسش بفرستید و پاسخ را پیگیری کنید.</small></div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-2">رمز عبور</label>
-                            <div class="relative">
-                                <i class="fas fa-lock absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                                <input id="main-login-password" type="password" autocomplete="current-password" class="auth-input w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-2xl p-4 pr-10 outline-none" placeholder="رمز عبور">
-                            </div>
+                        <div class="hx-tabs qa-tabs" role="tablist" aria-label="ورود یا ثبت‌نام">
+                            <button type="button" role="tab" aria-selected="true" data-click="authTab" data-args='["login"]' id="auth-tab-login" class="hx-tab on">ورود</button>
+                            <button type="button" role="tab" aria-selected="false" data-click="authTab" data-args='["register"]' id="auth-tab-reg" class="hx-tab">ثبت‌نام</button>
                         </div>
-                        <button data-click="mainLogin" id="main-login-btn" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl text-sm px-5 py-4 transition-colors shadow-lg shadow-brand-500/25 active:scale-[0.98]">
-                            <i class="fas fa-sign-in-alt ml-2"></i>ورود به حساب
-                        </button>
-                    </div>
-                    <!-- فرم ثبت‌نام -->
-                    <div id="auth-register-form" class="hidden p-5 flex flex-col gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-2">نام کاربری <span class="text-gray-400 font-normal">(حداقل ۳ کاراکتر)</span></label>
-                            <div class="relative">
-                                <i class="fas fa-user absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                                <input id="main-reg-username" type="text" autocomplete="username" class="auth-input w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-2xl p-4 pr-10 outline-none" placeholder="نام کاربری دلخواه">
+                        <!-- فرم ورود -->
+                        <div id="auth-login-form" class="qa-col">
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="main-login-username">نام کاربری</label>
+                                <div class="qa-in"><i class="fas fa-user" aria-hidden="true"></i><input id="main-login-username" class="qa-input" type="text" autocomplete="username" placeholder="نام کاربری خود را وارد کنید"></div>
                             </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-2">رمز عبور <span class="text-gray-400 font-normal">(حداقل ۶ کاراکتر)</span></label>
-                            <div class="relative">
-                                <i class="fas fa-lock absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                                <input id="main-reg-password" type="password" autocomplete="new-password" class="auth-input w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-2xl p-4 pr-10 outline-none" placeholder="رمز عبور قوی انتخاب کنید">
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="main-login-password">رمز عبور</label>
+                                <div class="qa-in"><i class="fas fa-lock" aria-hidden="true"></i><input id="main-login-password" class="qa-input" type="password" autocomplete="current-password" placeholder="رمز عبور" data-keydown="mainLogin" data-key="Enter"></div>
                             </div>
+                            <p id="main-login-err" class="qa-err" role="alert"></p>
+                            <button type="button" data-click="mainLogin" id="main-login-btn" class="qa-btn"><i class="fas fa-sign-in-alt"></i>ورود به حساب</button>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-2">تکرار رمز عبور</label>
-                            <div class="relative">
-                                <i class="fas fa-lock absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                                <input id="main-reg-password2" type="password" autocomplete="new-password" class="auth-input w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-2xl p-4 pr-10 outline-none" placeholder="رمز عبور را دوباره وارد کنید">
+                        <!-- فرم ثبت‌نام -->
+                        <div id="auth-register-form" class="qa-col hidden">
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="main-reg-username">نام کاربری <small>(حداقل ۳ کاراکتر)</small></label>
+                                <div class="qa-in"><i class="fas fa-user" aria-hidden="true"></i><input id="main-reg-username" class="qa-input" type="text" autocomplete="username" placeholder="نام کاربری دلخواه"></div>
                             </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-600 mb-2">سؤال امنیتی</label>
-                            <div class="flex items-center gap-2">
-                                <span id="main-reg-cap-q" class="shrink-0 bg-gray-50 border border-gray-200 text-gray-800 font-bold text-sm rounded-2xl p-4 text-center" style="min-width:7rem">…</span>
-                                <input id="main-reg-cap-a" type="text" inputmode="numeric" autocomplete="off" maxlength="3" class="auth-input w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-2xl p-4 outline-none text-center" style="min-width:0" placeholder="پاسخ" data-keydown="mainRegister" data-key="Enter">
-                                <button type="button" data-click="loadCaptcha" data-args='["main"]' aria-label="سؤال جدید" title="سؤال جدید" class="shrink-0 w-12 h-12 flex items-center justify-center bg-gray-50 border border-gray-200 rounded-2xl text-gray-500 hover:bg-gray-100 transition"><i class="fas fa-rotate-right"></i></button>
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="main-reg-password">رمز عبور <small>(حداقل ۶ کاراکتر)</small></label>
+                                <div class="qa-in"><i class="fas fa-lock" aria-hidden="true"></i><input id="main-reg-password" class="qa-input" type="password" autocomplete="new-password" placeholder="رمز عبور قوی انتخاب کنید"></div>
                             </div>
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="main-reg-password2">تکرار رمز عبور</label>
+                                <div class="qa-in"><i class="fas fa-lock" aria-hidden="true"></i><input id="main-reg-password2" class="qa-input" type="password" autocomplete="new-password" placeholder="رمز عبور را دوباره وارد کنید"></div>
+                            </div>
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="main-reg-cap-a">سؤال امنیتی</label>
+                                <div class="qa-cap">
+                                    <span id="main-reg-cap-q" class="qa-cap-q" aria-live="polite">…</span>
+                                    <input id="main-reg-cap-a" class="qa-input qa-cap-a" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="پاسخ" data-keydown="mainRegister" data-key="Enter">
+                                    <button type="button" data-click="loadCaptcha" data-args='["main"]' aria-label="سؤال جدید" title="سؤال جدید" class="qa-round"><i class="fas fa-rotate-right"></i></button>
+                                </div>
+                            </div>
+                            <p id="main-reg-err" class="qa-err" role="alert"></p>
+                            <button type="button" data-click="mainRegister" id="main-reg-btn" class="qa-btn"><i class="fas fa-user-plus"></i>ایجاد حساب کاربری</button>
                         </div>
-                        <button data-click="mainRegister" id="main-reg-btn" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl text-sm px-5 py-4 transition-colors shadow-lg shadow-brand-500/25 active:scale-[0.98]">
-                            <i class="fas fa-user-plus ml-2"></i>ایجاد حساب کاربری
-                        </button>
-                    </div>
+                    </section>
+                    <p class="qa-note">ورود به این بخش برای ارسال سوال و پیگیری پاسخ‌ها لازم است.</p>
                 </div>
-                <p class="text-center text-xs text-gray-400">ورود به این بخش برای ارسال سوال و پیگیری پاسخ‌ها لازم است.</p>
             </div>
         </div>
+
+        <!-- ============================================== -->
 
         <!-- ============================================== -->
         <!-- 1. داشبورد اصلی (Home) -->
@@ -564,8 +578,8 @@
                 <!-- علاقه‌مندی‌ها -->
                 <div id="media-content-favorites" class="hidden w-full flex-col">
                     <div class="hx-tabs md-subtabs" role="tablist" aria-label="نوع علاقه‌مندی‌ها">
-                        <button type="button" role="tab" aria-selected="true" id="fav-tab-video" data-click="switchFavTab" data-args='["video"]' class="hx-tab on"><i class="fas fa-film"></i>فیلم</button>
-                        <button type="button" role="tab" aria-selected="false" id="fav-tab-audio" data-click="switchFavTab" data-args='["audio"]' class="hx-tab"><i class="fas fa-headphones"></i>صوت</button>
+                        <button type="button" role="tab" aria-selected="true" id="fav-tab-video" data-click="switchFavTab" data-args='["video"]' class="hx-tab on"><i class="fas fa-film"></i>فیلم<em id="fav-n-video" class="fv-n"></em></button>
+                        <button type="button" role="tab" aria-selected="false" id="fav-tab-audio" data-click="switchFavTab" data-args='["audio"]' class="hx-tab"><i class="fas fa-headphones"></i>صوت<em id="fav-n-audio" class="fv-n"></em></button>
                     </div>
                     <div id="fav-video-list" class="md-items md-list"></div>
                     <div id="fav-audio-list" class="hidden md-items md-list"></div>
@@ -575,155 +589,183 @@
         </div>
 
         <!-- ============================================== -->
-        <!-- 4. سوال / تیکت -->
+        <!-- 4. پرسش و پاسخ / تیکت (طراحی تازه: qa-) -->
         <!-- ============================================== -->
-        <div id="screen-qa" class="screen flex-col bg-gray-50 h-full">
-            <header class="shrink-0 pt-3 pb-3 px-6 bg-white border-b border-gray-100 shadow-sm flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <button aria-label="بازگشت" data-click="handleBackButton" class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition"><i class="fas fa-arrow-right"></i></button>
-                    <h1 class="font-black text-xl text-gray-800">پرسش و پاسخ</h1>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span id="qa-username-badge" class="text-xs text-gray-500 font-bold hidden"></span>
-                    <button id="qa-logout-btn" data-click="qaLogout" class="hidden text-xs text-red-500 font-bold px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 transition"><i class="fas fa-sign-out-alt ml-1"></i>خروج</button>
-                    <button id="qa-new-btn" data-click="showQAForm" class="hidden bg-brand-600 text-white text-xs font-bold px-4 py-2 rounded-full shadow-sm"><i class="fas fa-plus ml-1"></i>سوال جدید</button>
+        <div id="screen-qa" class="screen flex-col h-full relative">
+            <header class="hx-top md-head qa-head shrink-0">
+                <div class="md-bar">
+                    <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                    <div class="md-ttl">
+                        <h1>پرسش و پاسخ</h1>
+                        <p id="qa-username-badge" class="hidden"></p>
+                    </div>
+                    <button type="button" id="qa-new-btn" data-click="showQAForm" class="qa-pill hidden"><i class="fas fa-plus"></i>پرسش جدید</button>
+                    <button type="button" id="qa-logout-btn" data-click="qaLogout" aria-label="خروج از حساب" title="خروج از حساب" class="hx-iconbtn hidden"><i class="fas fa-sign-out-alt"></i></button>
                 </div>
             </header>
 
-            <!-- دستیار هوشمند (چت‌بات) — فقط برای کاربر واردشده -->
-            <div id="qa-ai-banner" class="hidden px-5 pt-4 shrink-0">
-                <button data-click="openAIChat" class="w-full bg-gradient-to-l from-violet-600 to-indigo-600 text-white rounded-2xl p-4 flex items-center gap-3 shadow-md active:scale-[0.98] transition text-right">
-                    <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0 relative">
-                        <i class="fas fa-robot text-2xl"></i>
-                        <span class="absolute -top-1 -left-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-indigo-600"></span>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <h3 class="font-black text-sm">دستیار هوشمند رساله آیت‌الله دستغیب</h3>
-                        <p class="text-[11px] text-white/80 mt-0.5">پاسخ به سوالات فقهی شما با هوش مصنوعی از رساله آیت‌الله دستغیب</p>
-                    </div>
-                    <i class="fas fa-chevron-left text-white/70 shrink-0"></i>
-                </button>
-            </div>
-
-            <!-- فرم ارسال تیکت -->
-            <div id="qa-form" class="hidden flex-col gap-3 p-5 bg-white border-b border-gray-100 shadow-sm shrink-0">
-                <h3 class="font-bold text-sm text-gray-800">ارسال سوال جدید</h3>
-                <select id="qa-category" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500 text-gray-700">
-                    <option value="">-- دسته‌بندی سوال (اختیاری) --</option>
-                </select>
-                <input type="text" id="qa-subject" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500" placeholder="موضوع سوال *">
-                <textarea id="qa-message" rows="3" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500 resize-none" placeholder="متن سوال خود را بنویسید *"></textarea>
-                <!-- پیوست و ویس -->
-                <div class="flex items-center gap-2 flex-wrap">
-                    <label class="flex items-center gap-1.5 bg-gray-100 px-3 py-2 rounded-xl cursor-pointer text-xs text-gray-600 hover:bg-gray-200 transition">
-                        <i class="fas fa-paperclip"></i>پیوست
-                        <input type="file" id="qa-attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" class="hidden" data-change="qaPreviewAttachment">
-                    </label>
-                    <button id="qa-voice-btn" data-click="qaToggleVoice" class="flex items-center gap-1.5 bg-gray-100 px-3 py-2 rounded-xl text-xs text-gray-600 hover:bg-gray-200 transition">
-                        <i class="fas fa-microphone"></i>ویس
+            <div id="qa-scroll" class="qa-scroll flex-1 overflow-y-auto">
+                <!-- دستیار هوشمند (چت‌بات) — فقط برای کاربر واردشده -->
+                <div id="qa-ai-banner" class="hidden">
+                    <button type="button" data-click="openAIChat" class="qa-ai">
+                        <span class="qa-ai-ic"><i class="fas fa-robot"></i><em aria-hidden="true"></em></span>
+                        <span class="qa-ai-t">
+                            <b>دستیار هوشمند رساله آیت‌الله دستغیب</b>
+                            <small>پاسخ به سوالات فقهی شما با هوش مصنوعی از رساله آیت‌الله دستغیب</small>
+                        </span>
+                        <i class="fas fa-chevron-left qa-ai-go"></i>
                     </button>
-                    <span id="qa-attachment-name" class="text-xs text-gray-500 flex-1 truncate"></span>
-                    <span id="qa-record-timer" class="hidden text-xs font-bold text-red-500"></span>
                 </div>
-                <!-- پیش‌نمایش ویس -->
-                <div id="qa-voice-preview" class="hidden bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center gap-3">
-                    <audio id="qa-voice-player" controls class="flex-1 h-8" style="min-width:0;"></audio>
-                    <button data-click="qaCancelVoice" class="text-xs text-red-500 font-bold hover:underline">حذف</button>
-                </div>
-                <div class="flex gap-2">
-                    <button data-click="submitQATicket" class="flex-1 bg-brand-600 text-white font-bold py-3 rounded-xl text-sm"><i class="fas fa-paper-plane ml-2"></i>ارسال سوال</button>
-                    <button aria-label="بستن" data-click="hideQAForm" class="w-12 bg-gray-100 rounded-xl text-gray-500 font-bold"><i class="fas fa-times"></i></button>
-                </div>
-            </div>
 
-            <!-- لیست تیکت‌ها -->
-            <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-3" id="qa-tickets-list"></div>
+                <!-- فرم ارسال تیکت -->
+                <section id="qa-form" class="qa-card qa-form hidden flex-col" aria-label="ارسال پرسش جدید">
+                    <div class="qa-form-h">
+                        <h2>ارسال پرسش جدید</h2>
+                        <button type="button" aria-label="بستن فرم" data-click="hideQAForm" class="qa-round"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="qa-fld">
+                        <label class="qa-lbl" for="qa-category">دسته‌بندی <small>(اختیاری)</small></label>
+                        <select id="qa-category" class="qa-input qa-select">
+                            <option value="">بدون دسته‌بندی</option>
+                        </select>
+                    </div>
+                    <div class="qa-fld">
+                        <label class="qa-lbl" for="qa-subject">موضوع پرسش</label>
+                        <input type="text" id="qa-subject" class="qa-input" placeholder="موضوع پرسش را بنویسید" maxlength="200">
+                    </div>
+                    <div class="qa-fld">
+                        <label class="qa-lbl" for="qa-message">متن پرسش</label>
+                        <textarea id="qa-message" rows="4" class="qa-input qa-area" placeholder="متن پرسش خود را بنویسید"></textarea>
+                    </div>
+                    <!-- پیوست و ویس -->
+                    <div class="qa-tools">
+                        <label class="qa-chip" id="qa-attach-lbl"><i class="fas fa-paperclip"></i>پیوست
+                            <input type="file" id="qa-attachment" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" class="sr-only" data-change="qaPreviewAttachment">
+                        </label>
+                        <button type="button" id="qa-voice-btn" data-click="qaToggleVoice" class="qa-chip"><i class="fas fa-microphone"></i><span>ویس</span></button>
+                        <span id="qa-attachment-name" class="qa-fname"></span>
+                        <span id="qa-record-timer" class="qa-timer hidden"></span>
+                    </div>
+                    <!-- پیش‌نمایش ویس -->
+                    <div id="qa-voice-preview" class="qa-voice hidden">
+                        <audio id="qa-voice-player" controls></audio>
+                        <button type="button" data-click="qaCancelVoice" class="qa-link-danger">حذف</button>
+                    </div>
+                    <p id="qa-form-err" class="qa-err" role="alert"></p>
+                    <button type="button" data-click="submitQATicket" id="qa-submit-btn" class="qa-btn"><i class="fas fa-paper-plane"></i>ارسال پرسش</button>
+                </section>
+
+                <!-- لیست تیکت‌ها -->
+                <div id="qa-tickets-list" class="qa-list"></div>
+            </div>
 
             <!-- نمایش مکالمه یک تیکت -->
-            <div id="qa-conversation" class="hidden absolute inset-0 bg-gray-50 flex-col z-10" style="height:100%;max-height:100%;">
-                <header class="shrink-0 pt-3 pb-3 px-6 bg-white border-b border-gray-100 shadow-sm flex items-center gap-3">
-                    <button aria-label="بازگشت" data-click="closeQAConversation" class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition"><i class="fas fa-arrow-right"></i></button>
-                    <div class="flex-1 min-w-0">
-                        <h1 id="qa-conv-title" class="font-black text-base text-gray-800 truncate">سوال</h1>
-                        <span id="qa-conv-status" class="text-xs text-brand-600 font-bold"></span>
-                    </div>
-                    <button aria-label="بازخوانی" data-click="refreshQAConversation" class="w-9 h-9 bg-gray-50 rounded-full text-gray-400 flex items-center justify-center hover:bg-gray-100 transition"><i class="fas fa-sync-alt text-xs"></i></button>
-                </header>
-                <div id="qa-conv-messages" class="flex-1 overflow-y-auto p-4 flex flex-col gap-3" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;"></div>
-                <div id="qa-conv-reply" class="shrink-0 bg-white border-t border-gray-100 hidden safe-bottom">
-                    <!-- نوار نقل‌قول پاسخ -->
-                    <div id="qa-conv-reply-quote" class="hidden mx-3 mt-2 flex items-center gap-2 bg-brand-50 border-r-2 border-brand-400 rounded-lg px-3 py-1.5">
-                        <div class="flex-1 min-w-0">
-                            <div id="qa-conv-reply-quote-who" class="text-[10px] font-bold text-brand-600"></div>
-                            <div id="qa-conv-reply-quote-text" class="text-[11px] text-gray-500 truncate"></div>
+            <div id="qa-conversation" class="qa-conv hidden absolute inset-0 flex-col z-10">
+                <header class="hx-top md-head qa-head shrink-0">
+                    <div class="md-bar">
+                        <button type="button" aria-label="بازگشت" data-click="closeQAConversation" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                        <div class="md-ttl">
+                            <h1 id="qa-conv-title">پرسش</h1>
+                            <p><span id="qa-conv-status" class="qa-st"></span></p>
                         </div>
-                        <button aria-label="لغو پاسخ" data-click="qaCancelReply" class="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-red-500 shrink-0" title="لغو پاسخ"><i class="fas fa-times text-xs"></i></button>
+                        <button type="button" aria-label="بازخوانی گفتگو" title="بازخوانی" data-click="refreshQAConversation" class="hx-iconbtn"><i class="fas fa-sync-alt"></i></button>
                     </div>
-                    <!-- ردیف پیوست/ویس -->
-                    <div id="qa-conv-attach-row" class="px-3 pt-2 flex items-center gap-2">
-                        <label class="flex items-center gap-1 bg-gray-100 px-2.5 py-1.5 rounded-lg cursor-pointer text-xs text-gray-500 hover:bg-gray-200 transition">
-                            <i class="fas fa-paperclip text-[11px]"></i>
-                            <input type="file" id="qa-conv-file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" class="hidden" data-change="qaConvPreviewFile">
-                        </label>
-                        <button aria-label="ضبط صدا" id="qa-conv-voice-btn" data-click="qaConvToggleVoice" class="flex items-center gap-1 bg-gray-100 px-2.5 py-1.5 rounded-lg text-xs text-gray-500 hover:bg-gray-200 transition">
-                            <i class="fas fa-microphone text-[11px]"></i>
-                        </button>
-                        <span id="qa-conv-file-name" class="text-xs text-gray-400 flex-1 truncate"></span>
-                        <span id="qa-conv-record-timer" class="hidden text-xs font-bold text-red-500"></span>
+                </header>
+                <div id="qa-conv-messages" class="qa-msgs flex-1 overflow-y-auto" aria-live="polite"></div>
+                <div id="qa-conv-reply" class="qa-comp hidden">
+                    <!-- نوار نقل‌قول پاسخ -->
+                    <div id="qa-conv-reply-quote" class="qa-rq hidden">
+                        <div class="qa-rq-t">
+                            <b id="qa-conv-reply-quote-who"></b>
+                            <span id="qa-conv-reply-quote-text"></span>
+                        </div>
+                        <button type="button" aria-label="لغو پاسخ" data-click="qaCancelReply" class="qa-x" title="لغو پاسخ"><i class="fas fa-times"></i></button>
+                    </div>
+                    <!-- نام فایل / زمان ضبط -->
+                    <div id="qa-conv-attach-row" class="qa-comp-meta">
+                        <span id="qa-conv-file-name" class="qa-fname"></span>
+                        <span id="qa-conv-record-timer" class="qa-timer hidden"></span>
                     </div>
                     <!-- پیش‌نمایش ویس در مکالمه -->
-                    <div id="qa-conv-voice-preview" class="hidden px-3 pt-1 flex items-center gap-2">
-                        <audio id="qa-conv-voice-player" controls class="flex-1 h-8" style="min-width:0;"></audio>
-                        <button data-click="qaConvCancelVoice" class="text-xs text-red-500 font-bold">حذف</button>
+                    <div id="qa-conv-voice-preview" class="qa-voice hidden">
+                        <audio id="qa-conv-voice-player" controls></audio>
+                        <button type="button" data-click="qaConvCancelVoice" class="qa-link-danger">حذف</button>
                     </div>
-                    <!-- ردیف ورودی متن -->
-                    <div class="flex gap-2 p-3">
-                        <input type="text" id="qa-conv-input" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 outline-none focus:border-brand-500 text-sm" placeholder="پیام خود را بنویسید..." data-keypress="sendQAConvMessage" data-key="Enter">
-                        <button aria-label="ارسال" data-click="sendQAConvMessage" class="bg-brand-600 hover:bg-brand-700 text-white px-4 rounded-xl font-bold text-sm transition"><i class="fas fa-paper-plane"></i></button>
+                    <!-- ردیف ورودی -->
+                    <div class="qa-comp-row">
+                        <label class="qa-round" id="qa-conv-attach-lbl" title="پیوست فایل" aria-label="پیوست فایل"><i class="fas fa-paperclip"></i>
+                            <input type="file" id="qa-conv-file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" class="sr-only" data-change="qaConvPreviewFile">
+                        </label>
+                        <button type="button" aria-label="ضبط صدا" title="ضبط صدا" id="qa-conv-voice-btn" data-click="qaConvToggleVoice" class="qa-round"><i class="fas fa-microphone"></i></button>
+                        <input type="text" id="qa-conv-input" class="qa-input qa-conv-in" placeholder="پیام خود را بنویسید…" aria-label="متن پیام" data-keypress="sendQAConvMessage" data-key="Enter">
+                        <button type="button" aria-label="ارسال پیام" data-click="sendQAConvMessage" class="qa-round qa-send"><i class="fas fa-paper-plane"></i></button>
                     </div>
                 </div>
-                <div id="qa-conv-limit-msg" class="hidden shrink-0 p-3 bg-amber-50 border-t border-amber-100 text-center text-xs text-amber-700 font-bold">
-                    <i class="fas fa-clock ml-1"></i>لطفاً صبر کنید تا ادمین پاسخ دهد (حداکثر ۲ پیام متوالی مجاز)
+                <div id="qa-conv-limit-msg" class="qa-limit hidden">
+                    <i class="fas fa-clock"></i>لطفاً صبر کنید تا ادمین پاسخ دهد (حداکثر ۲ پیام متوالی مجاز)
                 </div>
             </div>
 
             <!-- اورلی ورود / ثبت‌نام -->
-            <div id="qa-auth" class="hidden absolute inset-0 bg-gray-50 flex-col z-20">
-                <header class="shrink-0 pt-3 pb-3 px-6 bg-white border-b border-gray-100 shadow-sm flex items-center gap-3">
-                    <button aria-label="بازگشت" data-click="handleBackButton" class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500"><i class="fas fa-arrow-right"></i></button>
-                    <h1 class="font-black text-xl text-gray-800">پرسش و پاسخ</h1>
+            <div id="qa-auth" class="qa-auth hidden absolute inset-0 flex-col z-20">
+                <header class="hx-top md-head qa-head shrink-0">
+                    <div class="md-bar">
+                        <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                        <div class="md-ttl"><h1>پرسش و پاسخ</h1><p>برای ارسال پرسش ابتدا وارد شوید</p></div>
+                    </div>
                 </header>
-                <div class="flex-1 overflow-y-auto p-5 flex flex-col justify-center gap-4 max-w-sm mx-auto w-full">
-                    <div class="text-center mb-2">
-                        <div class="w-16 h-16 bg-brand-50 rounded-full flex items-center justify-center mx-auto mb-3">
-                            <i class="fas fa-user-circle text-3xl text-brand-500"></i>
+                <div class="qa-auth-in flex-1 overflow-y-auto">
+                    <section class="qa-card">
+                        <div class="qa-intro">
+                            <span class="qa-intro-ic"><i class="fas fa-user"></i></span>
+                            <div><b>ورود / ثبت‌نام</b><small>برای ارسال پرسش ابتدا وارد شوید</small></div>
                         </div>
-                        <h2 class="font-black text-lg text-gray-800">ورود / ثبت‌نام</h2>
-                        <p class="text-sm text-gray-500 mt-1">برای ارسال سوال ابتدا وارد شوید</p>
-                    </div>
-                    <div class="flex bg-gray-100 rounded-xl p-1 gap-1">
-                        <button id="qa-tab-login" data-click="qaAuthTab" data-args='["login"]' class="flex-1 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-brand-600 transition">ورود</button>
-                        <button id="qa-tab-register" data-click="qaAuthTab" data-args='["register"]' class="flex-1 py-2 rounded-lg text-sm font-bold text-gray-500 transition">ثبت‌نام</button>
-                    </div>
-                    <div id="qa-auth-login" class="flex flex-col gap-3">
-                        <input type="text" id="qa-login-username" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500" placeholder="نام کاربری">
-                        <input type="password" id="qa-login-password" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500" placeholder="رمز عبور">
-                        <button data-click="qaLogin" class="w-full bg-brand-600 text-white font-bold py-3 rounded-xl text-sm"><i class="fas fa-sign-in-alt ml-2"></i>ورود</button>
-                    </div>
-                    <div id="qa-auth-register" class="hidden flex-col gap-3">
-                        <input type="text" id="qa-reg-username" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500" placeholder="نام کاربری">
-                        <input type="password" id="qa-reg-password" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500" placeholder="رمز عبور">
-                        <input type="password" id="qa-reg-password2" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500" placeholder="تکرار رمز عبور">
-                        <div class="flex items-center gap-2">
-                            <span id="qa-reg-cap-q" class="shrink-0 bg-white border border-gray-200 text-gray-800 font-bold text-sm rounded-xl px-3 py-3 text-center" style="min-width:6.5rem">…</span>
-                            <input type="text" id="qa-reg-cap-a" inputmode="numeric" autocomplete="off" maxlength="3" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500 text-center" style="min-width:0" placeholder="پاسخ سؤال" data-keydown="qaRegister" data-key="Enter">
-                            <button type="button" data-click="loadCaptcha" data-args='["qa"]' aria-label="سؤال جدید" title="سؤال جدید" class="shrink-0 w-11 h-11 flex items-center justify-center bg-white border border-gray-200 rounded-xl text-gray-500"><i class="fas fa-rotate-right"></i></button>
+                        <div class="hx-tabs qa-tabs" role="tablist" aria-label="ورود یا ثبت‌نام">
+                            <button type="button" role="tab" aria-selected="true" id="qa-tab-login" data-click="qaAuthTab" data-args='["login"]' class="hx-tab on">ورود</button>
+                            <button type="button" role="tab" aria-selected="false" id="qa-tab-register" data-click="qaAuthTab" data-args='["register"]' class="hx-tab">ثبت‌نام</button>
                         </div>
-                        <button data-click="qaRegister" class="w-full bg-brand-600 text-white font-bold py-3 rounded-xl text-sm"><i class="fas fa-user-plus ml-2"></i>ثبت‌نام</button>
-                    </div>
+                        <div id="qa-auth-login" class="qa-col">
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="qa-login-username">نام کاربری</label>
+                                <div class="qa-in"><i class="fas fa-user" aria-hidden="true"></i><input type="text" id="qa-login-username" class="qa-input" autocomplete="username" placeholder="نام کاربری"></div>
+                            </div>
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="qa-login-password">رمز عبور</label>
+                                <div class="qa-in"><i class="fas fa-lock" aria-hidden="true"></i><input type="password" id="qa-login-password" class="qa-input" autocomplete="current-password" placeholder="رمز عبور" data-keydown="qaLogin" data-key="Enter"></div>
+                            </div>
+                            <p id="qa-login-err" class="qa-err" role="alert"></p>
+                            <button type="button" data-click="qaLogin" id="qa-login-btn" class="qa-btn"><i class="fas fa-sign-in-alt"></i>ورود</button>
+                        </div>
+                        <div id="qa-auth-register" class="qa-col hidden">
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="qa-reg-username">نام کاربری</label>
+                                <div class="qa-in"><i class="fas fa-user" aria-hidden="true"></i><input type="text" id="qa-reg-username" class="qa-input" autocomplete="username" placeholder="نام کاربری"></div>
+                            </div>
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="qa-reg-password">رمز عبور</label>
+                                <div class="qa-in"><i class="fas fa-lock" aria-hidden="true"></i><input type="password" id="qa-reg-password" class="qa-input" autocomplete="new-password" placeholder="رمز عبور"></div>
+                            </div>
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="qa-reg-password2">تکرار رمز عبور</label>
+                                <div class="qa-in"><i class="fas fa-lock" aria-hidden="true"></i><input type="password" id="qa-reg-password2" class="qa-input" autocomplete="new-password" placeholder="تکرار رمز عبور"></div>
+                            </div>
+                            <div class="qa-fld">
+                                <label class="qa-lbl" for="qa-reg-cap-a">سؤال امنیتی</label>
+                                <div class="qa-cap">
+                                    <span id="qa-reg-cap-q" class="qa-cap-q" aria-live="polite">…</span>
+                                    <input type="text" id="qa-reg-cap-a" class="qa-input qa-cap-a" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="پاسخ" data-keydown="qaRegister" data-key="Enter">
+                                    <button type="button" data-click="loadCaptcha" data-args='["qa"]' aria-label="سؤال جدید" title="سؤال جدید" class="qa-round"><i class="fas fa-rotate-right"></i></button>
+                                </div>
+                            </div>
+                            <p id="qa-reg-err" class="qa-err" role="alert"></p>
+                            <button type="button" data-click="qaRegister" id="qa-reg-btn" class="qa-btn"><i class="fas fa-user-plus"></i>ثبت‌نام</button>
+                        </div>
+                    </section>
                 </div>
             </div>
         </div>
+
+        <!-- ============================================== -->
 
         <!-- ============================================== -->
         <!-- 5. سخنرانی‌ها (طراحی تازه: md-/lc-) -->
@@ -1220,35 +1262,38 @@
 
 <div id="toast" class="fixed bottom-28 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-lg text-sm font-bold transition-all duration-300 opacity-0 pointer-events-none z-[300]">پیام</div>
 
-<!-- NOTIFICATIONS PANEL -->
-<div id="notif-panel" class="fixed inset-0 z-[280] hidden">
-  <div class="absolute inset-0 bg-black/40" data-click="closeNotifications"></div>
-  <div class="absolute top-0 right-0 bottom-0 w-full max-w-sm bg-white flex flex-col shadow-2xl">
-    <div class="shrink-0 pt-3 pb-3 px-5 bg-white border-b border-gray-100 flex items-center justify-between">
-      <h2 class="font-black text-lg">اعلان‌ها</h2>
-      <div class="flex items-center gap-2">
-        <button data-click="markAllNotifsRead" class="text-xs text-brand-600 font-bold bg-brand-50 px-3 py-1.5 rounded-full">همه خوانده شد</button>
-        <button aria-label="بستن" data-click="closeNotifications" class="w-9 h-9 bg-gray-50 rounded-full text-gray-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+<!-- NOTIFICATIONS PANEL (طراحی تازه: nt-) -->
+<div id="notif-panel" class="fixed inset-0 z-[280] hidden" role="dialog" aria-modal="true" aria-label="اعلان‌ها">
+  <div class="nt-scrim" data-click="closeNotifications"></div>
+  <div class="nt-sheet">
+    <header class="hx-top md-head nt-head shrink-0">
+      <div class="md-bar">
+        <button type="button" aria-label="بازگشت" data-click="closeNotifications" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+        <div class="md-ttl">
+          <h1>اعلان‌ها</h1>
+          <p id="nt-sub">پیام‌های همگانی و پاسخ پرسش‌ها</p>
+        </div>
+        <button type="button" id="nt-readall" data-click="markAllNotifsRead" class="md-chip"><i class="fas fa-check"></i>همه خوانده شد</button>
       </div>
-    </div>
-    <div id="notif-list" class="flex-1 overflow-y-auto p-4 flex flex-col gap-3"></div>
+    </header>
+    <div id="notif-list" class="nt-list flex-1 overflow-y-auto"></div>
   </div>
 </div>
 
 <!-- NOTIFICATION DETAIL MODAL -->
-<div id="notif-detail-modal" class="fixed inset-0 z-[290] hidden">
-  <div class="absolute inset-0 bg-black/50" data-click="closeNotifDetail"></div>
-  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md bg-white rounded-3xl shadow-2xl flex flex-col max-h-[80vh]">
-    <div class="shrink-0 pt-4 pb-3 px-5 border-b border-gray-100 flex items-center justify-between">
-      <div class="flex items-center gap-2 min-w-0">
-        <div id="notif-detail-icon-wrap" class="w-9 h-9 bg-teal-100 rounded-full flex items-center justify-center shrink-0"><i id="notif-detail-icon" class="fas fa-bullhorn text-teal-600 text-sm"></i></div>
-        <h2 id="notif-detail-title" class="font-black text-base truncate"></h2>
+<div id="notif-detail-modal" class="fixed inset-0 z-[290] hidden" role="dialog" aria-modal="true" aria-labelledby="notif-detail-title">
+  <div class="nt-scrim" data-click="closeNotifDetail"></div>
+  <div class="nt-detail">
+    <div class="nt-detail-h">
+      <span id="notif-detail-icon-wrap" class="nt-ic"><i id="notif-detail-icon" class="fas fa-bullhorn"></i></span>
+      <div class="nt-detail-t">
+        <h2 id="notif-detail-title"></h2>
+        <span id="notif-detail-date" class="nt-time"></span>
       </div>
-      <button aria-label="بستن" data-click="closeNotifDetail" class="w-9 h-9 bg-gray-50 rounded-full text-gray-500 flex items-center justify-center shrink-0"><i class="fas fa-times"></i></button>
+      <button type="button" aria-label="بستن" data-click="closeNotifDetail" class="qa-round"><i class="fas fa-times"></i></button>
     </div>
-    <div class="flex-1 overflow-y-auto p-5">
-      <p id="notif-detail-message" class="text-sm text-gray-700 leading-loose whitespace-pre-wrap"></p>
-      <span id="notif-detail-date" class="text-[11px] text-gray-400 block mt-4"></span>
+    <div class="nt-detail-b">
+      <p id="notif-detail-message"></p>
     </div>
   </div>
 </div>
@@ -1294,29 +1339,32 @@
     referrerpolicy="no-referrer"></iframe>
 </div>
 
-<div id="global-search-modal" class="fixed inset-0 z-[270] hidden flex-col bg-white">
-  <div class="h-16 bg-white border-b border-gray-200 flex items-center px-4 shrink-0 gap-2">
-    <button aria-label="بازگشت" data-click="closeGlobalSearch" class="w-10 h-10 flex items-center justify-center text-gray-500 shrink-0"><i class="fas fa-arrow-right"></i></button>
-    <input type="text" id="global-search-input" placeholder="جستجو در کتاب‌ها، سخنرانی‌ها، صوت و ویدیو..." class="flex-1 border-none bg-transparent outline-none text-gray-800 font-medium text-sm">
-    <button aria-label="جستجو بر اساس تاریخ" data-click="gsOpenCalendar" data-args='["audio"]' title="انتخاب بر اساس تاریخ" class="w-10 h-10 flex items-center justify-center text-teal-600 bg-teal-50 rounded-full shrink-0"><i class="fas fa-calendar-alt"></i></button>
-    <button aria-label="جستجو" data-click="performGlobalSearch" class="w-10 h-10 flex items-center justify-center text-brand-600 bg-brand-50 rounded-full shrink-0"><i class="fas fa-search"></i></button>
-  </div>
-  <div class="p-4 border-b border-gray-100 bg-gray-50">
-    <p class="text-xs text-gray-500">جستجو در کتاب‌ها، سخنرانی‌ها، صوت و ویدیو — یا انتخاب بر اساس تاریخ</p>
-  </div>
-  <div id="global-search-results" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+<div id="global-search-modal" class="gs-modal fixed inset-0 z-[270] hidden flex-col" role="dialog" aria-label="جستجو">
+  <header class="hx-top md-head gs-head shrink-0">
+    <div class="md-bar gs-bar">
+      <button type="button" aria-label="بازگشت" data-click="closeGlobalSearch" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+      <label class="md-field gs-field">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input type="text" id="global-search-input" placeholder="جستجو در کتاب‌ها، سخنرانی‌ها، صوت و ویدیو" aria-label="عبارت جستجو" enterkeyhint="search" autocomplete="off" data-input="gsInput">
+        <button type="button" id="gs-clear" aria-label="پاک کردن عبارت" data-click="gsClear" class="gs-clear hidden"><i class="fas fa-times"></i></button>
+      </label>
+      <button type="button" aria-label="جستجو بر اساس تاریخ" title="جستجو بر اساس تاریخ" data-click="gsOpenCalendar" data-args='["audio"]' class="hx-iconbtn gs-cal"><i class="fas fa-calendar-alt"></i></button>
+      <button type="button" aria-label="جستجو" title="جستجو" data-click="performGlobalSearch" class="hx-iconbtn gs-go"><i class="fas fa-search"></i></button>
+    </div>
+  </header>
+  <div id="global-search-results" class="gs-results flex-1 overflow-y-auto" aria-live="polite"></div>
 </div>
 
 <script src="/js/dist/utils.min.js?v=3c8e73c1"></script>
 <script src="/js/dist/offline.min.js?v=0ea6c6e0"></script>
 <script src="/js/dist/books.min.js?v=aaeced69"></script>
 <script src="/js/dist/lectures.min.js?v=b965aca9"></script>
-<script src="/js/dist/media.min.js?v=e0418a72"></script>
+<script src="/js/dist/media.min.js?v=85ba19f5"></script>
 <script src="/js/dist/news.min.js?v=c838bcb2"></script>
 <script src="/js/dist/home.min.js?v=b11405a6"></script>
 <script src="/js/dist/nowplaying.min.js?v=8b7688df"></script>
 <script src="/js/dist/aichat.min.js?v=4665e37b"></script>
-<script src="/js/dist/app.min.js?v=827733ca"></script>
+<script src="/js/dist/app.min.js?v=0c3080ac"></script>
 
 <!-- PWA Install Modal -->
 <div id="pwa-install-modal" class="hidden fixed inset-0 z-[9999] flex items-end justify-center p-4" style="background:rgba(0,0,0,0.5)" data-click="closePwaModal">
@@ -1469,31 +1517,26 @@
   <div id="reels-container" class="flex-1 overflow-y-scroll snap-y snap-mandatory"></div>
 </div>
 
-<div id="calendar-screen" class="fixed inset-0 bg-gray-50 z-[300] flex-col hidden" dir="rtl">
-  <!-- هدر -->
-  <div class="flex items-center gap-3 px-4 py-3 bg-white border-b border-gray-100 shadow-sm shrink-0">
-    <button aria-label="بازگشت" data-click="closeCalendarScreen" class="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-full text-gray-600 hover:bg-gray-200 transition shrink-0">
-      <i class="fas fa-arrow-right text-sm"></i>
-    </button>
-    <h2 class="font-bold text-base text-gray-800 flex-1 text-center">تقویم</h2>
-    <div class="w-9"></div>
-  </div>
-  <!-- تب‌ها -->
-  <div class="flex gap-2 px-4 py-2.5 bg-white border-b border-gray-100 shrink-0">
-    <button id="cs-tab-audio" data-click="csSetTab" data-args='["audio"]' class="flex-1 py-2 rounded-xl text-xs font-bold transition bg-teal-500 text-white">
-      <i class="fas fa-headphones ml-1"></i>صوت
-    </button>
-    <button id="cs-tab-video" data-click="csSetTab" data-args='["video"]' class="flex-1 py-2 rounded-xl text-xs font-bold transition bg-gray-100 text-gray-500">
-      <i class="fas fa-film ml-1"></i>فیلم
-    </button>
-    <button id="cs-tab-lecture" data-click="csSetTab" data-args='["lecture"]' class="flex-1 py-2 rounded-xl text-xs font-bold transition bg-gray-100 text-gray-500">
-      <i class="fas fa-microphone-alt ml-1"></i>سخنرانی
-    </button>
-  </div>
-  <!-- محتوا -->
-  <div class="flex-1 overflow-y-auto">
-    <div id="cs-cal-wrap" class="bg-white mx-4 mt-4 rounded-2xl shadow-sm border border-gray-100 p-4"></div>
-    <div id="cs-results" class="px-4 pt-3 pb-24 flex flex-col gap-3"></div>
+<div id="calendar-screen" class="cs-screen fixed inset-0 z-[300] flex-col hidden" dir="rtl" role="dialog" aria-label="تقویم">
+  <header class="hx-top md-head cs-head shrink-0">
+    <div class="md-bar">
+      <button type="button" aria-label="بازگشت" data-click="closeCalendarScreen" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+      <div class="md-ttl">
+        <h1>تقویم</h1>
+        <p>پیدا کردن صوت، فیلم و سخنرانی بر اساس تاریخ</p>
+      </div>
+    </div>
+    <div class="hx-tabs md-tabs cs-tabs" role="tablist" aria-label="نوع محتوا">
+      <button type="button" role="tab" aria-selected="true" id="cs-tab-audio" data-click="csSetTab" data-args='["audio"]' class="hx-tab on"><i class="fas fa-headphones"></i>صوت</button>
+      <button type="button" role="tab" aria-selected="false" id="cs-tab-video" data-click="csSetTab" data-args='["video"]' class="hx-tab"><i class="fas fa-film"></i>فیلم</button>
+      <button type="button" role="tab" aria-selected="false" id="cs-tab-lecture" data-click="csSetTab" data-args='["lecture"]' class="hx-tab"><i class="fas fa-microphone-alt"></i>سخنرانی</button>
+    </div>
+  </header>
+  <div class="cs-body md-scroll flex-1 overflow-y-auto">
+    <div class="cs-grid">
+      <div id="cs-cal-wrap" class="cs-cal"></div>
+      <div id="cs-results" class="cs-res" aria-live="polite"></div>
+    </div>
   </div>
 </div>
 

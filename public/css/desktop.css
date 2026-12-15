@@ -221,9 +221,7 @@ body.global-dark .sdi { color: #94a3b8; }
 /* ---------------------------------------------------------------------
    هدر صفحه‌ها
    --------------------------------------------------------------------- */
-.screen > header,
-#qa-conversation > header,
-#qa-auth > header {
+.screen > header {
     padding-inline: var(--gut) !important;
     padding-top: 16px !important;
     padding-bottom: 16px !important;
@@ -574,31 +572,49 @@ body.global-dark #screen-media > .md-head { background: rgba(15, 23, 42, .92) !i
 #screen-live > .overflow-y-auto > .px-6 { max-width: 1000px; margin-inline: auto; padding: 0 !important; }
 
 /* =====================================================================
-   پرسش و پاسخ و حساب کاربری
+   پرسش و پاسخ · حساب کاربری (qa- / pf-)
    ===================================================================== */
-#qa-ai-banner { padding: 24px var(--gut-narrow) 0 !important; }
-#qa-ai-banner > button { padding: 20px 22px !important; border-radius: 22px !important; }
-#qa-form { padding: 24px var(--gut-narrow) !important; }
-#qa-tickets-list { padding: 24px var(--gut-narrow) 64px !important; gap: 14px !important; }
-#qa-tickets-list > div { border-radius: 18px !important; }
-#qa-conv-messages { padding: 24px var(--gut-narrow) !important; }
-#qa-conv-reply > div, #qa-conv-reply-quote { margin-inline: var(--gut-narrow) !important; padding-inline: 0 !important; }
-#qa-conv-limit-msg { padding-inline: var(--gut-narrow) !important; }
-#qa-auth > div {
-    flex: none !important;
-    margin: auto !important;
-    max-width: 440px !important;
-    background: var(--d-surface);
-    border: 1px solid var(--d-border);
-    border-radius: 26px;
-    padding: 36px 32px !important;
-    box-shadow: 0 30px 60px -30px rgba(15, 23, 42, .3);
+:is(#screen-qa, #screen-auth) { background: var(--hx-paper) !important; }
+/* سربرگ‌ها: یک ردیف، مثل رسانه */
+#screen-qa > .qa-head, #qa-conversation > .qa-head, #qa-auth > .qa-head, #screen-auth > .pf-head {
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 12px;
+    min-height: 76px; padding: 14px var(--gut-narrow) !important;
+    background: rgba(246, 243, 236, .9) !important; border-bottom: 1px solid #e8e2d6 !important;
+    -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
 }
-
-#screen-auth > .overflow-y-auto { padding: 48px 32px 64px !important; align-items: center; }
-#screen-auth > .overflow-y-auto > * { width: 100%; max-width: 460px; }
-#auth-form-box, #auth-profile-box { border-radius: 26px !important; box-shadow: 0 30px 60px -30px rgba(15, 23, 42, .3) !important; }
-#auth-login-form, #auth-register-form { padding: 28px !important; }
+body.global-dark :is(#screen-qa > .qa-head, #qa-conversation > .qa-head, #qa-auth > .qa-head, #screen-auth > .pf-head) { background: rgba(15, 23, 42, .92) !important; border-bottom-color: var(--d-border) !important; }
+:is(.qa-head, .pf-head)::before { display: none; }
+.qa-head .md-bar > :not(.md-ttl):not(:first-child) { order: 3; }
+#screen-qa .qa-pill:hover { background: var(--hx-btn) !important; color: #fff !important; box-shadow: var(--d-shadow-hover); }
+.qa-scroll { padding: 28px var(--gut-narrow) 64px; gap: 18px; }
+.pf-scroll { padding: 36px max(32px, calc((100% - 560px) / 2)) 64px; }
+#qa-ai-banner { max-width: 640px; }
+.qa-ai { padding: 18px 20px; transition: transform .22s var(--d-ease), box-shadow .22s; }
+.qa-ai:hover { transform: translateY(-2px); box-shadow: var(--d-shadow-hover); }
+.qa-ai-t b { font-size: 15px; }
+.qa-ai-t small { font-size: 12.5px; }
+#qa-form { max-width: 640px; width: 100%; padding: 22px; }
+.qa-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; align-items: start; }
+.qa-list > :not(.qa-tk) { grid-column: 1 / -1; }
+.qa-tk { transition: transform .22s var(--d-ease), box-shadow .22s; }
+.qa-tk:hover { transform: translateY(-2px); box-shadow: var(--d-shadow-hover); }
+.qa-tk-t { font-size: 15px; }
+.qa-tk-m { font-size: 13px; }
+.qa-msgs { padding: 24px max(32px, calc((100% - 760px) / 2)) 28px; }
+.qa-bub { max-width: 72%; }
+.qa-txt { font-size: 15px; }
+.qa-comp, .qa-limit { padding-inline: max(20px, calc((100% - 760px) / 2)); }
+.qa-auth-in > .qa-card, #auth-form-box > .qa-card { padding: 28px; border-radius: 28px; box-shadow: 0 30px 60px -30px rgba(15, 23, 42, .3); }
+.qa-auth-in > .qa-card { max-width: 480px; }
+.pf-user { padding: 22px; border-radius: 28px; }
+.pf-list { border-radius: 28px; }
+.pf-row { min-height: 72px; padding-inline: 18px; transition: background .18s; }
+.pf-row:hover:not(:disabled) { background: var(--hx-chip); }
+.pf-tx b { font-size: 14.5px; }
+.pf-tx small { font-size: 12px; }
+.qa-btn { transition: transform .22s var(--d-ease), box-shadow .22s; }
+.qa-btn:hover:not(:disabled) { box-shadow: 0 14px 26px -12px rgba(13, 148, 136, .75); transform: translateY(-1px); }
+.qa-btn:active { transform: none; }
 
 /* =====================================================================
    صفحه‌های تمام‌صفحهٔ موبایل در دسکتاپ داخل ناحیهٔ محتوا باز می‌شوند
@@ -665,19 +681,33 @@ body.global-dark #toc-overlay > .tc-head { background: rgba(15, 23, 42, .92); bo
 .rd-res:hover { transform: translateY(-2px); box-shadow: var(--d-shadow-hover); }
 
 /* جستجوی سراسری */
-#global-search-modal > div:not(#global-search-results) { padding-inline: var(--gut-narrow) !important; }
-#global-search-modal > div:first-child { height: 76px !important; }
-#global-search-modal #global-search-input { font-size: 16px !important; }
-#global-search-results { padding: 20px var(--gut-narrow) 48px !important; }
+#global-search-modal > .gs-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; min-height: 76px; padding: 14px var(--gut-narrow) !important;
+    background: rgba(246, 243, 236, .9) !important; border-bottom: 1px solid #e8e2d6; -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
+body.global-dark #global-search-modal > .gs-head { background: rgba(15, 23, 42, .92) !important; border-bottom-color: var(--d-border); }
+.gs-head::before { display: none; }
+.gs-field { height: 50px; }
+.gs-results { padding: 24px var(--gut-narrow) 64px; }
+.gs-sec-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 14px 16px; }
+.gs-sub { grid-column: 1 / -1; }
+.gs-sec-head { transition: background .18s; }
+.gs-sec-head:hover:not(:disabled) { background: var(--hx-chip); }
+.gs-sn { font-size: 12.5px; }
+.gs-idle, .gs-none { padding-block: 96px; }
 
-/* تقویم */
-#calendar-screen > div:not(:last-child) { padding-inline: var(--gut-narrow) !important; }
-#calendar-screen > div:first-child { min-height: 76px; }
-#calendar-screen > div:nth-child(2) > button { max-width: 200px; }
-#calendar-screen > div:nth-child(2) { justify-content: center; }
-#calendar-screen > .overflow-y-auto { padding: 0 var(--gut-narrow) !important; }
-#cs-cal-wrap { margin-inline: 0 !important; margin-top: 24px !important; border-radius: 22px !important; padding: 24px !important; }
-#cs-results { padding-inline: 0 !important; display: grid !important; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+/* تقویم: سربرگ یک‌ردیفه (بازگشت، عنوان، تب‌ها)؛ شبکهٔ ماه کنار فهرست روز (≥۱۰۲۴) */
+#calendar-screen > .cs-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; min-height: 76px; padding: 14px var(--gut) !important;
+    background: rgba(246, 243, 236, .9) !important; border-bottom: 1px solid #e8e2d6; -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
+body.global-dark #calendar-screen > .cs-head { background: rgba(15, 23, 42, .92) !important; border-bottom-color: var(--d-border); }
+.cs-head::before { display: none; }
+.cs-tabs { width: 400px; }
+.cs-grid { display: grid; grid-template-columns: minmax(0, 540px); justify-content: center; gap: 24px; }
+.cs-cal { padding: 22px; border-radius: 28px; }
+.cs-d { transition: transform .15s, background .15s; }
+button.cs-d:hover:not(.sel) { background: color-mix(in srgb, var(--hx-accent) 16%, var(--hx-card)); }
+@media (min-width: 1024px) {
+    .cs-grid { grid-template-columns: 460px minmax(0, 1fr); justify-content: stretch; align-items: start; }
+    .cs-cal { position: sticky; top: 0; }
+}
 
 /* پخش تکی صوت */
 #audio-single-screen > .md-sh-bar { padding: 14px var(--gut-narrow) !important; min-height: 76px; }
@@ -711,8 +741,18 @@ body.global-dark #toc-overlay > .tc-head { background: rgba(15, 23, 42, .92); bo
 #share-image-modal { align-items: center; }
 #share-image-modal > .rd-share { border-radius: 28px !important; max-width: 480px; }
 
-#notif-panel > div:last-child { max-width: 400px !important; box-shadow: -20px 0 50px rgba(15, 23, 42, .18) !important; }
-#notif-list { padding: 18px !important; }
+/* اعلان‌ها: کشوی کنار نوار کناری؛ جزئیات: پنجرهٔ وسط صفحه */
+.nt-sheet { left: auto; right: var(--sb-w); width: 440px; max-width: calc(100% - var(--sb-w)); box-shadow: -20px 0 50px rgba(15, 23, 42, .22); }
+#notif-panel > .nt-sheet > .nt-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; min-height: 76px; padding: 14px 20px !important;
+    background: rgba(246, 243, 236, .92) !important; border-bottom: 1px solid #e8e2d6; }
+body.global-dark #notif-panel > .nt-sheet > .nt-head { background: rgba(15, 23, 42, .92) !important; border-bottom-color: var(--d-border); }
+.nt-head::before { display: none; }
+.nt-head .md-chip { order: 3; }
+.nt-list { padding: 18px 20px 40px; }
+.nt-it { transition: transform .22s var(--d-ease), box-shadow .22s; }
+.nt-it:hover { transform: translateY(-2px); box-shadow: var(--d-shadow-hover); }
+.nt-it:active { transform: none; }
+.nt-detail { left: 50%; right: auto; bottom: auto; top: 50%; width: min(520px, calc(100% - 48px)); max-height: 80%; transform: translate(-50%, -50%); border-radius: 28px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .5); }
 
 #toast { bottom: 36px !important; }
 #pwa-fab { left: 24px !important; }

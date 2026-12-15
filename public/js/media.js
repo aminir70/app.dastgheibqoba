@@ -19,7 +19,7 @@ const _pidArg = (v) => v == null ? null : Number(v);
 // ====================================================
 // اجزای مشترک طراحی تازهٔ رسانه (کلاس‌های md- در app.css؛ دسکتاپ فقط desktop.css)
 // ====================================================
-const _MD_IC = { video: 'fa-video', audio: 'fa-headphones', photo: 'fa-images', lecture: 'fa-microphone-alt', post: 'fa-file-alt' };
+const _MD_IC = { video: 'fa-video', audio: 'fa-headphones', photo: 'fa-images', lecture: 'fa-microphone-alt', post: 'fa-file-alt', book: 'fa-book' };
 // جای‌نگهدار هم‌رنگ پالت برای جلد/بندانگشتیِ بدون تصویر (یا خراب)
 function _mdPh(kind) { return '<span class="md-ph" aria-hidden="true"><i class="fas ' + (_MD_IC[kind] || 'fa-video') + '"></i></span>'; }
 // کنش error تصویر: تصویر را با جای‌نگهدار عوض می‌کند
@@ -143,7 +143,7 @@ function toggleMediaFav(type, id) {
     });
     // اگه تب علاقه‌مندی بازه، دوباره رندر کن
     const fv = document.getElementById('media-content-favorites');
-    if (fv && fv.style.display !== 'none') renderFavoritesTab();
+    if (fv && !fv.classList.contains('hidden')) renderFavoritesTab();
 }
 
 function switchFavTab(tab) {
@@ -163,7 +163,12 @@ function renderFavoritesTab() {
     const f = _getFavs();
     const vList = document.getElementById('fav-video-list');
     const aList = document.getElementById('fav-audio-list');
-    const empty = (icon, text) => `<div class="md-empty"><span class="md-empty-ic"><i class="fas ${icon}"></i></span><b>${text}</b><p>با زدن <i class="far fa-heart"></i> کنار هر مورد، آن را اینجا نگه دارید.</p></div>`;
+    const empty = (icon, text) => `<div class="md-empty fv-empty"><span class="md-empty-ic"><i class="fas ${icon}"></i></span><b>${text}</b><p>با زدن <i class="far fa-heart"></i> کنار هر مورد، آن را اینجا نگه دارید.</p></div>`;
+    // تعداد هر نوع روی تب‌ها
+    [['video', f.video], ['audio', f.audio]].forEach(([k, arr]) => {
+        const n = document.getElementById('fav-n-' + k);
+        if (n) n.textContent = arr && arr.length ? toFa(arr.length) : '';
+    });
 
     if (vList && !vList.classList.contains('hidden')) {
         vList.className = 'md-items md-list';
@@ -1404,7 +1409,7 @@ async function openCalendarScreen(tab) {
     screen.classList.add('flex');
     _csUpdateTabs();
     const calWrap = document.getElementById('cs-cal-wrap');
-    if (calWrap) calWrap.innerHTML = '<div class="flex justify-center py-8"><i class="fas fa-spinner fa-spin text-teal-500 text-2xl"></i></div>';
+    if (calWrap) calWrap.innerHTML = _csSkel();
     document.getElementById('cs-results').innerHTML = '';
     await _csEnsureData(_csTab);
     if (!_csYear) _csInitDate();
@@ -1422,17 +1427,22 @@ async function csSetTab(tab) {
     _csUpdateTabs();
     document.getElementById('cs-results').innerHTML = '';
     const calWrap = document.getElementById('cs-cal-wrap');
-    if (calWrap) calWrap.innerHTML = '<div class="flex justify-center py-8"><i class="fas fa-spinner fa-spin text-teal-500 text-2xl"></i></div>';
+    if (calWrap) calWrap.innerHTML = _csSkel();
     await _csEnsureData(tab);
     _csInitDate();
     _renderCalScreen();
 }
 
+// اسکلت بارگذاری تقویم (جای شبکهٔ روزها)
+function _csSkel() {
+    return '<div class="cs-skel" role="status" aria-label="در حال دریافت تقویم"><i></i><i></i><i></i></div>';
+}
 function _csUpdateTabs() {
     ['audio','video','lecture'].forEach(t => {
         const btn = document.getElementById('cs-tab-' + t);
         if (!btn) return;
-        btn.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition ' + (t === _csTab ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200');
+        btn.classList.toggle('on', t === _csTab);
+        btn.setAttribute('aria-selected', t === _csTab ? 'true' : 'false');
     });
 }
 
@@ -1507,46 +1517,49 @@ function _renderCalScreen() {
     for (const it of data) { try { yearSet.add(_csItemDate(it)[0]); } catch(e) {} }
     const years = [...yearSet].sort((a,b) => b-a);
 
-    const hdr = `<div class="flex items-center mb-4">
-        ${_csPicker ? '' : `<button${act('click', 'csNavMonth', -1)} class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-500 shrink-0"><i class="fas fa-chevron-right text-sm"></i></button>`}
-        <button${act('click', 'csTogglePicker')} class="flex-1 text-center text-sm font-bold text-gray-700 hover:text-teal-600 transition py-1">
-            ${_csPicker ? `انتخاب ماه &nbsp;<i class="fas fa-times text-xs text-gray-400"></i>` : `${_jalMonthNames[_csMonth-1]} ${toFa(_csYear)} &nbsp;<i class="fas fa-chevron-down text-xs text-gray-400"></i>`}
+    // سربرگ ماه: دکمهٔ گرد قبلی/بعدی و عنوان قابل‌لمس که برگهٔ انتخاب سال و ماه را باز می‌کند
+    const hdr = `<div class="cs-mh">
+        ${_csPicker ? '<span class="cs-mh-sp"></span>' : `<button type="button"${act('click', 'csNavMonth', -1)} class="hx-iconbtn" aria-label="ماه قبل"><i class="fas fa-chevron-right"></i></button>`}
+        <button type="button"${act('click', 'csTogglePicker')} class="cs-mt" aria-expanded="${_csPicker ? 'true' : 'false'}" aria-label="${_csPicker ? 'بستن انتخاب ماه و سال' : 'انتخاب ماه و سال'}">
+            ${_csPicker ? `انتخاب سال و ماه<i class="fas fa-times"></i>` : `${_jalMonthNames[_csMonth-1]} ${toFa(_csYear)}<i class="fas fa-chevron-down"></i>`}
         </button>
-        ${_csPicker ? '' : `<button${act('click', 'csNavMonth', 1)} class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-500 shrink-0"><i class="fas fa-chevron-left text-sm"></i></button>`}
+        ${_csPicker ? '<span class="cs-mh-sp"></span>' : `<button type="button"${act('click', 'csNavMonth', 1)} class="hx-iconbtn" aria-label="ماه بعد"><i class="fas fa-chevron-left"></i></button>`}
     </div>`;
 
     if (_csPicker) {
         const yBtns = years.map(y => {
-            const s = y === _csPickerYear;
-            return `<button${act('click', 'csPickerSelYear', y)} class="py-2 rounded-xl text-xs font-bold transition ${s ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-teal-50 hover:text-teal-700'}">${toFa(y)}</button>`;
+            const sel = y === _csPickerYear;
+            return `<button type="button"${act('click', 'csPickerSelYear', y)} class="cs-chip${sel ? ' on' : ''}" aria-pressed="${sel}">${toFa(y)}</button>`;
         }).join('');
         const mBtns = _jalMonthNames.map((mn,i) => {
-            const s = (i+1) === _csMonth && _csPickerYear === _csYear;
-            return `<button${act('click', 'csSetYM', i+1)} class="py-2.5 rounded-xl text-xs font-bold transition ${s ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-teal-50 hover:text-teal-700'}">${mn}</button>`;
+            const sel = (i+1) === _csMonth && _csPickerYear === _csYear;
+            return `<button type="button"${act('click', 'csSetYM', i+1)} class="cs-chip${sel ? ' on' : ''}" aria-pressed="${sel}">${mn}</button>`;
         }).join('');
-        calWrap.innerHTML = hdr + `<div class="grid grid-cols-4 gap-2 mb-3">${yBtns}</div><hr class="border-gray-100 my-3"><div class="grid grid-cols-4 gap-2">${mBtns}</div>`;
+        calWrap.innerHTML = hdr + `<div class="cs-pk"><h3 class="md-label"><i class="fas fa-calendar-alt"></i>سال</h3><div class="cs-pk-g">${yBtns || '<span class="cs-none">تاریخی ثبت نشده</span>'}</div><h3 class="md-label"><i class="fas fa-calendar-alt"></i>ماه</h3><div class="cs-pk-g cs-pk-m">${mBtns}</div></div>`;
         return;
     }
 
     const days = new Set();
-    for (const it of data) { try { const [y,m,d] = _csItemDate(it); if (y===_csYear&&m===_csMonth) days.add(d); } catch(e) {} }
+    let monthItems = 0;
+    for (const it of data) { try { const [y,m,d] = _csItemDate(it); if (y===_csYear&&m===_csMonth) { days.add(d); monthItems++; } } catch(e) {} }
     const dim = _jalDaysInMonth(_csYear, _csMonth), first = _jalFirstWeekday(_csYear, _csMonth);
     const [ty,tm,td] = _jalTodayParts();
     let cells = '';
-    for (let i = 0; i < first; i++) cells += `<div></div>`;
+    for (let i = 0; i < first; i++) cells += `<span class="cs-c"></span>`;
     for (let d = 1; d <= dim; d++) {
         const has = days.has(d), sel = _csSelDay===d, today = ty===_csYear&&tm===_csMonth&&td===d;
-        let cls = 'w-9 h-9 flex items-center justify-center rounded-full text-xs font-bold mx-auto transition-all ';
-        if (sel) cls += 'text-white'; else if (has) cls += 'text-teal-700 cursor-pointer'; else if (today) cls += 'text-teal-500 border border-teal-300'; else cls += 'text-gray-300';
-        if (today && (sel || has)) cls += ' ring-2 ring-offset-1 ring-teal-400';
-        const bg = sel ? 'style="background:#0d9488"' : has ? 'style="background:#ccfbf1"' : '';
-        const click = has ? act('click', 'csSelectDay', d) : '';
-        cells += `<div class="text-center"><div class="${cls}" ${bg} ${click}>${toFa(d)}</div></div>`;
+        const cls = 'cs-d' + (has ? ' has' : '') + (sel ? ' sel' : '') + (today ? ' today' : '');
+        const label = `${toFa(d)} ${_jalMonthNames[_csMonth-1]}${today ? '، امروز' : ''}${has ? '، دارای محتوا' : ''}`;
+        cells += has
+            ? `<span class="cs-c"><button type="button"${act('click', 'csSelectDay', d)} class="${cls}" aria-pressed="${sel}" aria-label="${label}">${toFa(d)}</button></span>`
+            : `<span class="cs-c"><span class="${cls}" aria-hidden="${today ? 'false' : 'true'}"${today ? ' aria-label="' + label + '"' : ''}>${toFa(d)}</span></span>`;
     }
-    calWrap.innerHTML = hdr + `<div class="grid grid-cols-7 gap-y-2">
-        ${_jalDayHdrs.map(h=>`<div class="text-center text-xs font-bold text-gray-300 pb-1">${h}</div>`).join('')}
-        ${cells}
-    </div>${_csSelDay ? `<div class="mt-4 text-center"><button${act('click', 'csSelectDay', _csSelDay)} class="text-xs text-teal-600 font-bold">نمایش همه</button></div>` : ''}`;
+    const sum = days.size
+        ? `<b>${toFa(days.size)}</b> روز دارای محتوا · <b>${toFa(monthItems)}</b> مورد در این ماه`
+        : 'در این ماه محتوایی ثبت نشده است';
+    calWrap.innerHTML = hdr + `<div class="cs-wk" aria-hidden="true">${_jalDayHdrs.map(h=>`<span>${h}</span>`).join('')}</div>
+    <div class="cs-days" role="group" aria-label="روزهای ${_jalMonthNames[_csMonth-1]} ${toFa(_csYear)}">${cells}</div>
+    <div class="cs-foot"><p class="cs-sum">${sum}</p>${_csSelDay ? `<button type="button"${act('click', 'csSelectDay', _csSelDay)} class="md-chip"><i class="fas fa-times"></i>نمایش همه</button>` : ''}</div>`;
 }
 
 function _renderCalResults() {
@@ -1555,40 +1568,14 @@ function _renderCalResults() {
     if (!_csSelDay) { res.innerHTML = ''; return; }
     const data = _csCache[_csTab] || [];
     const filtered = data.filter(it => { try { const [y,m,d] = _csItemDate(it); return y===_csYear&&m===_csMonth&&d===_csSelDay; } catch(e) { return false; } });
-    if (!filtered.length) { res.innerHTML = `<div class="text-center py-10 text-gray-400 text-xs font-bold">موردی در این تاریخ وجود ندارد</div>`; return; }
+    const head = `<div class="md-sh cs-rh"><div class="md-sh-t"><small>${_csTab === 'audio' ? 'صوت‌ها' : _csTab === 'video' ? 'فیلم‌ها' : 'سخنرانی‌ها'}</small><h2>${toFa(_csSelDay)} ${_jalMonthNames[_csMonth-1]} ${toFa(_csYear)}</h2></div>${filtered.length ? `<em class="md-count">${toFa(filtered.length)} مورد</em>` : ''}</div>`;
+    if (!filtered.length) { res.innerHTML = head + _mdEmpty('fa-calendar-alt', 'موردی در این تاریخ وجود ندارد'); return; }
 
-    if (_csTab === 'audio') {
-        res.innerHTML = filtered.map((tr, idx) => {
-            const cover = tr.cover || '';
-            const ci = `<img src="${safeUrl(cover) || '/img/default-audio.svg'}" class="w-full h-full object-cover">`;
-            return `<div${act('click', '_csPlayAudio', idx)} class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex gap-3 cursor-pointer hover:bg-gray-50 transition active:scale-[0.98] items-center">
-                <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-gray-100">${ci}</div>
-                <div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-gray-800 line-clamp-2 leading-snug">${escHtml(tr.title)}</h4>${tr.artist?`<p class="text-xs text-gray-400 mt-0.5">${escHtml(tr.artist)}</p>`:''}${tr.publish_date?`<p class="text-xs text-teal-500 mt-0.5">${escHtml(toFa(tr.publish_date))}</p>`:''}</div>
-                <div class="w-9 h-9 bg-teal-50 rounded-full flex items-center justify-center shrink-0"><i class="fas fa-play text-teal-600 text-xs mr-[-1px]"></i></div>
-            </div>`;
-        }).join('');
-    } else if (_csTab === 'video') {
-        res.innerHTML = filtered.map(v => {
-            const thumb = v.thumbnail || '';
-            const th = thumb ? `<img src="${safeUrl(thumb)}" class="w-full h-full object-cover opacity-90">` : `<div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center"><i class="fas fa-video text-white/50 text-2xl"></i></div>`;
-            return `<div${act('click', '_csPlayVideo', act.s(v.id))} class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex gap-3 cursor-pointer hover:bg-gray-50 transition active:scale-[0.98] items-center">
-                <div class="w-28 h-16 bg-white rounded-xl overflow-hidden relative shadow-sm shrink-0">${th}<div class="absolute inset-0 bg-black/30 flex items-center justify-center"><div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center border border-white/30"><i class="fas fa-play text-white text-xs mr-[-1px]"></i></div></div></div>
-                <div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-gray-800 line-clamp-2 leading-snug">${escHtml(v.title)}</h4>${v.publish_date?`<p class="text-xs text-teal-500 mt-1">${escHtml(toFa(v.publish_date))}</p>`:''}</div>
-            </div>`;
-        }).join('');
-    } else {
-        res.innerHTML = filtered.map(post => {
-            const title = (post.title && post.title.rendered) ? post.title.rendered : (post.title || '');
-            const d = new Date(post.date);
-            const [jy,jm,jd] = _gregToJal(d.getFullYear(), d.getMonth()+1, d.getDate());
-            const dt = `${toFa(jd)} ${_jalMonthNames[jm-1]} ${toFa(jy)}`;
-            return `<div${act('click', '_csOpenLecture', post.id)} class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex gap-3 cursor-pointer hover:bg-gray-50 transition active:scale-[0.98] items-center">
-                <div class="w-14 h-14 bg-teal-50 rounded-xl flex items-center justify-center shrink-0"><i class="fas fa-microphone text-teal-400 text-xl"></i></div>
-                <div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-gray-800 line-clamp-2 leading-snug">${title}</h4><p class="text-xs text-teal-500 mt-1"><i class="far fa-calendar ml-1"></i>${dt}</p></div>
-                <i class="fas fa-chevron-left text-gray-300 text-xs shrink-0"></i>
-            </div>`;
-        }).join('');
-    }
+    let rows;
+    if (_csTab === 'audio') rows = filtered.map(tr => _mdAudioItem(tr, null, { click: '_csPlayAudio', noFav: true })).join('');
+    else if (_csTab === 'video') rows = filtered.map(v => _mdVideoItem(v, { click: '_csPlayVideo', noFav: true })).join('');
+    else rows = filtered.map(post => _wpPostRow(post, '_csOpenLecture')).join('');
+    res.innerHTML = head + `<div class="md-items md-list${_csTab === 'audio' ? ' md-sq' : ''}">${rows}</div>`;
 }
 
 // رفتن از تقویم به یک نتیجه: یک entry که back را به همین تقویم (همان روز) برمی‌گرداند
@@ -1603,8 +1590,9 @@ function _csLeaveTo(screenName) {
     } });
 }
 
-function _csPlayAudio(idx) {
+function _csPlayAudio(id) {
     const filtered = (_csCache.audio||[]).filter(it=>{ try{const[y,m,d]=_csItemDate(it);return y===_csYear&&m===_csMonth&&d===_csSelDay;}catch(e){return false;} });
+    const idx = Math.max(0, filtered.findIndex(t => String(t.id) === String(id)));
     const sy=_csYear, sm=_csMonth, sd=_csSelDay;
     audioCurrentTracks = filtered; audioBrowseTracks = filtered; audioCurrentIndex = -1; _currentAudioCatId = null; window._audioOrigin = 'playlist';
     _csLeaveTo('media');

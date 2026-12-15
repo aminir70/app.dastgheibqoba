@@ -880,14 +880,41 @@ function _captchaFields(kind) {
     return { captcha_token: _captchaTok[kind] || '', captcha_answer: a ? a.value.trim() : '' };
 }
 
+// پیام خطای درون‌خطی زیر فرم‌ها (role=alert)؛ متن خالی = پاک کردن
+function _formErr(id, msg) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = msg || '';
+    return false;
+}
+// حالت صفحهٔ حساب: 'login' | 'register' (عنوان و زیرعنوان سربرگ از آن می‌آید)
+let _authMode = 'login';
+function _authHead() {
+    const t = document.getElementById('auth-screen-title');
+    const sub = document.getElementById('auth-screen-sub');
+    if (!t) return;
+    if (qaUser) { t.textContent = 'حساب کاربری'; if (sub) sub.textContent = 'مدیریت حساب و اعلان‌ها'; }
+    else if (_authMode === 'register') { t.textContent = 'ثبت‌نام'; if (sub) sub.textContent = 'ساخت حساب تازه با نام کاربری و رمز عبور'; }
+    else { t.textContent = 'ورود به حساب کاربری'; if (sub) sub.textContent = 'برای ارسال پرسش و پیگیری پاسخ‌ها وارد شوید'; }
+}
+// تب ورود/ثبت‌نام (hx-tab): کلاس on و aria-selected
+function _setAuthTabs(loginId, regId, isLogin) {
+    [[loginId, isLogin], [regId, !isLogin]].forEach(function(p) {
+        const b = document.getElementById(p[0]);
+        if (!b) return;
+        b.classList.toggle('on', p[1]);
+        b.setAttribute('aria-selected', p[1] ? 'true' : 'false');
+    });
+}
+
 function authTab(tab) {
     const isLogin = tab === 'login';
+    _authMode = isLogin ? 'login' : 'register';
     if (!isLogin) loadCaptcha('main');
     document.getElementById('auth-login-form').classList.toggle('hidden', !isLogin);
     document.getElementById('auth-register-form').classList.toggle('hidden', isLogin);
-    document.getElementById('auth-tab-login').className = `flex-1 py-2.5 rounded-xl text-sm font-bold transition ${isLogin ? 'bg-white shadow-sm text-brand-600' : 'text-gray-500'}`;
-    document.getElementById('auth-tab-reg').className = `flex-1 py-2.5 rounded-xl text-sm font-bold transition ${!isLogin ? 'bg-white shadow-sm text-brand-600' : 'text-gray-500'}`;
-    document.getElementById('auth-screen-title').textContent = isLogin ? 'ورود به حساب کاربری' : 'ثبت‌نام';
+    _setAuthTabs('auth-tab-login', 'auth-tab-reg', isLogin);
+    _formErr('main-login-err'); _formErr('main-reg-err');
+    _authHead();
 }
 
 function updateAuthScreenUI() {
@@ -895,20 +922,49 @@ function updateAuthScreenUI() {
     const formBox = document.getElementById('auth-form-box');
     if (!profileBox || !formBox) return;
     if (qaUser) {
-        profileBox.classList.remove('hidden'); profileBox.classList.add('flex');
+        profileBox.classList.remove('hidden');
         formBox.classList.add('hidden');
         const nameEl = document.getElementById('auth-profile-name');
         if (nameEl) nameEl.textContent = qaUser.username;
+        const av = document.getElementById('auth-profile-av');
+        if (av) av.textContent = (Array.from(qaUser.username || '')[0] || '؟').toUpperCase();
+        _pfRefresh();
+        refreshPushState().then(_pfRefresh);
     } else {
-        profileBox.classList.add('hidden'); profileBox.classList.remove('flex');
+        profileBox.classList.add('hidden');
         formBox.classList.remove('hidden');
     }
+    _authHead();
+}
+
+// ردیف‌های حساب (اعلان‌ها و اعلان روی گوشی) را با وضعیت فعلی هماهنگ می‌کند
+function _pfRefresh() {
+    const n = document.getElementById('pf-notif-n');
+    if (n) {
+        const c = _notifications.filter(x => !x.is_read).length;
+        n.textContent = c ? toFa(c) : '';
+        n.classList.toggle('hidden', !c);
+    }
+    const row = document.getElementById('pf-push-row'), sub = document.getElementById('pf-push-sub');
+    if (!row || !sub) return;
+    const supported = ('Notification' in window) && ('serviceWorker' in navigator);
+    row.classList.toggle('hidden', !supported);
+    if (!supported) return;
+    let text = 'برای دریافت اعلان روی این دستگاه فعال کنید', ok = false;
+    if (_isIos && !_isStandalone) text = 'در آیفون ابتدا برنامه را به صفحهٔ اصلی اضافه کنید';
+    else if (Notification.permission === 'denied') text = 'مسدود شده؛ از تنظیمات مرورگر فعالش کنید';
+    else if (Notification.permission === 'granted' && _pushActive) { text = 'روی این دستگاه فعال است'; ok = true; }
+    else if (Notification.permission === 'granted') text = 'اجازه داده شده ولی ثبت دستگاه انجام نشد؛ دوباره تلاش کنید';
+    sub.textContent = text;
+    row.classList.toggle('pf-ok', ok);
+    row.disabled = ok;
 }
 
 async function mainLogin() {
     const u = (document.getElementById('main-login-username').value || '').trim();
     const p = document.getElementById('main-login-password').value || '';
-    if (!u || !p) { showToast('نام کاربری و رمز عبور را وارد کنید'); return; }
+    _formErr('main-login-err');
+    if (!u || !p) { _formErr('main-login-err', 'نام کاربری و رمز عبور را وارد کنید'); return; }
     if (!_authGuard('mainLogin')) return;
     const btn = document.getElementById('main-login-btn');
     btn.disabled = true; btn.textContent = 'در حال ورود...';
@@ -918,13 +974,14 @@ async function mainLogin() {
         if (r.ok && d.success) {
             qaUser = { id: d.id, username: d.username, token: d.token };
             localStorage.setItem('qa_user', JSON.stringify(qaUser));
+            document.getElementById('main-login-password').value = '';
             updateAuthScreenUI(); updateQAUserUI();
             showToast('خوش آمدید ' + d.username);
             startNotifPolling();
             afterLoginPush();
-        } else { showToast(d.error || 'نام کاربری یا رمز عبور اشتباه است'); }
-    } catch(e) { showToast('خطا در اتصال به سرور'); }
-    btn.disabled = false; btn.innerHTML = '<i class="fas fa-sign-in-alt ml-2"></i>ورود به حساب';
+        } else { _formErr('main-login-err', d.error || 'نام کاربری یا رمز عبور اشتباه است'); }
+    } catch(e) { _formErr('main-login-err', 'خطا در اتصال به سرور'); }
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-sign-in-alt"></i>ورود به حساب';
     _authDone('mainLogin');
 }
 
@@ -932,11 +989,12 @@ async function mainRegister() {
     const u = (document.getElementById('main-reg-username').value || '').trim();
     const p = document.getElementById('main-reg-password').value || '';
     const p2 = document.getElementById('main-reg-password2').value || '';
-    if (!u || !p) { showToast('همه فیلدها را پر کنید'); return; }
-    if (u.length < 3) { showToast('نام کاربری حداقل ۳ کاراکتر باشد'); return; }
-    if (p.length < 6) { showToast('رمز عبور حداقل ۶ کاراکتر باشد'); return; }
-    if (p !== p2) { showToast('رمز عبور و تکرار آن یکسان نیستند'); return; }
-    if (!_captchaFields('main').captcha_answer) { showToast('به سؤال امنیتی پاسخ دهید'); return; }
+    _formErr('main-reg-err');
+    if (!u || !p) { _formErr('main-reg-err', 'همه فیلدها را پر کنید'); return; }
+    if (u.length < 3) { _formErr('main-reg-err', 'نام کاربری حداقل ۳ کاراکتر باشد'); return; }
+    if (p.length < 6) { _formErr('main-reg-err', 'رمز عبور حداقل ۶ کاراکتر باشد'); return; }
+    if (p !== p2) { _formErr('main-reg-err', 'رمز عبور و تکرار آن یکسان نیستند'); return; }
+    if (!_captchaFields('main').captcha_answer) { _formErr('main-reg-err', 'به سؤال امنیتی پاسخ دهید'); return; }
     if (!_authGuard('mainReg')) return;
     const btn = document.getElementById('main-reg-btn');
     btn.disabled = true; btn.textContent = 'در حال ثبت‌نام...';
@@ -950,9 +1008,9 @@ async function mainRegister() {
             showToast('ثبت‌نام با موفقیت انجام شد');
             startNotifPolling();
             afterLoginPush();
-        } else { showToast(d.error || 'خطا در ثبت‌نام'); loadCaptcha('main'); }   // هر توکن یک‌بارمصرف است
-    } catch(e) { showToast('خطا در اتصال به سرور'); loadCaptcha('main'); }
-    btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-plus ml-2"></i>ایجاد حساب کاربری';
+        } else { _formErr('main-reg-err', d.error || 'خطا در ثبت‌نام'); loadCaptcha('main'); }   // هر توکن یک‌بارمصرف است
+    } catch(e) { _formErr('main-reg-err', 'خطا در اتصال به سرور'); loadCaptcha('main'); }
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-plus"></i>ایجاد حساب کاربری';
     _authDone('mainReg');
 }
 
@@ -1019,20 +1077,19 @@ function hideQAAuth() {
 }
 function qaAuthTab(tab) {
     const isLogin = tab === 'login';
-    const loginForm = document.getElementById('qa-auth-login');
-    const regForm = document.getElementById('qa-auth-register');
-    loginForm.classList.toggle('hidden', !isLogin); loginForm.classList.toggle('flex', isLogin);
-    regForm.classList.toggle('hidden', isLogin); regForm.classList.toggle('flex', !isLogin);
-    document.getElementById('qa-tab-login').className = `flex-1 py-2 rounded-lg text-sm font-bold transition ${isLogin ? 'bg-white shadow-sm text-brand-600' : 'text-gray-500'}`;
-    document.getElementById('qa-tab-register').className = `flex-1 py-2 rounded-lg text-sm font-bold transition ${!isLogin ? 'bg-white shadow-sm text-brand-600' : 'text-gray-500'}`;
+    document.getElementById('qa-auth-login').classList.toggle('hidden', !isLogin);
+    document.getElementById('qa-auth-register').classList.toggle('hidden', isLogin);
+    _setAuthTabs('qa-tab-login', 'qa-tab-register', isLogin);
+    _formErr('qa-login-err'); _formErr('qa-reg-err');
     if (!isLogin) loadCaptcha('qa');
 }
 async function qaLogin() {
     const u = document.getElementById('qa-login-username').value.trim();
     const p = document.getElementById('qa-login-password').value;
-    if (!u || !p) { showToast('نام کاربری و رمز عبور را وارد کنید'); return; }
+    _formErr('qa-login-err');
+    if (!u || !p) { _formErr('qa-login-err', 'نام کاربری و رمز عبور را وارد کنید'); return; }
     if (!_authGuard('qaLogin')) return;
-    const btn = document.querySelector('[data-click="qaLogin"]');
+    const btn = document.getElementById('qa-login-btn');
     if (btn) btn.disabled = true;
     try {
         const r = await fetch('/api/auth/login', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({username:u, password:p}) });
@@ -1040,12 +1097,13 @@ async function qaLogin() {
         if (r.ok && d.success) {
             qaUser = { id: d.id, username: d.username, token: d.token };
             localStorage.setItem('qa_user', JSON.stringify(qaUser));
+            document.getElementById('qa-login-password').value = '';
             hideQAAuth(); updateQAUserUI(); renderQATickets();
             showToast('خوش آمدید ' + d.username);
             startNotifPolling();
             afterLoginPush();
-        } else { showToast(d.error || 'نام کاربری یا رمز عبور اشتباه است'); }
-    } catch(e) { showToast('خطا در اتصال به سرور'); }
+        } else { _formErr('qa-login-err', d.error || 'نام کاربری یا رمز عبور اشتباه است'); }
+    } catch(e) { _formErr('qa-login-err', 'خطا در اتصال به سرور'); }
     if (btn) btn.disabled = false;
     _authDone('qaLogin');
 }
@@ -1053,11 +1111,12 @@ async function qaRegister() {
     const u = document.getElementById('qa-reg-username').value.trim();
     const p = document.getElementById('qa-reg-password').value;
     const p2 = document.getElementById('qa-reg-password2').value;
-    if (!u || !p) { showToast('نام کاربری و رمز عبور را وارد کنید'); return; }
-    if (p !== p2) { showToast('رمز عبور و تکرار آن یکسان نیستند'); return; }
-    if (!_captchaFields('qa').captcha_answer) { showToast('به سؤال امنیتی پاسخ دهید'); return; }
+    _formErr('qa-reg-err');
+    if (!u || !p) { _formErr('qa-reg-err', 'نام کاربری و رمز عبور را وارد کنید'); return; }
+    if (p !== p2) { _formErr('qa-reg-err', 'رمز عبور و تکرار آن یکسان نیستند'); return; }
+    if (!_captchaFields('qa').captcha_answer) { _formErr('qa-reg-err', 'به سؤال امنیتی پاسخ دهید'); return; }
     if (!_authGuard('qaReg')) return;
-    const btn = document.querySelector('[data-click="qaRegister"]');
+    const btn = document.getElementById('qa-reg-btn');
     if (btn) btn.disabled = true;
     try {
         const r = await fetch('/api/auth/register', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({username:u, password:p, ..._captchaFields('qa')}) });
@@ -1067,8 +1126,8 @@ async function qaRegister() {
             document.getElementById('qa-login-password').value = p;
             qaAuthTab('login');
             await qaLogin();
-        } else { showToast(d.error || 'خطا در ثبت‌نام'); loadCaptcha('qa'); }
-    } catch(e) { showToast('خطا در اتصال به سرور'); loadCaptcha('qa'); }
+        } else { _formErr('qa-reg-err', d.error || 'خطا در ثبت‌نام'); loadCaptcha('qa'); }
+    } catch(e) { _formErr('qa-reg-err', 'خطا در اتصال به سرور'); loadCaptcha('qa'); }
     if (btn) btn.disabled = false;
     _authDone('qaReg');
 }
@@ -1090,6 +1149,7 @@ function updateQAUserUI() {
     const logoutBtn = document.getElementById('qa-logout-btn');
     const newBtn = document.getElementById('qa-new-btn');
     if (badge) { badge.textContent = qaUser ? qaUser.username : ''; badge.classList.toggle('hidden', !loggedIn); }
+    if (!loggedIn) hideQAForm();
     if (logoutBtn) logoutBtn.classList.toggle('hidden', !loggedIn);
     if (newBtn) newBtn.classList.toggle('hidden', !loggedIn);
     if (typeof aicUpdateBanner === 'function') aicUpdateBanner();
@@ -1116,13 +1176,20 @@ function _stopRecordTimer(elId, interval) {
     if (el) el.classList.add('hidden');
 }
 
+// دکمهٔ ضبط ویس: حالت در حال ضبط (کلاس rec) و آیکن مناسب؛ label فقط برای دکمهٔ فرم است
+function _qaVoiceBtn(id, rec, label) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle('rec', rec);
+    btn.setAttribute('aria-pressed', rec ? 'true' : 'false');
+    btn.innerHTML = '<i class="fas ' + (rec ? 'fa-stop' : 'fa-microphone') + '"></i>' + (label ? '<span>' + label + '</span>' : '');
+}
 async function qaToggleVoice() {
     if (_qaRecorder && _qaRecorder.state === 'recording') {
         _qaRecorder.stream.getTracks().forEach(t => t.stop());
         _qaRecorder.stop();
         _stopRecordTimer('qa-record-timer', _qaTimerInterval);
-        const btn = document.getElementById('qa-voice-btn');
-        if (btn) btn.innerHTML = '<i class="fas fa-microphone"></i>ویس';
+        _qaVoiceBtn('qa-voice-btn', false, 'ویس');
         return;
     }
     try {
@@ -1141,8 +1208,7 @@ async function qaToggleVoice() {
         };
         _qaRecorder.start();
         _qaTimerInterval = _startRecordTimer('qa-record-timer');
-        const btn = document.getElementById('qa-voice-btn');
-        if (btn) btn.innerHTML = '<i class="fas fa-stop text-red-500 animate-pulse"></i><span class="text-red-500">توقف</span>';
+        _qaVoiceBtn('qa-voice-btn', true, 'توقف');
     } catch(e) { showToast('دسترسی به میکروفون ممکن نشد'); }
 }
 function qaCancelVoice() {
@@ -1163,8 +1229,7 @@ async function qaConvToggleVoice() {
         _qaConvRecorder.stream.getTracks().forEach(t => t.stop());
         _qaConvRecorder.stop();
         _stopRecordTimer('qa-conv-record-timer', _qaConvTimerInterval);
-        const btn = document.getElementById('qa-conv-voice-btn');
-        if (btn) btn.innerHTML = '<i class="fas fa-microphone text-[11px]"></i>';
+        _qaVoiceBtn('qa-conv-voice-btn', false);
         return;
     }
     try {
@@ -1183,8 +1248,7 @@ async function qaConvToggleVoice() {
         };
         _qaConvRecorder.start();
         _qaConvTimerInterval = _startRecordTimer('qa-conv-record-timer');
-        const btn = document.getElementById('qa-conv-voice-btn');
-        if (btn) btn.innerHTML = '<i class="fas fa-stop text-red-500 animate-pulse text-[11px]"></i>';
+        _qaVoiceBtn('qa-conv-voice-btn', true);
     } catch(e) { showToast('دسترسی به میکروفون ممکن نشد'); }
 }
 function qaConvCancelVoice() {
@@ -1207,7 +1271,7 @@ async function _loadQACategories() {
         const sel = document.getElementById('qa-category');
         if (!sel || !Array.isArray(cats)) return;
         const cur = sel.value;
-        sel.innerHTML = '<option value="">-- دسته‌بندی سوال (اختیاری) --</option>' +
+        sel.innerHTML = '<option value="">بدون دسته‌بندی</option>' +
             cats.map(c => `<option value="${c.id}"${c.id==cur?' selected':''}>${escHtml(c.name)}</option>`).join('');
     } catch(e) {}
 }
@@ -1217,10 +1281,16 @@ function showQAForm() {
     _loadQACategories();
     const f = document.getElementById('qa-form');
     f.classList.remove('hidden'); f.classList.add('flex');
+    _formErr('qa-form-err');
+    const sc = document.getElementById('qa-scroll');
+    if (sc) sc.scrollTop = 0;
+    const sj = document.getElementById('qa-subject');
+    if (sj) sj.focus({ preventScroll: true });
 }
 function hideQAForm() {
     const f = document.getElementById('qa-form');
     f.classList.add('hidden'); f.classList.remove('flex');
+    _formErr('qa-form-err');
     qaCancelVoice();
     document.getElementById('qa-attachment').value = '';
     document.getElementById('qa-attachment-name').textContent = '';
@@ -1229,11 +1299,12 @@ async function submitQATicket() {
     if (!qaUser) { showQAAuth(); return; }
     const subject = document.getElementById('qa-subject').value.trim();
     const message = document.getElementById('qa-message').value.trim();
-    if (!subject || !message) { showToast('موضوع و متن سوال الزامی است'); return; }
+    _formErr('qa-form-err');
+    if (!subject || !message) { _formErr('qa-form-err', 'موضوع و متن پرسش الزامی است'); return; }
     const catId = document.getElementById('qa-category').value;
     const fileInput = document.getElementById('qa-attachment');
     const file = fileInput ? fileInput.files[0] : null;
-    if (file && file.size > 5*1024*1024) { showToast('حجم فایل نباید بیش از ۵ مگابایت باشد'); return; }
+    if (file && file.size > 5*1024*1024) { _formErr('qa-form-err', 'حجم فایل نباید بیش از ۵ مگابایت باشد'); return; }
     const fd = new FormData();
     fd.append('subject', subject);
     fd.append('message', message);
@@ -1247,10 +1318,10 @@ async function submitQATicket() {
             document.getElementById('qa-subject').value = '';
             document.getElementById('qa-message').value = '';
             hideQAForm();
-            showToast(`سوال ارسال شد — کد پیگیری: ${d.tracking_code}`);
+            showToast(`پرسش ارسال شد — کد پیگیری: ${d.tracking_code}`);
             renderQATickets();
-        } else { showToast(d.error || 'خطا در ارسال'); }
-    } catch(e) { showToast('خطا در اتصال به سرور'); }
+        } else { _formErr('qa-form-err', d.error || 'خطا در ارسال'); }
+    } catch(e) { _formErr('qa-form-err', 'خطا در اتصال به سرور'); }
 }
 
 async function deleteQATicket(id, e) {
@@ -1281,11 +1352,24 @@ async function editQATicket(id, curSubject, curMsg, e) {
     } catch(e) { showToast('خطا در اتصال'); }
 }
 
+// وضعیت تیکت → متن و کلاس pill (qa-st-wait | qa-st-done | qa-st-closed)
+const _QA_STATUS = {
+    open: { text: 'در انتظار پاسخ', cls: 'qa-st-wait' },
+    user_replied: { text: 'در انتظار پاسخ', cls: 'qa-st-wait' },
+    answered: { text: 'پاسخ داده شد', cls: 'qa-st-done' },
+    closed: { text: 'بسته شد', cls: 'qa-st-closed' }
+};
+const _QA_LIMIT_HTML = '<i class="fas fa-clock"></i>لطفاً صبر کنید تا ادمین پاسخ دهد (حداکثر ۲ پیام متوالی مجاز)';
+function _qaSkel(n) {
+    let h = '';
+    for (let i = 0; i < (n || 3); i++) h += '<div class="md-sk"><i></i><span><b></b><b></b></span></div>';
+    return `<div class="md-skel qa-skel" role="status" aria-label="در حال دریافت اطلاعات">${h}</div>`;
+}
 async function renderQATickets() {
     const c = document.getElementById('qa-tickets-list');
     if (!c) return;
     if (!qaUser) { showQAAuth(); return; }
-    c.innerHTML = `<div class="flex justify-center py-8"><div class="w-8 h-8 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin"></div></div>`;
+    c.innerHTML = _qaSkel(3);
     try {
         const res = await fetch('/api/tickets', { headers: userAuthHeaders() });
         if (res.status === 401) { qaLogout(); return; }
@@ -1293,36 +1377,37 @@ async function renderQATickets() {
         const tickets = await res.json();
         qaTickets = Array.isArray(tickets) ? tickets : [];
         if (!qaTickets.length) {
-            c.innerHTML = `<div class="text-center py-16 text-gray-400"><i class="fas fa-comments text-5xl mb-4 opacity-30"></i><p class="text-sm font-bold mb-2">هنوز سوالی ارسال نشده</p><p class="text-xs opacity-70">از دکمه «سوال جدید» استفاده کنید</p></div>`;
+            c.innerHTML = _mdEmpty('fa-comments', 'هنوز پرسشی ارسال نشده', 'با دکمهٔ «پرسش جدید» اولین پرسش خود را بفرستید.');
             return;
         }
-        const statusMap = { open:{text:'در انتظار پاسخ',cls:'bg-blue-50 text-blue-600'}, answered:{text:'پاسخ داده شد',cls:'bg-green-50 text-green-600'}, user_replied:{text:'در انتظار پاسخ',cls:'bg-blue-50 text-blue-600'}, closed:{text:'بسته شد',cls:'bg-gray-100 text-gray-500'} };
         c.innerHTML = qaTickets.map(t => {
-            const s = statusMap[t.status] || statusMap.open;
+            const s = _QA_STATUS[t.status] || _QA_STATUS.open;
             const date = toFa(new Date(t.updated_at).toLocaleDateString('fa-IR'));
             const canEdit = t.status === 'open';
             const subjArg = act.s(t.subject);
             const firstMsgArg = act.s(t.first_message || '');
-            return `<div${act('click', 'openQAConversation', t.id, subjArg)} class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 cursor-pointer hover:bg-gray-50 active:scale-[0.98] transition">
-                <div class="flex items-start justify-between mb-2">
-                    <h4 class="font-bold text-sm text-gray-800 flex-1 ml-2">${escHtml(t.subject)}</h4>
-                    <span class="text-[10px] font-bold px-2 py-1 rounded-full shrink-0 ${s.cls}">${s.text}</span>
+            return `<article class="qa-tk">
+                <button type="button" class="qa-tk-open"${act('click', 'openQAConversation', t.id, subjArg)} aria-label="${escHtml('باز کردن گفتگو: ' + t.subject)}">
+                    <span class="qa-tk-top">
+                        <b class="qa-tk-t">${escHtml(t.subject)}</b>
+                        <span class="qa-st ${s.cls}">${s.text}</span>
+                    </span>
+                    ${t.category_name ? `<span class="qa-cat">${escHtml(t.category_name)}</span>` : ''}
+                    <span class="qa-tk-m">${escHtml(t.first_message || '')}</span>
+                </button>
+                <div class="qa-tk-foot">
+                    <span class="qa-tk-d"><i class="far fa-calendar"></i>${date}</span>
+                    ${t.tracking_code ? `<span class="qa-code" dir="ltr" title="کد پیگیری">${escHtml(t.tracking_code)}</span>` : ''}
+                    <span class="qa-tk-act">
+                        <button type="button"${act('click', 'copyQATicket', subjArg, firstMsgArg, act.event)} class="qa-ico" aria-label="کپی پرسش" title="کپی پرسش"><i class="fas fa-copy"></i></button>
+                        ${canEdit ? `<button type="button"${act('click', 'editQATicket', t.id, subjArg, firstMsgArg, act.event)} class="qa-ico" aria-label="ویرایش پرسش" title="ویرایش"><i class="fas fa-pen"></i></button>` : ''}
+                        ${canEdit ? `<button type="button"${act('click', 'deleteQATicket', t.id, act.event)} class="qa-ico qa-ico-del" aria-label="حذف پرسش" title="حذف"><i class="fas fa-trash"></i></button>` : ''}
+                    </span>
                 </div>
-                ${t.category_name ? `<span class="inline-block text-[10px] bg-brand-50 text-brand-600 px-2 py-0.5 rounded-full mb-2">${escHtml(t.category_name)}</span>` : ''}
-                <p class="text-xs text-gray-500 mb-3 line-clamp-2">${escHtml(t.first_message || '')}</p>
-                <div class="flex items-center justify-between text-[10px] text-gray-400">
-                    <span><i class="far fa-calendar ml-1"></i>${date}</span>
-                    <div class="flex items-center gap-2">
-                        ${t.tracking_code ? `<span class="font-mono bg-gray-100 px-1.5 py-0.5 rounded text-gray-500">${escHtml(t.tracking_code)}</span>` : ''}
-                        <button${act('click', 'copyQATicket', subjArg, firstMsgArg, act.event)} class="text-gray-400 hover:text-gray-600 px-1" title="کپی سوال"><i class="fas fa-copy text-[10px]"></i></button>
-                        ${canEdit ? `<button${act('click', 'editQATicket', t.id, subjArg, firstMsgArg, act.event)} class="text-blue-400 hover:text-blue-600 px-1"><i class="fas fa-pen text-[10px]"></i></button>` : ''}
-                        ${canEdit ? `<button${act('click', 'deleteQATicket', t.id, act.event)} class="text-red-400 hover:text-red-600 px-1"><i class="fas fa-trash text-[10px]"></i></button>` : ''}
-                    </div>
-                </div>
-            </div>`;
+            </article>`;
         }).join('');
     } catch(e) {
-        c.innerHTML = loadErrorHtml(['renderQATickets'], 'خطا در بارگذاری سوالات');
+        c.innerHTML = loadErrorHtml(['renderQATickets'], 'خطا در بارگذاری پرسش‌ها');
     }
 }
 
@@ -1389,7 +1474,7 @@ async function openQAConversation(ticketId, subject) {
     activeQATicketId = ticketId;
     qaCancelReply();
     document.getElementById('qa-conv-title').textContent = subject;
-    document.getElementById('qa-conv-status').textContent = '';
+    _qaConvStatus('');
     const conv = document.getElementById('qa-conversation');
     conv.classList.remove('hidden');
     conv.classList.add('flex');
@@ -1426,7 +1511,8 @@ async function sendQAConvMessage() {
             showToast(d.error || 'خطا در ارسال پیام');
             if (d.error && d.error.includes('حداکثر')) {
                 document.getElementById('qa-conv-reply').classList.add('hidden');
-                document.getElementById('qa-conv-limit-msg').classList.remove('hidden');
+                const lm = document.getElementById('qa-conv-limit-msg');
+                lm.innerHTML = _QA_LIMIT_HTML; lm.classList.remove('hidden');
             }
         }
     } catch(e) { showToast('خطا در اتصال'); }
@@ -1463,10 +1549,7 @@ function _renderReplyQuote(msg) {
     const who = msg.reply_sender === 'admin' ? 'ادمین' : 'شما';
     let preview = (msg.reply_text || '').trim() || _attachmentLabel(msg.reply_attachment_type) || '(پیام حذف شده)';
     if (preview.length > 90) preview = preview.slice(0, 90) + '…';
-    return `<div class="border-r-2 border-brand-300 bg-gray-50 rounded-lg px-2.5 py-1.5 mb-2">
-        <div class="text-[10px] font-bold text-brand-500 mb-0.5"><i class="fas fa-reply text-[8px] ml-1"></i>${who}</div>
-        <div class="text-[11px] text-gray-500 leading-snug whitespace-pre-wrap">${_escHtml(preview)}</div>
-    </div>`;
+    return `<div class="qa-quote"><b><i class="fas fa-reply"></i>${who}</b><span>${_escHtml(preview)}</span></div>`;
 }
 
 function renderMsgBubble(msg) {
@@ -1477,25 +1560,25 @@ function renderMsgBubble(msg) {
     const attUrl = safeUrl(msg.attachment);
     if (attUrl) {
         if (msg.attachment_type === 'image') {
-            attachHtml = `<a href="${attUrl}" target="_blank"><img src="${attUrl}" class="rounded-xl max-h-48 w-auto mt-2 cursor-pointer" loading="lazy"></a>`;
+            attachHtml = `<a href="${attUrl}" target="_blank" rel="noopener" class="qa-att-img" aria-label="باز کردن تصویر پیوست"><img src="${attUrl}" alt="تصویر پیوست" loading="lazy"></a>`;
         } else if (msg.attachment_type === 'pdf') {
-            attachHtml = `<a href="${attUrl}" target="_blank" class="flex items-center gap-2 mt-2 bg-red-50 border border-red-100 px-3 py-2 rounded-xl text-xs text-red-600 font-bold hover:bg-red-100 transition"><i class="fas fa-file-pdf text-base"></i>مشاهده PDF</a>`;
+            attachHtml = `<a href="${attUrl}" target="_blank" rel="noopener" class="qa-att-file"><span class="qa-att-ic"><i class="fas fa-file-pdf"></i></span><span class="qa-att-t"><b>فایل PDF</b><small>برای مشاهده بزنید</small></span><i class="fas fa-chevron-left qa-att-go"></i></a>`;
         } else if (msg.attachment_type === 'audio') {
-            attachHtml = `<audio controls class="mt-2 w-full h-8" src="${attUrl}"></audio>`;
+            attachHtml = `<audio controls class="qa-att-audio" src="${attUrl}" aria-label="پیام صوتی"></audio>`;
         }
     }
     // دکمه پاسخ روی همه پیام‌ها؛ دکمه ویرایش فقط روی پیام‌های متنیِ خودِ کاربر
-    const replyBtn = msg.id ? `<button${act('click', 'qaReplyToMsg', msg.id)} class="text-[11px] text-gray-400 hover:text-brand-600 px-1" title="پاسخ"><i class="fas fa-reply"></i></button>` : '';
-    const editBtn = (!isAdmin && msg.id && msg.text) ? `<button${act('click', 'editQAConvMsg', msg.id, act.el)} class="text-[11px] text-gray-400 hover:text-brand-600 px-1" title="ویرایش"><i class="fas fa-pen"></i></button>` : '';
-    return `<div class="flex ${isAdmin ? 'justify-start' : 'justify-end'}" style="width:100%">
-        <div style="max-width:82%;word-break:break-word;overflow-wrap:break-word;" class="${isAdmin ? 'bg-brand-50 border border-brand-100 text-brand-900' : 'bg-white border border-gray-200 text-gray-800'} px-4 py-3 rounded-2xl shadow-sm">
-            ${isAdmin ? `<div class="text-[10px] font-black text-brand-600 mb-1.5"><i class="fas fa-user-shield ml-1"></i>پاسخ ادمین</div>` : ''}
+    const replyBtn = msg.id ? `<button type="button"${act('click', 'qaReplyToMsg', msg.id)} class="qa-bub-act" title="پاسخ" aria-label="پاسخ به این پیام"><i class="fas fa-reply"></i></button>` : '';
+    const editBtn = (!isAdmin && msg.id && msg.text) ? `<button type="button"${act('click', 'editQAConvMsg', msg.id, act.el)} class="qa-bub-act" title="ویرایش" aria-label="ویرایش پیام"><i class="fas fa-pen"></i></button>` : '';
+    return `<div class="qa-msg ${isAdmin ? 'ad' : 'me'}">
+        <div class="qa-bub">
+            ${isAdmin ? `<div class="qa-who"><i class="fas fa-user-shield"></i>پاسخ ادمین</div>` : ''}
             ${_renderReplyQuote(msg)}
-            ${msg.text ? `<p class="text-sm leading-relaxed whitespace-pre-wrap">${escHtml(msg.text)}</p>` : ''}
+            ${msg.text ? `<p class="qa-txt">${escHtml(msg.text)}</p>` : ''}
             ${attachHtml}
-            <div class="flex items-center gap-0.5 mt-1.5">
-                ${timeStr ? `<span class="text-[9px] text-gray-400">${timeStr}${editedStr}</span>` : ''}
-                <span class="flex-1"></span>
+            <div class="qa-bub-f">
+                ${timeStr ? `<span class="qa-time">${timeStr}${editedStr}</span>` : ''}
+                <span class="qa-sp"></span>
                 ${replyBtn}
                 ${editBtn}
             </div>
@@ -1503,13 +1586,22 @@ function renderMsgBubble(msg) {
     </div>`;
 }
 
+// pill وضعیت در سربرگ گفتگو (متن + کلاس)
+function _qaConvStatus(status) {
+    const el = document.getElementById('qa-conv-status');
+    if (!el) return;
+    const s = status ? _QA_STATUS[status] : null;
+    el.textContent = s ? s.text : '';
+    el.className = 'qa-st' + (s ? ' ' + s.cls : '');
+}
+
 // وضعیت پاسخ (نقل‌قول) و کش پیام‌های مکالمه فعال
 let _qaConvMsgs = [];
 let _qaReplyTo = null;
 
 function editQAConvMsg(msgId, btnEl) {
-    const bubble = btnEl.closest('[style]');
-    const p = bubble ? bubble.querySelector('p') : null;
+    const bubble = btnEl.closest('.qa-bub');
+    const p = bubble ? bubble.querySelector('.qa-txt') : null;
     const cur = p ? p.textContent : '';
     const newText = prompt('ویرایش پیام:', cur);
     if (newText === null) return;
@@ -1549,7 +1641,7 @@ function qaCancelReply() {
 
 async function loadQAConversationMessages(ticketId) {
     const c = document.getElementById('qa-conv-messages');
-    c.innerHTML = `<div class="flex justify-center py-8"><div class="w-8 h-8 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin"></div></div>`;
+    c.innerHTML = _qaSkel(3);
 
     const localTicket = qaTickets.find(x => x.id == ticketId);
 
@@ -1566,8 +1658,7 @@ async function loadQAConversationMessages(ticketId) {
 
         if (ticket && ticket.status) {
             if (localTicket) { localTicket.status = ticket.status; localStorage.setItem('qa_tickets', JSON.stringify(qaTickets)); }
-            const statusMap = { open: 'در انتظار پاسخ', answered: 'پاسخ داده شد', user_replied: 'در انتظار پاسخ', closed: 'بسته شد' };
-            document.getElementById('qa-conv-status').textContent = statusMap[ticket.status] || '';
+            _qaConvStatus(ticket.status);
         }
 
         _qaConvMsgs = Array.isArray(msgs) ? msgs : [];
@@ -1581,13 +1672,13 @@ async function loadQAConversationMessages(ticketId) {
             const limitMsg = document.getElementById('qa-conv-limit-msg');
             if (ticket && ticket.status === 'closed') {
                 if(replyDiv) replyDiv.classList.add('hidden');
-                if(limitMsg){ limitMsg.classList.remove('hidden'); limitMsg.textContent='این تیکت بسته شده است.'; }
+                if(limitMsg){ limitMsg.classList.remove('hidden'); limitMsg.innerHTML='<i class="fas fa-lock"></i>این گفتگو بسته شده است.'; }
             } else {
                 let consecutiveUser = 0;
                 for(let i = msgs.length-1; i>=0; i--){ if(msgs[i].sender_type==='user') consecutiveUser++; else break; }
                 if (consecutiveUser >= 2) {
                     if(replyDiv) replyDiv.classList.add('hidden');
-                    if(limitMsg) limitMsg.classList.remove('hidden');
+                    if(limitMsg){ limitMsg.innerHTML = _QA_LIMIT_HTML; limitMsg.classList.remove('hidden'); }
                 } else {
                     if(replyDiv) replyDiv.classList.remove('hidden');
                     if(limitMsg) limitMsg.classList.add('hidden');
@@ -1596,7 +1687,7 @@ async function loadQAConversationMessages(ticketId) {
             return;
         }
 
-        c.innerHTML = `<div class="text-center py-10 text-gray-400 text-sm">پیامی یافت نشد</div>`;
+        c.innerHTML = _mdEmpty('fa-comments', 'پیامی یافت نشد');
         const replyDiv = document.getElementById('qa-conv-reply');
         if (replyDiv && ticket && ticket.status !== 'closed') replyDiv.classList.remove('hidden');
     } catch(e) {
@@ -1610,6 +1701,7 @@ async function refreshAllTicketStatuses() { await renderQATickets(); }
 // اعلان‌ها
 // ====================================================
 let _notifications = [];
+let _notifLoaded = false;   // تا اولین پاسخ نرسیده، اسکلت نشان داده می‌شود
 
 // کاربر مهمان (لاگین‌نکرده) وضعیت خوانده‌شدن را روی سرور ندارد؛ قبلاً همهٔ
 // اعلان‌های عمومی همیشه «نخوانده» بودند و نقطهٔ قرمز زنگوله هیچ‌وقت خاموش
@@ -1632,6 +1724,7 @@ function _updateNotifBadge() {
     document.querySelectorAll('#notif-badge, #notif-badge-desk, #notif-badge-sd').forEach(badge => {
         badge.classList.toggle('hidden', unread === 0);
     });
+    try { _pfRefresh(); } catch(e) {}
 }
 
 async function loadNotifications() {
@@ -1649,13 +1742,22 @@ async function loadNotifications() {
                 list = pub.map(n => ({ ...n, is_read: read.includes(n.id) ? 1 : 0 }));
             }
         }
-        if (qaUser !== who || list === null) return;
+        if (qaUser !== who) return;
+        _notifLoaded = true;
+        if (list === null) {   // خطای شبکه/سرور: اسکلت برای همیشه نماند
+            const pn = document.getElementById('notif-panel');
+            if (pn && !pn.classList.contains('hidden')) renderNotifications();
+            return;
+        }
         _notifications = list;
         _updateNotifBadge();
         // پنل باز است: فهرست تازه را نشان بده (قبلاً اولین باز شدن «اعلانی وجود ندارد» می‌ماند)
         const panel = document.getElementById('notif-panel');
         if (panel && !panel.classList.contains('hidden')) renderNotifications();
-    } catch(e) {}
+    } catch(e) {
+        _notifLoaded = true;
+        try { const pn = document.getElementById('notif-panel'); if (pn && !pn.classList.contains('hidden')) renderNotifications(); } catch(e2) {}
+    }
 }
 
 // وقتی سرویس‌ورکر یک push می‌گیرد یا کاربر روی اعلان گوشی می‌زند
@@ -1738,29 +1840,16 @@ async function refreshPushState() {
 }
 
 function _notifBanner() {
-    // کلاس‌ها باید کامل و ثابت نوشته شوند؛ Tailwind کلاسِ ساخته‌شده با
-    // template literal را در فایل نمی‌بیند و آن را compile نمی‌کند.
-    const SKIN = {
-        amber: ['bg-amber-50 border-amber-200', 'bg-amber-100', 'text-amber-600', 'text-amber-800', 'text-amber-700'],
-        blue:  ['bg-blue-50 border-blue-200',   'bg-blue-100',  'text-blue-600',  'text-blue-800',  'text-blue-700'],
-        red:   ['bg-red-50 border-red-200',     'bg-red-100',   'text-red-600',   'text-red-800',   'text-red-700'],
-        gray:  ['bg-gray-50 border-gray-200',   'bg-gray-100',  'text-gray-600',  'text-gray-800',  'text-gray-600']
-    };
-    const box = (color, icon, title, text, btn) => {
-        const k = SKIN[color] || SKIN.gray;
-        return `<div class="${k[0]} border rounded-2xl p-3 flex items-center gap-3">
-        <div class="w-9 h-9 ${k[1]} rounded-full flex items-center justify-center shrink-0"><i class="fas fa-${icon} ${k[2]} text-sm"></i></div>
-        <div class="flex-1 min-w-0">
-            <p class="text-xs font-bold ${k[3]}">${title}</p>
-            <p class="text-[11px] ${k[4]} mt-0.5">${text}</p>
-        </div>
+    // کارت فعال‌سازی اعلان؛ نوع (رنگ) با کلاس nt-gray|amber|blue|red
+    const box = (kind, icon, title, text, btn) => `<div class="nt-push nt-${kind}">
+        <span class="nt-push-ic"><i class="fas fa-${icon}"></i></span>
+        <div class="nt-push-t"><b>${title}</b><small>${text}</small></div>
         ${btn || ''}
     </div>`;
-    };
     if (!('Notification' in window) || !('serviceWorker' in navigator)) return '';
     if (!qaUser) {
         return box('gray', 'bell', 'اعلان روی گوشی', 'برای دریافت پاسخ سوال‌ها و پیام‌های همگانی وارد حساب خود شوید',
-            '<button data-click="notifGoLogin" class="text-xs bg-gray-600 text-white font-bold px-3 py-2 rounded-full shrink-0">ورود</button>');
+            '<button type="button" data-click="notifGoLogin" class="nt-push-btn">ورود</button>');
     }
     // iOS فقط در حالت نصب‌شده روی صفحهٔ اصلی از web push پشتیبانی می‌کند
     if (_isIos && !_isStandalone) {
@@ -1773,48 +1862,62 @@ function _notifBanner() {
     }
     if (Notification.permission !== 'granted') {
         return box('amber', 'bell', 'دریافت اعلان روی گوشی', 'برای دیدن پاسخ سوال‌ها و پیام‌های همگانی فعال کنید',
-            '<button data-click="enableNotifications" class="text-xs bg-amber-500 text-white font-bold px-3 py-2 rounded-full shrink-0">فعال‌سازی</button>');
+            '<button type="button" data-click="enableNotifications" class="nt-push-btn">فعال‌سازی</button>');
     }
     if (_pushActive === false) {
         return box('amber', 'triangle-exclamation', 'اعلان کامل فعال نشد',
             'اجازه داده شده ولی ثبت این دستگاه انجام نشد. یک بار دیگر تلاش کنید',
-            '<button data-click="enableNotifications" class="text-xs bg-amber-500 text-white font-bold px-3 py-2 rounded-full shrink-0">تلاش دوباره</button>');
+            '<button type="button" data-click="enableNotifications" class="nt-push-btn">تلاش دوباره</button>');
     }
     return '';
+}
+
+// زمان نسبی فارسی؛ بعد از یک هفته تاریخ کامل
+function _relTime(str) {
+    const d = new Date(str);
+    if (isNaN(d)) return '';
+    const sec = Math.floor((Date.now() - d.getTime()) / 1000);
+    if (sec < 60) return 'همین الان';
+    if (sec < 3600) return toFa(Math.floor(sec / 60)) + ' دقیقه پیش';
+    if (sec < 86400) return toFa(Math.floor(sec / 3600)) + ' ساعت پیش';
+    if (sec < 7 * 86400) return toFa(Math.floor(sec / 86400)) + ' روز پیش';
+    return toFa(d.toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }));
 }
 
 function renderNotifications() {
     const c = document.getElementById('notif-list');
     if (!c) return;
-    // بنر فعال‌سازی push اگر کاربر لاگین است و هنوز permission نگرفته
+    // بنر فعال‌سازی push (نوع آن به وضعیت کاربر و مرورگر بستگی دارد)
     const banner = _notifBanner();
+    const unread = _notifications.filter(n => !n.is_read).length;
+    const sub = document.getElementById('nt-sub');
+    if (sub) sub.textContent = unread ? toFa(unread) + ' اعلان خوانده‌نشده' : 'پیام‌های همگانی و پاسخ پرسش‌ها';
+    const ra = document.getElementById('nt-readall');
+    if (ra) ra.classList.toggle('hidden', !unread);
     if (!_notifications.length) {
-        c.innerHTML = banner + `<div class="text-center py-10 text-gray-400"><i class="fas fa-bell text-4xl mb-3 opacity-30"></i><p class="text-sm font-bold">اعلانی وجود ندارد</p></div>`;
+        if (!_notifLoaded) {
+            let h = '';
+            for (let i = 0; i < 4; i++) h += '<div class="md-sk"><i></i><span><b></b><b></b></span></div>';
+            c.innerHTML = banner + `<div class="md-skel nt-skel" role="status" aria-label="در حال دریافت اعلان‌ها">${h}</div>`;
+        } else {
+            c.innerHTML = banner + _mdEmpty('fa-bell', 'اعلانی وجود ندارد', 'پیام‌های همگانی و پاسخ پرسش‌ها اینجا نمایش داده می‌شوند.');
+        }
         return;
     }
-    c.innerHTML = banner + _notifications.map(n => {
+    c.innerHTML = banner + '<div class="nt-items">' + _notifications.map(n => {
         const isBroadcast = n.type === 'broadcast';
         const icon = isBroadcast ? 'bullhorn' : 'ticket-alt';
-        const badge = isBroadcast
-            ? '<span class="text-[9px] font-bold bg-teal-100 text-teal-700 px-1.5 py-0.5 rounded-full mr-1">همگانی</span>'
-            : '<span class="text-[9px] font-bold bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded-full mr-1">تیکت</span>';
-        return `
-        <div class="bg-${n.is_read?'gray-50 border-gray-100':'brand-50 border-brand-100'} border rounded-2xl p-4 cursor-pointer active:scale-[0.98] transition-transform"${act('click', 'openNotifDetail', n.id)}>
-            <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-2 flex-1 min-w-0">
-                    <div class="w-8 h-8 ${isBroadcast?'bg-teal-100':'bg-orange-100'} rounded-full flex items-center justify-center shrink-0"><i class="fas fa-${icon} ${isBroadcast?'text-teal-600':'text-orange-500'} text-xs"></i></div>
-                    <div class="min-w-0">
-                        <div class="flex items-center flex-wrap gap-1">
-                            <h4 class="font-bold text-sm text-gray-800">${escHtml(n.title)}</h4>${badge}
-                        </div>
-                        <p class="text-xs text-gray-600 mt-0.5 line-clamp-2">${escHtml(n.message)}</p>
-                    </div>
-                </div>
-                ${!n.is_read?'<span class="w-2 h-2 bg-red-500 rounded-full shrink-0 mt-1.5"></span>':''}
-            </div>
-            <span class="text-[10px] text-gray-400 mt-2 block">${toFa(new Date(n.created_at).toLocaleString('fa-IR'))}</span>
-        </div>`;
-    }).join('');
+        const full = toFa(new Date(n.created_at).toLocaleString('fa-IR'));
+        return `<button type="button" class="nt-it${n.is_read ? '' : ' unread'}"${act('click', 'openNotifDetail', n.id)}>
+            <span class="nt-ic${isBroadcast ? '' : ' nt-tk'}"><i class="fas fa-${icon}"></i></span>
+            <span class="nt-tx">
+                <span class="nt-row"><b class="nt-t">${escHtml(n.title)}</b><em class="nt-ty${isBroadcast ? '' : ' nt-tk'}">${isBroadcast ? 'همگانی' : 'پرسش'}</em></span>
+                <span class="nt-m">${escHtml(n.message)}</span>
+                <span class="nt-time" title="${escHtml(full)}">${_relTime(n.created_at)}</span>
+            </span>
+            ${n.is_read ? '' : '<span class="nt-dot" role="img" aria-label="خوانده‌نشده"></span>'}
+        </button>`;
+    }).join('') + '</div>';
 }
 
 function openNotifDetail(id) {
@@ -1823,11 +1926,11 @@ function openNotifDetail(id) {
     const isBroadcast = n.type === 'broadcast';
     const iconEl = document.getElementById('notif-detail-icon');
     const iconWrap = document.getElementById('notif-detail-icon-wrap');
-    if (iconEl) iconEl.className = `fas fa-${isBroadcast?'bullhorn':'ticket-alt'} ${isBroadcast?'text-teal-600':'text-orange-500'} text-sm`;
-    if (iconWrap) iconWrap.className = `w-9 h-9 ${isBroadcast?'bg-teal-100':'bg-orange-100'} rounded-full flex items-center justify-center shrink-0`;
+    if (iconEl) iconEl.className = `fas fa-${isBroadcast?'bullhorn':'ticket-alt'}`;
+    if (iconWrap) iconWrap.className = 'nt-ic' + (isBroadcast ? '' : ' nt-tk');
     document.getElementById('notif-detail-title').textContent = n.title || '';
     document.getElementById('notif-detail-message').textContent = n.message || '';
-    document.getElementById('notif-detail-date').textContent = new Date(n.created_at).toLocaleString('fa-IR');
+    document.getElementById('notif-detail-date').textContent = toFa(new Date(n.created_at).toLocaleString('fa-IR'));
     document.getElementById('notif-detail-modal').classList.remove('hidden');
     // علامت‌گذاری خوانده‌شده — برای مهمان هم (محلی)
     if (!n.is_read) {
@@ -1866,10 +1969,29 @@ function openGlobalSearch(keep) {
     if (keep !== true) {
         if (inp) inp.value = '';
         const c = document.getElementById('global-search-results');
-        if (c) c.innerHTML = '';
+        if (c) c.innerHTML = _gsIdle();
     }
+    gsInput();
     m.classList.remove('hidden'); m.classList.add('flex');
     if (keep !== true && inp) inp.focus();
+}
+// حالت اولیهٔ جستجو (قبل از هر عبارت)
+function _gsIdle() {
+    return _mdEmpty('fa-search', 'جستجو در همهٔ بخش‌ها', 'عبارت را بنویسید تا در کتاب‌ها، سخنرانی‌ها، صوت و ویدیو پیدا شود؛ یا با دکمهٔ تقویم بر اساس تاریخ جستجو کنید.', 'gs-idle');
+}
+// دکمهٔ «پاک کردن» فقط وقتی عبارتی نوشته شده است
+function gsInput() {
+    const inp = document.getElementById('global-search-input');
+    const b = document.getElementById('gs-clear');
+    if (b && inp) b.classList.toggle('hidden', !inp.value);
+}
+function gsClear() {
+    const inp = document.getElementById('global-search-input');
+    const c = document.getElementById('global-search-results');
+    if (inp) { inp.value = ''; inp.focus(); }
+    if (c) c.innerHTML = _gsIdle();
+    window._gsQ = '';
+    gsInput();
 }
 
 // باز کردن یک نتیجهٔ جستجو طوری که اولین back دوباره به همان نتیجه‌ها برگردد:
@@ -1906,13 +2028,25 @@ function _normFa(s) {
         .trim();
 }
 
+// تصویر کوچک یا جای‌نگهدار برای ردیف نتیجه (kind: book|post|audio|video)
+function _gsCv(url, kind, cls) {
+    const u = url ? safeUrl(url) : '';
+    return `<span class="md-cv${cls ? ' ' + cls : ''}">${u ? `<img src="${u}" alt="" loading="lazy"${act('error', '_mdImgErr', act.el, kind)}>` : _mdPh(kind)}</span>`;
+}
+function _gsSkel() {
+    let h = '';
+    for (let i = 0; i < 5; i++) h += '<div class="md-sk"><i></i><span><b></b><b></b></span></div>';
+    return `<div class="md-skel" role="status" aria-label="در حال جستجو">${h}</div>`;
+}
+
 async function performGlobalSearch() {
     const q = document.getElementById('global-search-input').value.trim();
-    if (!q) return;
     const c = document.getElementById('global-search-results');
-    c.innerHTML = `<div class="flex justify-center py-10"><div class="w-8 h-8 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin"></div></div>`;
+    if (!q) { if (c) c.innerHTML = _gsIdle(); return; }
+    c.innerHTML = _gsSkel();
     try {
         const r = await fetch('/api/search?q=' + encodeURIComponent(q));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         window._gsQ = q;
         const books = data.books || [], pages = data.pages || [], lectures = data.lectures || [], media = data.media || [];
@@ -1923,89 +2057,85 @@ async function performGlobalSearch() {
         // ── کتاب‌ها: عنوان کتاب + یافته‌ها در متن
         let booksHtml = '';
         if (books.length) {
-            booksHtml += `<h4 class="text-[11px] font-black text-gray-400 mb-2 px-1">کتاب‌های مرتبط</h4>`;
-            booksHtml += books.map(b => {
-                const cover = safeUrl(b.cover);
-                return `<button data-act="book" data-book="${b.id}" class="gs-result w-full text-right p-3 bg-white rounded-xl border border-gray-100 hover:bg-brand-50 transition shadow-sm flex items-center gap-3 mb-2">
-                ${cover?`<img src="${cover}" class="w-10 h-14 rounded-lg object-cover shrink-0 pointer-events-none" loading="lazy">`:`<div class="w-10 h-14 bg-brand-50 rounded-lg flex items-center justify-center shrink-0 pointer-events-none"><i class="fas fa-book text-brand-300 text-sm"></i></div>`}
-                <div class="text-right min-w-0 pointer-events-none">
-                    <h4 class="font-bold text-sm text-gray-800 mb-0.5 line-clamp-1">${escHtml(b.title)}</h4>
-                    <p class="text-xs text-gray-400">${escHtml(b.author||'ناشناس')}</p>
-                </div>
-            </button>`;
-            }).join('');
+            booksHtml += `<h3 class="md-label gs-sub"><i class="fas fa-book"></i>کتاب‌های مرتبط</h3>`;
+            booksHtml += books.map(b => `<button type="button" data-act="book" data-book="${Number(b.id)}" class="md-row gs-result">
+                ${_gsCv(b.cover, 'book', 'gs-bkcv')}
+                <span class="md-tx"><b class="md-t">${escHtml(b.title)}</b><span class="md-d">${escHtml(b.author || 'ناشناس')}</span></span>
+                <i class="fas fa-chevron-left md-go"></i>
+            </button>`).join('');
         }
         if (pages.length) {
-            booksHtml += `<h4 class="text-[11px] font-black text-gray-400 mb-2 ${books.length?'mt-3':''} px-1">یافت شده در متن کتاب‌ها</h4>`;
-            booksHtml += pages.map((p, i) => {
-                const cover = safeUrl(p.bookCover);
-                return `<button data-act="page" data-idx="${i}" class="gs-result w-full text-right p-3 bg-white rounded-xl border border-gray-100 hover:bg-emerald-50 transition shadow-sm mb-2 block">
-                <div class="flex items-center gap-2 mb-1 pointer-events-none">
-                    ${cover?`<img src="${cover}" class="w-7 h-10 rounded object-cover shrink-0" loading="lazy">`:`<div class="w-7 h-10 bg-emerald-50 rounded flex items-center justify-center shrink-0"><i class="fas fa-book text-emerald-300 text-xs"></i></div>`}
-                    <div class="text-right min-w-0">
-                        <span class="font-bold text-xs text-emerald-700">${escHtml(p.bookTitle)}</span>
-                        ${p.pageName?`<span class="block text-[10px] text-gray-400">${escHtml(p.pageName)}</span>`:''}
-                    </div>
-                </div>
-                <p class="gs-hl text-xs text-gray-600 text-right leading-5 line-clamp-2 pr-1 pointer-events-none">${escHtml(p.snippet)}...</p>
-            </button>`;
-            }).join('');
+            booksHtml += `<h3 class="md-label gs-sub"><i class="fas fa-file-alt"></i>یافت شده در متن کتاب‌ها</h3>`;
+            booksHtml += pages.map((p, i) => `<button type="button" data-act="page" data-idx="${i}" class="md-row gs-result gs-pg">
+                ${_gsCv(p.bookCover, 'book', 'gs-bkcv')}
+                <span class="md-tx">
+                    <b class="md-t gs-bt">${escHtml(p.bookTitle)}</b>
+                    ${p.pageName ? `<span class="md-d">${escHtml(p.pageName)}</span>` : ''}
+                    <span class="gs-hl gs-sn">${escHtml(p.snippet)}…</span>
+                </span>
+                <i class="fas fa-chevron-left md-go"></i>
+            </button>`).join('');
         }
 
-        // ── سخنرانی‌ها و مطالب سایت (عنوان همان HTML وردپرس است، مثل بقیهٔ بخش سخنرانی‌ها)
+        // ── سخنرانی‌ها و مطالب سایت (عنوان همان HTML وردپرس است؛ فقط متن ساده نشان داده می‌شود)
         const lecHtml = lectures.map((l, i) => {
-            const thumb = safeUrl(l.thumb);
-            const date = l.date ? toFa(new Date(l.date).toLocaleDateString('fa-IR')) : '';
-            return `<button data-act="lecture" data-idx="${i}" class="gs-result w-full text-right p-3 bg-white rounded-xl border border-gray-100 hover:bg-amber-50 transition shadow-sm flex items-start gap-3 mb-2">
-                ${thumb?`<img src="${thumb}" class="w-12 h-12 rounded-lg object-cover shrink-0 pointer-events-none" loading="lazy">`:`<div class="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center shrink-0 pointer-events-none"><i class="fas fa-file-alt text-amber-300"></i></div>`}
-                <div class="text-right min-w-0 flex-1 pointer-events-none">
-                    <h4 class="gs-hl font-bold text-sm text-gray-800 mb-0.5 line-clamp-2">${l.title}</h4>
-                    ${l.snippet?`<p class="gs-hl text-xs text-gray-500 leading-5 line-clamp-2">${escHtml(toFa(l.snippet))}…</p>`:''}
-                    ${date?`<span class="text-[10px] text-gray-400"><i class="far fa-calendar ml-1"></i>${date}</span>`:''}
-                </div>
+            const date = l.date ? toFa(new Date(l.date).toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' })) : '';
+            const title = wpDecodeName(String(l.title || '').replace(/<[^>]*>/g, '')).trim() || 'بدون عنوان';
+            return `<button type="button" data-act="lecture" data-idx="${i}" class="md-row gs-result gs-lc">
+                ${_gsCv(l.thumb, 'post')}
+                <span class="md-tx">
+                    <b class="md-t gs-hl">${escHtml(title)}</b>
+                    ${l.snippet ? `<span class="gs-hl gs-sn">${escHtml(toFa(l.snippet))}…</span>` : ''}
+                    ${date ? `<span class="md-d lc-date"><i class="far fa-calendar"></i>${date}</span>` : ''}
+                </span>
+                <i class="fas fa-chevron-left md-go"></i>
             </button>`;
         }).join('');
 
         // ── صوت و ویدیو
         const mediaHtml = media.map((m, i) => {
-            const icon = m.type === 'audio' ? 'fa-music' : 'fa-video';
-            const tag = m.type === 'audio' ? 'صوت' : 'ویدیو';
-            const cover = safeUrl(m.cover);
-            return `<button data-act="media" data-idx="${i}" class="gs-result w-full text-right p-3 bg-white rounded-xl border border-gray-100 hover:bg-purple-50 transition shadow-sm flex items-center gap-3 mb-2">
-                ${cover?`<img src="${cover}" class="w-12 h-12 rounded-lg object-cover shrink-0 pointer-events-none" loading="lazy">`:`<div class="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center shrink-0 pointer-events-none"><i class="fas ${icon} text-purple-300"></i></div>`}
-                <div class="text-right min-w-0 flex-1 pointer-events-none">
-                    <h4 class="font-bold text-sm text-gray-800 mb-0.5 line-clamp-1">${escHtml(m.title)}</h4>
-                    <p class="text-xs text-gray-400"><span class="bg-purple-100 text-purple-600 px-1.5 py-0.5 rounded text-[10px] ml-1">${tag}</span>${escHtml(m.categoryName||'')}</p>
-                </div>
+            const isA = m.type === 'audio';
+            return `<button type="button" data-act="media" data-idx="${i}" class="md-row gs-result">
+                ${_gsCv(m.cover, isA ? 'audio' : 'video')}
+                <span class="md-tx">
+                    <b class="md-t">${escHtml(m.title)}</b>
+                    <span class="md-d"><em class="gs-tag${isA ? '' : ' gs-tag-v'}">${isA ? 'صوت' : 'ویدیو'}</em>${escHtml(m.categoryName || '')}</span>
+                </span>
+                <i class="fas fa-chevron-left md-go"></i>
             </button>`;
         }).join('');
 
-        // سه بخش جمع‌شده با تعداد نتیجه؛ با زدن روی هر کدام باز می‌شود
+        // سه بخش با تعداد نتیجه؛ اولین بخشِ دارای نتیجه باز است، بقیه با زدن باز می‌شوند
         const nBooks = books.length + pages.length;
         const sections = [
-            { key: 'books', title: 'کتاب‌ها', icon: 'fa-book', cls: 'bg-brand-50 text-brand-600', n: nBooks, more: data.partial || pages.length >= 50, body: booksHtml },
-            { key: 'lectures', title: 'سخنرانی‌ها و مطالب', icon: 'fa-microphone-alt', cls: 'bg-amber-50 text-amber-600', n: lectures.length, more: lectures.length >= 50, body: lecHtml },
-            { key: 'media', title: 'صوت و ویدیو', icon: 'fa-photo-film', cls: 'bg-purple-50 text-purple-600', n: media.length, more: false, body: mediaHtml },
+            { key: 'books', title: 'کتاب‌ها', icon: 'fa-book', n: nBooks, more: data.partial || pages.length >= 50, body: booksHtml },
+            { key: 'lectures', title: 'سخنرانی‌ها و مطالب', icon: 'fa-microphone-alt', n: lectures.length, more: lectures.length >= 50, body: lecHtml },
+            { key: 'media', title: 'صوت و ویدیو', icon: 'fa-photo-film', n: media.length, more: false, body: mediaHtml },
         ];
+        const firstOpen = sections.findIndex(sec => sec.n > 0);
         let html = '';
         if (nBooks + lectures.length + media.length === 0) {
-            html = `<div class="text-center py-12 text-gray-400"><i class="fas fa-search text-4xl mb-3 opacity-30"></i><p class="text-sm font-bold">نتیجه‌ای برای «${escHtml(q)}» یافت نشد</p></div>`;
+            html = _mdEmpty('fa-search', 'نتیجه‌ای برای «' + q + '» یافت نشد', 'املای عبارت را بررسی کنید یا کلمهٔ کوتاه‌تری بنویسید.', 'gs-none');
         } else {
-            html = sections.map(sec => `<div class="gs-sec mb-3 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden${sec.n ? '' : ' opacity-50'}" data-sec="${sec.key}">
-                <button type="button" class="gs-sec-head w-full flex items-center gap-3 p-3.5 text-right"${sec.n ? act('click', '_gsToggleSection', act.el) + ' aria-expanded="false"' : ' disabled'}>
-                    <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${sec.cls}"><i class="fas ${sec.icon}"></i></span>
-                    <span class="flex-1 font-black text-sm text-gray-800">${sec.title}</span>
-                    <span class="text-xs font-bold bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">${toFa(sec.n)}${sec.more ? '+' : ''}</span>
-                    ${sec.n ? '<i class="gs-sec-chev fas fa-chevron-down text-gray-400 text-xs transition-transform duration-200"></i>' : '<span class="w-3"></span>'}
+            html = sections.map((sec, si) => {
+                const open = si === firstOpen;
+                return `<section class="gs-sec${sec.n ? '' : ' gs-empty'}" data-sec="${sec.key}">
+                <button type="button" class="gs-sec-head" aria-expanded="${open && sec.n ? 'true' : 'false'}"${sec.n ? act('click', '_gsToggleSection', act.el) : ' disabled'}>
+                    <span class="gs-sec-ic"><i class="fas ${sec.icon}"></i></span>
+                    <span class="gs-sec-t">${sec.title}</span>
+                    <em class="md-count">${toFa(sec.n)}${sec.more ? '+' : ''}</em>
+                    ${sec.n ? '<i class="gs-sec-chev fas fa-chevron-down"></i>' : ''}
                 </button>
-                ${sec.n ? `<div class="gs-sec-body hidden bg-gray-50 border-t border-gray-100 p-3 pb-1">${sec.body}</div>` : ''}
-            </div>`).join('');
+                ${sec.n ? `<div class="gs-sec-body md-items${open ? '' : ' hidden'}">${sec.body}</div>` : ''}
+            </section>`;
+            }).join('');
         }
         c.innerHTML = html;
+        c.scrollTop = 0;
         // کلمه‌های جستجو در عنوان و تکهٔ متن نتیجه‌ها هایلایت شود
         c.querySelectorAll('.gs-hl').forEach(el => highlightQueryIn(el, q));
     } catch(e) {
-        c.innerHTML = `<div class="text-center py-12 text-red-400"><i class="fas fa-exclamation-circle text-3xl mb-3"></i><p class="text-sm font-bold">خطا در جستجو</p></div>`;
+        c.innerHTML = loadErrorHtml(['performGlobalSearch'], 'خطا در جستجو');
     }
 }
 
@@ -2015,8 +2145,6 @@ function _gsToggleSection(head) {
     if (!body) return;
     const open = body.classList.toggle('hidden') === false;
     head.setAttribute('aria-expanded', open ? 'true' : 'false');
-    const chev = head.querySelector('.gs-sec-chev');
-    if (chev) chev.classList.toggle('rotate-180', open);
 }
 
 // Event delegation: یک listener ثابت روی container نتایج
@@ -2862,6 +2990,7 @@ function applyGlobalTheme(theme) {
         if (icon) { icon.classList.remove('fa-sun'); icon.classList.add('fa-moon'); }
         _sdThemeLabel(false);
     }
+    document.querySelectorAll('.pf-theme').forEach(b => b.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false'));
     localStorage.setItem('globalTheme', theme);
 }
 function _sdThemeLabel(dark) {

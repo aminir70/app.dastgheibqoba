@@ -483,6 +483,19 @@ showWPSingleView(postId)   // نمایش پست منفرد
 - **تم خواندن:** وقتی `.reading-mode` است توکن‌های `--hx-*` از `body[data-rtheme]` می‌آید (روز فقط اگر اپ تاریک نباشد)؛ قاعده‌های قدیمی `.reading-mode.theme-*` حذف شدند.
 - اسلایدر/بنر سخنرانی در متن کامل پنهان می‌شوند؛ اسکلت بارگذاری `#X-loading.md-skel`.
 
+## سوال، علاقه‌مندی‌ها، تقویم، اعلان‌ها، جستجو و پروفایل (طراحی تازه)
+
+همان سیستم رسانه/خانه (توکن‌های `--hx-*`، سربرگ `hx-top md-head` + `md-bar/md-ttl/hx-iconbtn`، ردیف‌های `md-row/md-item`، `_mdEmpty`، `md-sk`)؛ بلوک «پرسش و پاسخ · حساب کاربری · اعلان‌ها · جستجو · تقویم» در انتهای `app.css`، دسکتاپ فقط `desktop.css`. قاعدهٔ `.hidden{display:none!important}` برای همین صفحه‌ها صریح اضافه شده (کلاس‌های `display` اختصاصی با `.hidden` تداخل نکنند).
+
+- **کیت فرم `qa-`** (مشترک پرسش و پاسخ و حساب): `qa-card`، `qa-input` (۴۸px، ≥۱۶px)، `qa-chip`، `qa-round`، کپچا `qa-cap-q` (+ دکمهٔ `loadCaptcha`)؛ تب ورود/ثبت‌نام همان `hx-tabs` (`on` + `aria-selected` با `_setAuthTabs`). خطای فرم‌ها **درون‌خطی** است: `.qa-err` با `_formErr(id, msg)` (`main-login-err`، `main-reg-err`، `qa-login-err`، `qa-reg-err`، `qa-form-err`)؛ toast فقط برای موفقیت و قطع شبکه.
+- **پرسش و پاسخ** (`#screen-qa`): فقط تیکت است. `#qa-scroll` شامل `#qa-ai-banner`، `#qa-form` و `#qa-tickets-list` (`qa-tk`: دکمهٔ باز کردن + ردیف کنش‌ها، وضعیت از `_QA_STATUS`). گفتگو `#qa-conversation`: حباب کاربر سمت راست و ادمین سمت چپ؛ `qa-att-img|file|audio`، `qa-quote`، `qa-comp`. `editQAConvMsg` متن را با `.qa-txt` پیدا می‌کند.
+- **حساب کاربری** (`#screen-auth`، `pf-`): مهمان = کارت ورود/ثبت‌نام؛ واردشده = `pf-user` + `pf-list` (پرسش و پاسخ، اعلان‌ها با شمارندهٔ نخوانده، اعلان روی گوشی، سوئیچ تاریک `.pf-theme[aria-checked]`). وضعیت را `_pfRefresh()` و عنوان را `_authHead()` می‌گذارد.
+- **اعلان‌ها** (`#notif-panel`، `nt-`): دسکتاپ کشوی ۴۴۰px کنار نوار کناری. ردیف `nt-it(.unread)`، زمان نسبی `_relTime`، کارت push `nt-push` از `_notifBanner`، اسکلت تا اولین پاسخ (`_notifLoaded`). جزئیات `#notif-detail-modal`.
+- **جستجوی کلی** (`#global-search-modal`، `gs-`): `gsInput/gsClear`، حالت اولیه `_gsIdle()`. بخش‌ها `gs-sec` (`_gsToggleSection`) و ردیف‌ها `md-row gs-result` با `data-act` (delegation بدون تغییر). عنوان سخنرانی متن ساده است.
+- **تقویم** (`#calendar-screen`، `cs-`): `_csUpdateTabs`، روزها `button.cs-d.has|sel|today`؛ فهرست روز با `_mdAudioItem`/`_mdVideoItem`/`_wpPostRow`؛ `_csPlayAudio` شناسهٔ قطعه را می‌گیرد. دسکتاپ ≥۱۰۲۴: ماه چسبان کنار فهرست روز.
+- **علاقه‌مندی‌ها:** صفحهٔ جدا نیست؛ همان تب «علاقه‌مندی» رسانه (`#media-content-favorites`) است؛ `fv-n` شمارندهٔ تب‌ها (`renderFavoritesTab`).
+- سربرگ‌های `cs-head/gs-head/nt-head` زیر نوار «در حال پخش» `padding-top:12px` می‌گیرند.
+
 ## فناوری‌های Frontend
 
 ```
@@ -649,7 +662,7 @@ JWT_SECRET=...
 - `tailwind.config.js` فایل‌های `actions.js` و `dist/actions.min.js` را از content کنار می‌گذارد (فقط نام رویداد
   دارند، نه کلاس؛ وگرنه کلاس `.blur` ساخته می‌شود).
 - `public/sw.js`: بسته‌های JS پیش‌کش نمی‌شوند (network-first و بعد کش در اولین بارگذاری)؛ با تغییر پوستهٔ اپ
-  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v70).
+  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v71).
 
 **قاعده:** هیچ داده‌ای از API نباید بدون `escHtml` وارد `innerHTML` شود. sanitizer
 سمت سرور یک blacklist است و به‌تنهایی کافی نیست.
