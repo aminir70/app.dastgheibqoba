@@ -429,6 +429,7 @@ showWPSingleView(postId)   // نمایش پست منفرد
 ← دسترسی سریع ← `after_shortcuts` ← «شبکه‌های اجتماعی» (انتها). دسکتاپ ≥۱۱۰۰: شبکهٔ ۱۲ ستونی (اسلایدر ۸ ستون؛ ادامهٔ مطالعه + دسترسی سریع در ۴ ستون کنارش، هر دو در یک خانه؛
 `#home-top` در دسکتاپ پنهان است) — ردیف هر بخش در `desktop.css` صریح است (۴ اسلایدر/کنارش، ۵ after_slider، ۶ کتابخانه، ۷ after_books، ۸ تازه‌ها، ۹ after_fresh،
 ۱۰ after_shortcuts، ۱۱ شبکه‌های اجتماعی)، پس بخش تازه را آنجا هم جا بدهید.
+  بنرهای دسکتاپ: هر بنر حداکثر نیم ردیف، بنر تنها وسط با سقف ۷۲۰px؛ اگر `after_fresh` و `after_shortcuts` هر دو بنر داشته باشند در ردیف ۹ کنار هم (دوستونه) می‌نشینند.
 
 - **جای بنر (`banners.page_section`):** کانتینرها `#home-banner-<slot>`؛ slotهای معتبر `after_slider`، `after_books`، `after_shortcuts`، `after_fresh`.
   مقدارهای قدیمی `after_lectures|after_images|after_videos|after_audio` هنوز در سرور معتبرند و `loadBanners` (`_BANNER_SLOT_ALIAS`) آن‌ها را به `after_fresh` می‌برد؛

@@ -425,6 +425,10 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
     /* «دسترسی سریع» در دسکتاپ کنار اسلایدر می‌نشیند (ردیف ۴)؛ بنرِ بعدش جای خودش را در ترتیب موبایل نگه می‌دارد */
     #home-banner-after_shortcuts { grid-row: 10; }
     #home-link-shortcuts-wrapper { grid-row: 11; }
+    /* «دسترسی سریع» در دسکتاپ بالا رفته، پس بنرهای after_fresh و after_shortcuts بی‌فاصله زیر هم می‌افتادند؛
+       وقتی هر دو بنر دارند در یک ردیف دوستونه کنار هم می‌نشینند (هر کدام نیمی از ردیف) */
+    #home-scroll-content:has(#home-banner-after_fresh:not(:empty)):has(#home-banner-after_shortcuts:not(:empty)) #home-banner-after_fresh { grid-column: 1 / span 6; grid-row: 9; }
+    #home-scroll-content:has(#home-banner-after_fresh:not(:empty)):has(#home-banner-after_shortcuts:not(:empty)) #home-banner-after_shortcuts { grid-column: 7 / -1; grid-row: 9; }
     #home-continue .hx-cont { padding: 12px; }
 }
 
