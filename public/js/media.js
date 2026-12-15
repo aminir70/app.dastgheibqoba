@@ -16,6 +16,103 @@ async function _apiJson(url) {
 // آرگومان parentId برای عبارت retry (null یا عدد)
 const _pidArg = (v) => v == null ? null : Number(v);
 
+// ====================================================
+// اجزای مشترک طراحی تازهٔ رسانه (کلاس‌های md- در app.css؛ دسکتاپ فقط desktop.css)
+// ====================================================
+const _MD_IC = { video: 'fa-video', audio: 'fa-headphones', photo: 'fa-images' };
+// جای‌نگهدار هم‌رنگ پالت برای جلد/بندانگشتیِ بدون تصویر (یا خراب)
+function _mdPh(kind) { return '<span class="md-ph" aria-hidden="true"><i class="fas ' + (_MD_IC[kind] || 'fa-video') + '"></i></span>'; }
+// کنش error تصویر: تصویر را با جای‌نگهدار عوض می‌کند
+function _mdImgErr(img, kind) {
+    img.removeAttribute('data-error');
+    const ov = img.parentElement && img.parentElement.querySelector('.md-pl');
+    if (ov) ov.remove();
+    const t = document.createElement('template');
+    t.innerHTML = _mdPh(kind);
+    img.replaceWith(t.content.firstChild);
+}
+function _mdFavIcon(on) { return on ? '<i class="fas fa-heart"></i>' : '<i class="far fa-heart"></i>'; }
+function _mdFavBtn(type, id) {
+    const on = _isFav(type, id);
+    return `<button type="button" class="mf-btn md-fav${on ? ' on' : ''}" data-ftype="${type}" data-fid="${escHtml(id)}" aria-pressed="${on}" aria-label="${on ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}"${act('click', 'toggleMediaFav', type, act.s(id))} data-stop>${_mdFavIcon(on)}</button>`;
+}
+function _mdEmpty(icon, text, sub, cls) {
+    return `<div class="md-empty${cls ? ' ' + cls : ''}"><span class="md-empty-ic"><i class="fas ${icon}"></i></span><b>${escHtml(text)}</b>${sub ? `<p>${escHtml(sub)}</p>` : ''}</div>`;
+}
+// ردیف/کارت دسته (ویدیو، صوت، آلبوم عکس). o: {click, name, cover, kind, subs, count, unit}
+// چیدمان (ردیف / کارت دوستونه / بزرگ) فقط با کلاس md-list|md-grid|md-large روی ظرف تعیین می‌شود.
+function _mdCatHtml(o) {
+    const cu = o.cover ? safeUrl(o.cover) : '';
+    const cover = cu ? `<img src="${cu}" alt="" loading="lazy"${act('error', '_mdImgErr', act.el, o.kind)}>` : _mdPh(o.kind);
+    const folder = Number(o.subs) > 0;
+    const meta = folder ? `${toFa(o.subs)} زیردسته` : `${toFa(Number(o.count) || 0)} ${o.unit}`;
+    return `<button type="button" class="md-row md-cat"${o.click}>
+        <span class="md-cv">${cover}${folder ? '<em class="md-fold"><i class="fas fa-folder"></i></em>' : ''}</span>
+        <span class="md-tx"><b class="md-t">${escHtml(o.name)}</b><span class="md-n">${meta}</span></span>
+        <i class="fas fa-chevron-left md-go"></i>
+    </button>`;
+}
+function _mdVideoThumb(v) {
+    const thumb = v.thumbnail || v._catCover || '';
+    if (!thumb) return _mdPh('video');
+    return `<img src="${safeUrl(thumb)}" alt="" loading="lazy"${act('error', '_videoImgErr', act.el, act.s(v._catCover || ''))}><em class="md-pl"><i class="fas fa-play"></i></em>`;
+}
+function _mdDur(sec) { return Number(sec) > 0 ? `<em class="md-dur">${formatAudioTime(Number(sec))}</em>` : ''; }
+// ردیف ویدیو. o: {click (پیش‌فرض playVideoItem)، sub (متن زیر عنوان)، noFav}
+function _mdVideoItem(v, o) {
+    o = o || {};
+    const click = act('click', o.click || 'playVideoItem', v.id);
+    const desc = (_mediaViewMode === 'large' && v.description && !o.sub) ? `<span class="md-ds">${escHtml(v.description)}</span>` : '';
+    return `<div class="md-item">
+        <button type="button" class="md-it"${click}>
+            <span class="md-cv">${_mdVideoThumb(v)}${_mdDur(v.duration)}</span>
+            <span class="md-tx"><b class="md-t">${escHtml(v.title)}</b>${desc}${o.sub ? `<span class="md-d">${escHtml(o.sub)}</span>` : ''}${v.publish_date ? `<span class="md-d">${escHtml(toFa(v.publish_date))}</span>` : ''}</span>
+        </button>
+        ${o.noFav ? '<i class="fas fa-chevron-left md-go"></i>' : _mdFavBtn('video', v.id)}
+    </div>`;
+}
+// ردیف قطعهٔ صوتی. idx = اندیس در audioBrowseTracks (یا null)؛ o: {click، sub، noFav، active}
+function _mdAudioItem(tr, idx, o) {
+    o = o || {};
+    const click = o.click ? act('click', o.click, tr.id) : act('click', 'selectAudioBrowseTrack', idx);
+    const cu = safeUrl(tr.cover || tr._catCover || '');
+    const cover = cu ? `<img src="${cu}" alt="" loading="lazy"${act('error', '_mdImgErr', act.el, 'audio')}>` : _mdPh('audio');
+    return `<div class="md-item md-audio${o.active ? ' on' : ''}"${idx != null ? ` id="audio-track-item-${idx}"` : ''}>
+        <button type="button" class="md-it"${click}${o.active ? ' aria-current="true"' : ''}>
+            <span class="md-cv">${cover}${o.active ? '<em class="md-eq"><i class="fas fa-volume-up"></i></em>' : ''}</span>
+            <span class="md-tx"><b class="md-t">${escHtml(tr.title)}</b>${tr.artist ? `<span class="md-d">${escHtml(tr.artist)}</span>` : ''}${o.sub ? `<span class="md-d">${escHtml(o.sub)}</span>` : ''}${tr.publish_date ? `<span class="md-d">${escHtml(toFa(tr.publish_date))}${Number(tr.duration) > 0 ? ' · ' + formatAudioTime(Number(tr.duration)) : ''}</span>` : ''}</span>
+        </button>
+        ${o.noFav ? '<i class="fas fa-chevron-left md-go"></i>' : _mdFavBtn('audio', tr.id)}
+    </div>`;
+}
+function _mdPhotoHtml(ph, idx) {
+    return `<button type="button" class="md-photo"${act('click', 'openGalleryImage', idx)} aria-label="نمایش تصویر ${toFa(idx + 1)}"><img src="${safeUrl(ph.image)}" alt="${escHtml(ph.title || '')}" loading="lazy"></button>`;
+}
+
+// پخش ویدیو: بعدی‌ها و اشتراک‌گذاری
+let _vpCur = null;
+function _renderVideoRelated(item) {
+    const wrap = document.getElementById('video-related-wrap');
+    const box = document.getElementById('video-related');
+    if (!wrap || !box) return;
+    const all = videoCachedItems || [];
+    const at = all.findIndex(v => v.id === item.id);
+    const next = (at >= 0 ? all.slice(at + 1).concat(all.slice(0, at)) : all.filter(v => v.id !== item.id)).slice(0, 10);
+    if (!next.length) { wrap.classList.add('hidden'); box.innerHTML = ''; return; }
+    next.forEach(v => { window._mfTmp['video_' + v.id] = window._mfTmp['video_' + v.id] || {id: v.id, title: v.title, description: v.description || '', thumbnail: v.thumbnail || '', _catCover: v._catCover || '', embed_url: v.embed_url || ''}; });
+    box.innerHTML = next.map(v => _mdVideoItem(v, { sub: '' })).join('');
+    wrap.classList.remove('hidden');
+}
+async function shareCurrentVideo() {
+    if (!_vpCur) return;
+    const url = _vpCur.embed_url || '';
+    try {
+        if (navigator.share) await navigator.share({ title: _vpCur.title, url: url });
+        else { await navigator.clipboard.writeText(url); if (typeof showToast === 'function') showToast('لینک ویدیو کپی شد'); }
+    } catch (e) {}
+}
+
+
 function _getFavs() {
     try { return JSON.parse(localStorage.getItem('_mediaFavs') || '{"audio":[],"video":[]}'); }
     catch(e) { return {audio:[], video:[]}; }
@@ -36,12 +133,13 @@ function toggleMediaFav(type, id) {
         if (item) f[type].push(item);
     }
     _saveFavs(f);
-    // آپدیت آیکون‌های قلب
+    // آپدیت دکمه‌های قلب (لیست‌ها، پخش‌کننده)
+    const now = _isFav(type, id);
     document.querySelectorAll(`.mf-btn[data-ftype="${type}"][data-fid="${id}"]`).forEach(btn => {
-        const now = _isFav(type, id);
-        btn.innerHTML = now
-            ? '<i class="fas fa-heart text-red-500 text-xs"></i>'
-            : '<i class="far fa-heart text-gray-300 text-xs"></i>';
+        btn.classList.toggle('on', now);
+        btn.setAttribute('aria-pressed', now ? 'true' : 'false');
+        btn.setAttribute('aria-label', now ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها');
+        btn.innerHTML = _mdFavIcon(now);
     });
     // اگه تب علاقه‌مندی بازه، دوباره رندر کن
     const fv = document.getElementById('media-content-favorites');
@@ -53,17 +151,11 @@ function switchFavTab(tab) {
     const audioBtn = document.getElementById('fav-tab-audio');
     const vList = document.getElementById('fav-video-list');
     const aList = document.getElementById('fav-audio-list');
-    if (tab === 'video') {
-        if (videoBtn) { videoBtn.classList.add('bg-white','shadow-sm','text-brand-600'); videoBtn.classList.remove('text-gray-500'); }
-        if (audioBtn) { audioBtn.classList.remove('bg-white','shadow-sm','text-brand-600'); audioBtn.classList.add('text-gray-500'); }
-        if (vList) vList.classList.remove('hidden');
-        if (aList) aList.classList.add('hidden');
-    } else {
-        if (audioBtn) { audioBtn.classList.add('bg-white','shadow-sm','text-brand-600'); audioBtn.classList.remove('text-gray-500'); }
-        if (videoBtn) { videoBtn.classList.remove('bg-white','shadow-sm','text-brand-600'); videoBtn.classList.add('text-gray-500'); }
-        if (aList) aList.classList.remove('hidden');
-        if (vList) vList.classList.add('hidden');
-    }
+    const isV = tab === 'video';
+    if (videoBtn) { videoBtn.classList.toggle('on', isV); videoBtn.setAttribute('aria-selected', isV ? 'true' : 'false'); }
+    if (audioBtn) { audioBtn.classList.toggle('on', !isV); audioBtn.setAttribute('aria-selected', isV ? 'false' : 'true'); }
+    if (vList) vList.classList.toggle('hidden', !isV);
+    if (aList) aList.classList.toggle('hidden', isV);
     renderFavoritesTab();
 }
 
@@ -71,56 +163,23 @@ function renderFavoritesTab() {
     const f = _getFavs();
     const vList = document.getElementById('fav-video-list');
     const aList = document.getElementById('fav-audio-list');
+    const empty = (icon, text) => `<div class="md-empty"><span class="md-empty-ic"><i class="fas ${icon}"></i></span><b>${text}</b><p>با زدن <i class="far fa-heart"></i> کنار هر مورد، آن را اینجا نگه دارید.</p></div>`;
 
     if (vList && !vList.classList.contains('hidden')) {
+        vList.className = 'md-items md-list';
         if (!f.video || f.video.length === 0) {
-            vList.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-gray-400 gap-2"><i class="fas fa-film text-3xl opacity-20"></i><p class="text-xs font-bold opacity-50">هنوز فیلمی اضافه نشده</p></div>`;
+            vList.innerHTML = empty('fa-film', 'هنوز فیلمی اضافه نشده');
         } else {
-            vList.innerHTML = f.video.map(v => {
-                const thumb = v.thumbnail || v._catCover || '';
-                const thumbHtml = thumb
-                    ? `<img src="${safeUrl(thumb)}" class="w-full h-full object-cover">`
-                    : `<div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center"><i class="fas fa-video text-white/50 text-xl"></i></div>`;
-                return `
-                <div class="flex items-center gap-3 p-3 bg-white rounded-2xl shadow-sm border border-gray-100">
-                    <div class="w-20 h-[45px] bg-white rounded-lg overflow-hidden relative shrink-0 cursor-pointer"${act('click', 'playFavVideo', v.id)}>
-                        ${thumbHtml}
-                        <div class="absolute inset-0 bg-black/30 flex items-center justify-center">
-                            <i class="fas fa-play text-white text-xs"></i>
-                        </div>
-                    </div>
-                    <div class="flex-1 min-w-0 cursor-pointer"${act('click', 'playFavVideo', v.id)}>
-                        <h4 class="font-bold text-xs text-gray-800 line-clamp-2 leading-snug">${escHtml(v.title)}</h4>
-                    </div>
-                    <button${act('click', 'toggleMediaFav', 'video', act.s(v.id))} class="mf-btn shrink-0 w-8 h-8 flex items-center justify-center rounded-full hover:bg-red-50 transition" data-ftype="video" data-fid="${v.id}">
-                        <i class="fas fa-heart text-red-500 text-xs"></i>
-                    </button>
-                </div>`;
-            }).join('');
+            vList.innerHTML = f.video.map(v => _mdVideoItem(v, { click: 'playFavVideo' })).join('');
         }
     }
 
     if (aList && !aList.classList.contains('hidden')) {
+        aList.className = 'md-items md-list md-sq';
         if (!f.audio || f.audio.length === 0) {
-            aList.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-gray-400 gap-2"><i class="fas fa-headphones text-3xl opacity-20"></i><p class="text-xs font-bold opacity-50">هنوز صوتی اضافه نشده</p></div>`;
+            aList.innerHTML = empty('fa-headphones', 'هنوز صوتی اضافه نشده');
         } else {
-            aList.innerHTML = f.audio.map(tr => {
-                const cover = tr.cover || '';
-                const coverHtml = `<img src="${safeUrl(cover) || '/img/default-audio.svg'}" class="w-full h-full object-cover">`;
-                return `
-                <div class="flex items-center gap-3 p-3 bg-white rounded-2xl shadow-sm border border-gray-100">
-                    <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-gray-100 cursor-pointer"${act('click', 'playFavAudio', tr.id)}>
-                        ${coverHtml}
-                    </div>
-                    <div class="flex-1 min-w-0 cursor-pointer"${act('click', 'playFavAudio', tr.id)}>
-                        <h4 class="font-bold text-xs text-gray-800 line-clamp-1">${escHtml(tr.title)}</h4>
-                        ${tr.artist ? `<p class="text-[10px] text-gray-400 mt-0.5">${escHtml(tr.artist)}</p>` : ''}
-                    </div>
-                    <button${act('click', 'toggleMediaFav', 'audio', act.s(tr.id))} class="mf-btn shrink-0 w-8 h-8 flex items-center justify-center rounded-full hover:bg-red-50 transition" data-ftype="audio" data-fid="${tr.id}">
-                        <i class="fas fa-heart text-red-500 text-xs"></i>
-                    </button>
-                </div>`;
-            }).join('');
+            aList.innerHTML = f.audio.map(tr => _mdAudioItem(tr, null, { click: 'playFavAudio' })).join('');
         }
     }
 }
@@ -149,14 +208,10 @@ function _videoImgErr(img, catCover) {
     img.removeAttribute('data-error'); // قبلاً img.onerror = null: این کنش فقط یک‌بار اجرا شود
     if (catCover && img.src !== catCover && !img.src.endsWith(catCover)) {
         img.src = catCover;
-        img.onerror = function() {
-            img.onerror = null;
-            const p = img.parentElement;
-            if (p) p.innerHTML = '<div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center"><i class="fas fa-video text-white/50 text-2xl"></i></div>';
-        };
+        // onerror را بعد از پایان همین رویداد می‌گذاریم، وگرنه همین خطای فعلی هم به آن می‌رسد (و جلد دسته هرگز دیده نمی‌شد)
+        setTimeout(function() { img.onerror = function() { img.onerror = null; _mdImgErr(img, 'video'); }; }, 0);
     } else {
-        const p = img.parentElement;
-        if (p) p.innerHTML = '<div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center"><i class="fas fa-video text-white/50 text-2xl"></i></div>';
+        _mdImgErr(img, 'video');
     }
 }
 
@@ -183,12 +238,10 @@ let _audioCatsLoaded = false;
 // ====================================================
 let _mediaViewMode = localStorage.getItem('mediaViewMode') || 'list';
 
-function _viewClasses(context) {
+function _viewClasses(context, shape) {
     const m = _mediaViewMode;
-    if (context === 'cats')   return m === 'list' ? 'flex flex-col gap-2' : m === 'large' ? 'flex flex-col gap-3' : 'grid grid-cols-2 gap-3';
-    if (context === 'items')  return m === 'list' ? 'flex flex-col gap-2' : m === 'large' ? 'flex flex-col gap-3' : 'grid grid-cols-2 gap-3';
-    if (context === 'photos') return m === 'large' ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-3 gap-2';
-    return '';
+    if (context === 'photos') return 'md-photos' + (m === 'large' ? ' md-photos-lg' : '');
+    return (context === 'cats' ? 'md-cats ' : 'md-items ') + (m === 'grid' ? 'md-grid' : m === 'large' ? 'md-large' : 'md-list') + (shape === 'sq' ? ' md-sq' : '');
 }
 
 const _viewModeIcons = { grid: 'fa-th', list: 'fa-list', large: 'fa-th-large' };
@@ -204,20 +257,20 @@ function _closeViewModeDropdown() {
     if (dd) dd.classList.add('hidden');
 }
 
+function _syncViewModeUi() {
+    const iconEl = document.getElementById('view-mode-icon');
+    if (iconEl) iconEl.className = 'fas ' + (_viewModeIcons[_mediaViewMode] || 'fa-th');
+    document.querySelectorAll('.view-mode-option').forEach(btn => {
+        const active = btn.dataset.mode === _mediaViewMode;
+        btn.classList.toggle('on', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
+}
 function setMediaViewMode(mode) {
     _mediaViewMode = mode;
-    localStorage.setItem('mediaViewMode', mode);
+    try { localStorage.setItem('mediaViewMode', mode); } catch (e) {}
     _closeViewModeDropdown();
-    // به‌روزرسانی آیکون دکمه trigger
-    const iconEl = document.getElementById('view-mode-icon');
-    if (iconEl) iconEl.className = 'fas ' + (_viewModeIcons[mode] || 'fa-th') + ' text-sm';
-    // به‌روزرسانی حالت فعال در dropdown
-    document.querySelectorAll('.view-mode-option').forEach(btn => {
-        const active = btn.dataset.mode === mode;
-        btn.classList.toggle('text-brand-600', active);
-        btn.classList.toggle('bg-brand-50', active);
-        btn.classList.toggle('text-gray-600', !active);
-    });
+    _syncViewModeUi();
     // بازرندر بخش فعال
     const videoContent = document.getElementById('media-content-video');
     const audioContent = document.getElementById('media-content-audio');
@@ -242,24 +295,13 @@ function setMediaViewMode(mode) {
     }
 }
 
-function _initViewModeButtons() {
-    const iconEl = document.getElementById('view-mode-icon');
-    if (iconEl) iconEl.className = 'fas ' + (_viewModeIcons[_mediaViewMode] || 'fa-th') + ' text-sm';
-    document.querySelectorAll('.view-mode-option').forEach(btn => {
-        const active = btn.dataset.mode === _mediaViewMode;
-        btn.classList.toggle('text-brand-600', active);
-        btn.classList.toggle('bg-brand-50', active);
-        btn.classList.toggle('text-gray-600', !active);
-    });
-}
+function _initViewModeButtons() { _syncViewModeUi(); }
 
 function _reRenderGalleryPhotos() {
     const grid = document.getElementById('gallery-photos-grid');
     if (!grid || !galleryCurrentPhotos.length) return;
     grid.className = _viewClasses('photos') + ' w-full';
-    grid.innerHTML = galleryCurrentPhotos.map((ph, idx) => {
-        return `<div${act('click', 'openGalleryImage', idx)} class="aspect-square rounded-xl overflow-hidden bg-gray-100 cursor-pointer relative group shadow-sm"><img src="${safeUrl(ph.image)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"><div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200"></div></div>`;
-    }).join('');
+    grid.innerHTML = galleryCurrentPhotos.map(_mdPhotoHtml).join('');
 }
 
 // ====================================================
@@ -277,14 +319,12 @@ function switchMediaTab(tab) {
         const btn = document.getElementById('tab-media-' + t);
         const content = document.getElementById('media-content-' + t);
         if (!btn || !content) return;
+        btn.classList.toggle('on', t === tab);
+        btn.setAttribute('aria-selected', t === tab ? 'true' : 'false');
         if(t === tab) {
-            btn.classList.add('bg-white', 'shadow-sm', 'text-brand-600');
-            btn.classList.remove('text-gray-400');
             content.classList.remove('hidden');
             content.style.display = 'block';
         } else {
-            btn.classList.remove('bg-white', 'shadow-sm', 'text-brand-600');
-            btn.classList.add('text-gray-400');
             content.classList.add('hidden');
             content.style.display = 'none';
         }
@@ -327,18 +367,11 @@ document.addEventListener('click', function(e) {
 
 function setMediaLoading(show) {
     const loading = document.getElementById('media-loading');
-    const videoContent = document.getElementById('media-content-video');
-    const photoContent = document.getElementById('media-content-photo');
+    const scr = document.getElementById('screen-media');
     if(!loading) return;
-    if (show) {
-        loading.classList.remove('hidden'); loading.classList.add('flex');
-        if(videoContent) { videoContent.style.opacity = '0.3'; videoContent.style.pointerEvents = 'none'; }
-        if(photoContent) { photoContent.style.opacity = '0.4'; photoContent.style.pointerEvents = 'none'; }
-    } else {
-        loading.classList.add('hidden'); loading.classList.remove('flex');
-        if(videoContent) { videoContent.style.opacity = '1'; videoContent.style.pointerEvents = 'auto'; }
-        if(photoContent) { photoContent.style.opacity = '1'; photoContent.style.pointerEvents = 'auto'; }
-    }
+    // در حال بارگذاری فقط اسکلت دیده می‌شود (محتوای قبلی با کلاس md-loading پنهان می‌شود)
+    loading.classList.toggle('hidden', !show);
+    if (scr) scr.classList.toggle('md-loading', !!show);
 }
 
 async function initMedia() { _initViewModeButtons(); switchMediaTab('video'); }
@@ -356,7 +389,7 @@ function toggleMediaSearch() {
         bar.classList.remove('hidden');
         bar.style.display = 'flex';
         const btn = document.getElementById('media-search-toggle');
-        if (btn) { btn.classList.add('bg-brand-50', 'text-brand-600'); btn.classList.remove('bg-gray-100', 'text-gray-500'); }
+        if (btn) { btn.classList.add('md-on'); btn.setAttribute('aria-expanded', 'true'); }
         setTimeout(() => document.getElementById('media-search-input')?.focus(), 80);
     } else {
         clearMediaSearch();
@@ -371,7 +404,7 @@ function clearMediaSearch() {
     if (bar) { bar.style.display = 'none'; bar.classList.add('hidden'); }
     if (inp) inp.value = '';
     if (results) { results.style.display = 'none'; results.classList.add('hidden'); results.innerHTML = ''; }
-    if (btn) { btn.classList.remove('bg-brand-50', 'text-brand-600'); btn.classList.add('bg-gray-100', 'text-gray-500'); }
+    if (btn) { btn.classList.remove('md-on'); btn.setAttribute('aria-expanded', 'false'); }
 }
 
 function onMediaSearchDebounced(q) {
@@ -389,7 +422,7 @@ async function performMediaSearch(q) {
     if (!results) return;
     results.classList.remove('hidden');
     results.style.display = 'flex';
-    results.innerHTML = '<div class="flex justify-center py-10 w-full"><div class="w-8 h-8 border-2 border-brand-100 border-t-brand-500 rounded-full animate-spin"></div></div>';
+    results.innerHTML = '<div class="md-skel w-full"><div class="md-sk"><i></i><span><b></b><b></b></span></div><div class="md-sk"><i></i><span><b></b><b></b></span></div><div class="md-sk"><i></i><span><b></b><b></b></span></div></div>';
     try {
         const safeJson = async (r) => {
             if (!r.ok) { throw new Error('HTTP ' + r.status); }
@@ -406,57 +439,25 @@ async function performMediaSearch(q) {
         const aItems = Array.isArray(audioRes) ? audioRes : [];
         const vItems = Array.isArray(videoRes) ? videoRes : [];
         if (!aItems.length && !vItems.length) {
-            results.innerHTML = `<div class="flex flex-col items-center py-14 text-gray-400 gap-3 w-full">
-                <i class="fas fa-search text-4xl opacity-20"></i>
-                <p class="text-sm font-bold opacity-50">نتیجه‌ای برای «${escHtml(q)}» یافت نشد</p>
-            </div>`;
+            results.innerHTML = `<div class="md-empty w-full"><span class="md-empty-ic"><i class="fas fa-search"></i></span><b>نتیجه‌ای یافت نشد</b><p>برای «${escHtml(q)}» چیزی پیدا نشد.</p></div>`;
             return;
         }
         let html = '';
         if (vItems.length) {
-            html += `<div class="flex items-center gap-2 mb-2">
-                <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:#fee2e2"><i class="fas fa-video text-xs" style="color:#ef4444"></i></div>
-                <h3 class="font-black text-sm text-gray-700">فیلم <span class="font-medium text-gray-400 text-xs">(${vItems.length})</span></h3>
-            </div><div class="flex flex-col gap-2 mb-5">`;
+            html += `<div class="md-label"><i class="fas fa-video"></i>فیلم<span class="md-n">${toFa(vItems.length)}</span></div><div class="md-items md-list">`;
             html += vItems.map(v => {
                 const thumb = v.thumbnail || v._catCover || '';
-                const thumbHtml = thumb
-                    ? `<img src="${safeUrl(thumb)}" class="w-full h-full object-cover">`
-                    : `<div class="w-full h-full flex items-center justify-center" style="background:linear-gradient(135deg,#1e293b,#0f172a)"><i class="fas fa-video text-white/50 text-base"></i></div>`;
                 window._mfTmp['video_' + v.id] = {id:v.id,title:v.title,description:v.description||'',thumbnail:thumb,_catCover:v._catCover||'',embed_url:v.embed_url||''};
-                return `<div${act('click', 'playVideoItem', v.id)} class="bg-white rounded-2xl shadow-sm border border-gray-100 cursor-pointer active:scale-[0.98] transition-all flex items-center gap-3 p-3">
-                    <div class="w-24 h-[54px] bg-white rounded-xl overflow-hidden relative shrink-0">
-                        ${thumbHtml}
-                        <div class="absolute inset-0 bg-black/30 flex items-center justify-center"><div class="w-7 h-7 bg-white/20 rounded-full flex items-center justify-center border border-white/40"><i class="fas fa-play text-white text-xs mr-[-1px]"></i></div></div>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <h4 class="font-bold text-xs text-gray-800 line-clamp-2 leading-snug">${escHtml(v.title)}</h4>
-                        ${v.cat_name ? `<p class="text-[10px] text-gray-400 mt-0.5">${escHtml(v.cat_name)}</p>` : ''}
-                        ${v.publish_date ? `<p class="text-[10px] mt-0.5" style="color:#0d9488">${escHtml(toFa(v.publish_date))}</p>` : ''}
-                    </div>
-                    <i class="fas fa-chevron-left text-gray-300 text-xs shrink-0"></i>
-                </div>`;
+                return _mdVideoItem(v, { sub: v.cat_name, noFav: true });
             }).join('');
             html += '</div>';
         }
         if (aItems.length) {
-            html += `<div class="flex items-center gap-2 mb-2">
-                <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:#ccfbf1"><i class="fas fa-headphones text-xs" style="color:#0d9488"></i></div>
-                <h3 class="font-black text-sm text-gray-700">صوت <span class="font-medium text-gray-400 text-xs">(${aItems.length})</span></h3>
-            </div><div class="flex flex-col gap-2">`;
+            html += `<div class="md-label"><i class="fas fa-headphones"></i>صوت<span class="md-n">${toFa(aItems.length)}</span></div><div class="md-items md-list md-sq">`;
             html += aItems.map(tr => {
                 const coverSrc = tr.cover || tr._catCover || '';
-                const coverInner = coverSrc ? `<img src="${safeUrl(coverSrc)}" class="w-full h-full object-cover">` : `<img src="/img/default-audio.svg" class="w-full h-full object-cover">`;
                 window._mfTmp['audio_' + tr.id] = {id:tr.id,title:tr.title,artist:tr.artist||'',cover:coverSrc,url:tr.url||''};
-                return `<div${act('click', 'openAudioTrackById', tr.id)} class="bg-white rounded-2xl shadow-sm border border-gray-100 cursor-pointer active:scale-[0.98] transition-all flex items-center gap-3 p-3">
-                    <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-gray-100">${coverInner}</div>
-                    <div class="flex-1 min-w-0">
-                        <h4 class="font-bold text-xs text-gray-800 line-clamp-2 leading-snug">${escHtml(tr.title)}</h4>
-                        ${tr.cat_name ? `<p class="text-[10px] text-gray-400 mt-0.5">${escHtml(tr.cat_name)}</p>` : ''}
-                        ${tr.publish_date ? `<p class="text-[10px] mt-0.5" style="color:#0d9488">${escHtml(toFa(tr.publish_date))}</p>` : ''}
-                    </div>
-                    <i class="fas fa-play text-gray-300 text-xs shrink-0"></i>
-                </div>`;
+                return _mdAudioItem(tr, null, { click: 'openAudioTrackById', sub: tr.cat_name, noFav: true });
             }).join('');
             html += '</div>';
         }
@@ -565,43 +566,14 @@ async function loadVideoCategories(parentId, parentName) {
         view.className = _viewClasses('cats') + ' w-full';
         if (_catsWereHidden) view.classList.add('hidden');
         if(cats && cats.length > 0) {
-            const _catGrads = [
-                'linear-gradient(135deg,#e11d48,#9f1239)',
-                'linear-gradient(135deg,#2563eb,#1e3a8a)',
-                'linear-gradient(135deg,#7c3aed,#4c1d95)',
-                'linear-gradient(135deg,#d97706,#92400e)',
-                'linear-gradient(135deg,#0d9488,#134e4a)',
-                'linear-gradient(135deg,#059669,#064e3b)',
-                'linear-gradient(135deg,#db2777,#831843)',
-                'linear-gradient(135deg,#4f46e5,#312e81)',
-            ];
-            view.innerHTML = cats.map((cat, i) => {
-                const grad = _catGrads[i % _catGrads.length];
-                const coverHtml = cat.cover
-                    ? `<img src="${safeUrl(cat.cover)}" class="w-full h-full object-cover">`
-                    : `<div class="w-full h-full flex items-center justify-center" style="background:${grad}"><i class="fas fa-video text-white text-2xl" style="opacity:0.85"></i></div>`;
-                const badge = cat.sub_count > 0 ? `${cat.sub_count} زیردسته` : `${cat.video_count} ویدیو`;
-                const clickAttr = cat.sub_count > 0 ? act('click', 'videoNavToSub', cat.id, act.s(cat.name), cat.video_count) : act('click', 'loadVideoList', cat.id, act.s(cat.name), cat.video_count);
-                if (_mediaViewMode === 'list') return `
-                <div${clickAttr} class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer hover:bg-gray-50 transition-all active:scale-[0.98] flex items-center gap-3 p-3">
-                    <div class="w-20 h-12 rounded-xl overflow-hidden shrink-0 bg-white relative">${coverHtml}</div>
-                    <div class="flex-1 min-w-0"><h3 class="font-black text-xs text-gray-800 line-clamp-1">${escHtml(cat.name)}</h3><p class="text-[10px] text-gray-400 mt-0.5">${badge}</p></div>
-                    <i class="fas fa-chevron-left text-gray-300 text-xs shrink-0"></i>
-                </div>`;
-                const hasFolder = cat.sub_count > 0 ? `<div class="absolute top-2 right-2 bg-white/20 backdrop-blur-sm rounded-lg px-1.5 py-0.5"><i class="fas fa-folder text-white text-[10px] ml-1"></i><span class="text-white text-[9px] font-bold">${cat.sub_count}</span></div>` : '';
-                return `
-                <div${clickAttr} class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer hover:shadow-lg transition-all active:scale-95 flex flex-col">
-                    <div class="w-full aspect-video overflow-hidden relative">
-                        ${coverHtml}${hasFolder}
-                        <div class="absolute inset-0 flex items-center justify-center"><div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/30 shadow-lg"><i class="fas fa-${cat.sub_count>0?'folder-open':'play'} text-white text-lg ${cat.sub_count>0?'':'mr-[-2px]'}"></i></div></div>
-                    </div>
-                    <div class="px-3 py-2"><h3 class="font-black text-xs text-gray-800 line-clamp-1">${escHtml(cat.name)}</h3><p class="text-[10px] text-gray-400 mt-0.5">${badge}</p></div>
-                </div>`;
-            }).join('');
+            view.innerHTML = cats.map(cat => _mdCatHtml({
+                click: cat.sub_count > 0 ? act('click', 'videoNavToSub', cat.id, act.s(cat.name), cat.video_count) : act('click', 'loadVideoList', cat.id, act.s(cat.name), cat.video_count),
+                name: cat.name, cover: cat.cover, kind: 'video', subs: cat.sub_count, count: cat.video_count, unit: 'ویدیو'
+            })).join('');
             const _ownV = _ownItemsOf(_videoNavStack, parentId);
             if (_ownV > 0) view.insertAdjacentHTML('afterbegin', _ownItemsCardHtml('loadVideoList', parentId, parentName, _ownV, 'ویدیوهای همین دسته', 'ویدیو', 'play'));
         } else {
-            view.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-20 text-gray-400 gap-4"><i class="fas fa-film text-5xl opacity-20"></i><p class="text-sm font-bold opacity-50">دسته‌بندی‌ای وجود ندارد</p></div>`;
+            view.innerHTML = _mdEmpty('fa-film', 'دسته‌بندی‌ای وجود ندارد', '', 'col-span-full');
         }
     } catch(e) {
         if(view) view.innerHTML = loadErrorHtml(['loadVideoCategories', _pidArg(parentId), act.s(parentName)], 'خطا در بارگذاری', 'col-span-full');
@@ -615,11 +587,11 @@ function _ownItemsOf(stack, parentId) {
     return (top && top.id == parentId) ? (Number(top.own) || 0) : 0;
 }
 function _ownItemsCardHtml(loader, catId, catName, own, label, unit, icon) {
-    return `<div${act('click', loader, catId, act.s(catName), own)} class="col-span-full bg-white rounded-2xl shadow-sm border border-brand-100 cursor-pointer hover:bg-gray-50 transition-all active:scale-[0.98] flex items-center gap-3 p-3">
-        <div class="w-10 h-10 rounded-xl bg-brand-50 flex items-center justify-center shrink-0"><i class="fas fa-${icon} text-brand-600"></i></div>
-        <div class="flex-1 min-w-0"><h3 class="font-black text-xs text-gray-800 line-clamp-1">${label}</h3><p class="text-[10px] text-gray-400 mt-0.5">${own} ${unit}</p></div>
-        <i class="fas fa-chevron-left text-gray-300 text-xs shrink-0"></i>
-    </div>`;
+    return `<button type="button"${act('click', loader, catId, act.s(catName), own)} class="md-row md-own col-span-full">
+        <span class="md-own-ic"><i class="fas fa-${icon}"></i></span>
+        <span class="md-tx"><b class="md-t">${label}</b><span class="md-n">${toFa(own)} ${unit}</span></span>
+        <i class="fas fa-chevron-left md-go"></i>
+    </button>`;
 }
 
 function videoNavToSub(catId, catName, own) {
@@ -648,7 +620,7 @@ async function loadVideoList(categoryId, title, count) {
     const _vCatsHdr = document.getElementById('video-cats-header');
     if(_vCatsHdr) { _vCatsHdr.classList.add('hidden'); _vCatsHdr.classList.remove('flex'); }
     document.getElementById('video-cat-title').textContent = title;
-    document.getElementById('video-count-badge').textContent = count > 0 ? `${count} ویدیو` : '';
+    document.getElementById('video-count-badge').textContent = count > 0 ? `${toFa(count)} ویدیو` : '';
     if(list) list.innerHTML = '';
 
     try {
@@ -657,12 +629,10 @@ async function loadVideoList(categoryId, title, count) {
         videoCachedItems = items;
 
         if(items && items.length > 0) {
+            document.getElementById('video-count-badge').textContent = `${toFa(items.length)} ویدیو`;
             _renderVideoItems();
         } else {
-            list.innerHTML = `<div class="flex flex-col items-center justify-center py-16 text-gray-400 gap-3">
-                <i class="fas fa-video text-4xl opacity-20"></i>
-                <p class="text-xs font-bold opacity-50">هیچ ویدیویی در این دسته وجود ندارد</p>
-            </div>`;
+            list.innerHTML = _mdEmpty('fa-video', 'هیچ ویدیویی در این دسته وجود ندارد');
         }
     } catch(e) {
         if(list) list.innerHTML = loadErrorHtml(['loadVideoList', Number(categoryId), act.s(title), Number(count) || 0], 'خطا در بارگذاری');
@@ -689,9 +659,17 @@ function _openVideoPlayer(item) {
     const playerView = document.getElementById('video-player-view');
     if(playerView) { playerView.classList.remove('hidden'); playerView.classList.add('flex'); }
 
+    _vpCur = item;
     document.getElementById('video-player-title').textContent = item.title;
     document.getElementById('video-aparat-iframe').src = item.embed_url;
     if (typeof trackView === 'function') trackView('media', 'video', item.id, item.title);
+
+    // تاریخ، علاقه‌مندی و اشتراک‌گذاری زیر پخش‌کننده
+    window._mfTmp['video_' + item.id] = window._mfTmp['video_' + item.id] || {id: item.id, title: item.title, description: item.description || '', thumbnail: item.thumbnail || '', _catCover: item._catCover || '', embed_url: item.embed_url || ''};
+    const dateEl = document.getElementById('video-player-date');
+    if (dateEl) dateEl.textContent = item.publish_date ? toFa(item.publish_date) : '';
+    const actEl = document.getElementById('video-player-actions');
+    if (actEl) actEl.innerHTML = _mdFavBtn('video', item.id) + `<button type="button" class="md-fav" aria-label="اشتراک‌گذاری" title="اشتراک‌گذاری"${act('click', 'shareCurrentVideo')}><i class="fas fa-share-alt"></i></button>`;
 
     const descEl = document.getElementById('video-player-desc');
     if(item.description && item.description.trim()) {
@@ -700,6 +678,7 @@ function _openVideoPlayer(item) {
     } else {
         descEl.classList.add('hidden');
     }
+    _renderVideoRelated(item);
     // اسکرول لیست/دسته‌های قبلی نباید پخش‌کننده را پایین نگه دارد
     const sc = playerView && playerView.closest('.overflow-y-auto');
     if (sc) sc.scrollTop = 0;
@@ -711,52 +690,13 @@ function _renderVideoItems(pairs) {
     const items = pairs || videoCachedItems.map((v, i) => ({v, i}));
     list.className = _viewClasses('items') + ' w-full';
     if (!items.length) {
-        list.innerHTML = `<div class="flex flex-col items-center justify-center py-10 text-gray-400 gap-2"><i class="fas fa-calendar-times text-3xl opacity-20"></i><p class="text-xs font-bold opacity-50">ویدیویی در این تاریخ وجود ندارد</p></div>`;
+        list.innerHTML = _mdEmpty('fa-calendar-times', 'ویدیویی در این تاریخ وجود ندارد');
         return;
     }
-    const playBtn = `<div class="absolute inset-0 bg-black/30 flex items-center justify-center"><div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center border border-white/40"><i class="fas fa-play text-white text-sm mr-[-1px]"></i></div></div>`;
     list.innerHTML = items.map(({v}) => {
-        const catCover = v._catCover || '';
         const thumb = v.thumbnail || v._catCover || '';
-        const errAttr = act('error', '_videoImgErr', act.el, act.s(catCover));
-        const thumbHtml = thumb ? `<img src="${safeUrl(thumb)}"${errAttr} class="w-full h-full object-cover opacity-90">` : `<div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center"><i class="fas fa-video text-white/50 text-2xl"></i></div>`;
         window._mfTmp['video_' + v.id] = {id: v.id, title: v.title, description: v.description||'', thumbnail: thumb, _catCover: v._catCover||'', embed_url: v.embed_url||''};
-        const isFav = _isFav('video', v.id);
-        const favBtn = `<button class="mf-btn shrink-0 w-8 h-8 flex items-center justify-center rounded-full hover:bg-red-50 transition-colors" data-ftype="video" data-fid="${v.id}"${act('click', 'toggleMediaFav', 'video', act.s(v.id))} data-stop>${isFav ? '<i class="fas fa-heart text-red-500 text-sm"></i>' : '<i class="far fa-heart text-gray-300 text-sm"></i>'}</button>`;
-        const dateStr = v.publish_date ? `<p class="text-[10px] text-gray-400 mt-0.5">${escHtml(toFa(v.publish_date))}</p>` : '';
-        if (_mediaViewMode === 'grid') return `
-        <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer hover:shadow-lg transition-all active:scale-95 flex flex-col">
-            <div${act('click', 'playVideoItem', v.id)} class="w-full aspect-video bg-white overflow-hidden relative">${thumbHtml}${playBtn}</div>
-            <div class="px-2 py-2 flex flex-col gap-0.5">
-                <div class="flex items-start gap-1">
-                    <h4${act('click', 'playVideoItem', v.id)} class="font-bold text-[11px] text-gray-800 line-clamp-2 leading-snug flex-1">${escHtml(v.title)}</h4>
-                    ${favBtn}
-                </div>
-                ${dateStr}
-            </div>
-        </div>`;
-        if (_mediaViewMode === 'large') return `
-        <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer hover:shadow-md transition-all active:scale-[0.98] flex flex-col">
-            <div${act('click', 'playVideoItem', v.id)} class="w-full aspect-video bg-white overflow-hidden relative">${thumbHtml}${playBtn}</div>
-            <div class="p-3 flex items-start gap-2">
-                <div${act('click', 'playVideoItem', v.id)} class="flex-1 min-w-0">
-                    <h4 class="font-bold text-sm text-gray-800 line-clamp-2 leading-snug">${escHtml(v.title)}</h4>
-                    ${v.description ? `<p class="text-[11px] text-gray-400 mt-1 line-clamp-2">${escHtml(v.description)}</p>` : ''}
-                    ${dateStr}
-                </div>
-                ${favBtn}
-            </div>
-        </div>`;
-        return `
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex gap-3 cursor-pointer hover:bg-gray-50 transition active:scale-[0.98] items-center">
-            <div${act('click', 'playVideoItem', v.id)} class="w-28 h-[63px] bg-white rounded-xl overflow-hidden relative shadow-sm shrink-0">${thumbHtml}${playBtn}</div>
-            <div${act('click', 'playVideoItem', v.id)} class="flex-1 min-w-0">
-                <h4 class="font-bold text-xs text-gray-800 line-clamp-2 leading-snug">${escHtml(v.title)}</h4>
-                ${v.description ? `<p class="text-[10px] text-gray-400 mt-0.5 line-clamp-1">${escHtml(v.description)}</p>` : ''}
-                ${dateStr}
-            </div>
-            ${favBtn}
-        </div>`;
+        return _mdVideoItem(v);
     }).join('');
 }
 
@@ -952,31 +892,11 @@ async function initGallery() {
 }
 
 function _renderGalleryCatGrid(cats, view, onClickFn) {
-    view.className = _viewClasses('cats') + ' w-full';
-    const colors = ['from-teal-400 to-teal-600','from-emerald-400 to-emerald-600','from-cyan-400 to-cyan-600','from-blue-400 to-blue-600','from-violet-400 to-violet-600','from-rose-400 to-rose-600','from-amber-400 to-amber-600','from-pink-400 to-pink-600'];
-    view.innerHTML = cats.map((cat, i) => {
-        const grad = colors[i % colors.length];
-        const coverHtml = cat.cover ? `<img src="${safeUrl(cat.cover)}" class="w-full h-full object-cover">` : `<div class="w-full h-full bg-gradient-to-br ${grad} flex items-center justify-center"><i class="fas fa-images text-white text-3xl opacity-80"></i></div>`;
-        const badgeText = cat.sub_count > 0 ? `${cat.sub_count} زیردسته` : `${cat.photo_count} تصویر`;
-        if (_mediaViewMode === 'list') return `
-        <div${onClickFn(cat)} class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer hover:bg-gray-50 transition-all active:scale-[0.98] flex items-center gap-3 p-3">
-            <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-gray-100">${coverHtml}</div>
-            <div class="flex-1 min-w-0"><h3 class="font-bold text-xs text-gray-800 line-clamp-1">${escHtml(cat.name)}</h3><p class="text-[10px] text-gray-400 mt-0.5">${badgeText}</p></div>
-            <i class="fas fa-chevron-left text-gray-300 text-xs shrink-0"></i>
-        </div>`;
-        const hasFolder = cat.sub_count > 0 ? `<div class="absolute top-2 right-2 bg-white/20 backdrop-blur-sm rounded-lg px-1.5 py-0.5"><i class="fas fa-folder text-white text-[10px] ml-1"></i><span class="text-white text-[9px] font-bold">${cat.sub_count}</span></div>` : '';
-        const aspectClass = _mediaViewMode === 'large' ? 'aspect-video' : 'aspect-square';
-        return `
-        <div${onClickFn(cat)} class="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer hover:shadow-lg transition-all active:scale-95 flex flex-col">
-            <div class="w-full ${aspectClass} overflow-hidden relative">
-                ${coverHtml}${hasFolder}
-                <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent p-3">
-                    <h3 class="font-black text-xs text-white line-clamp-1">${escHtml(cat.name)}</h3>
-                    <p class="text-[10px] text-white/70 mt-0.5">${badgeText}</p>
-                </div>
-            </div>
-        </div>`;
-    }).join('');
+    // آلبوم‌ها کارت‌های جلددار هستند؛ حالت «فهرستی» هم شبکهٔ دوستونه می‌گیرد، «بزرگ» تک‌ستونه
+    view.className = 'md-cats ' + (_mediaViewMode === 'large' ? 'md-large' : 'md-grid') + ' md-sq w-full';
+    view.innerHTML = cats.map(cat => _mdCatHtml({
+        click: onClickFn(cat), name: cat.name, cover: cat.cover, kind: 'photo', subs: cat.sub_count, count: cat.photo_count, unit: 'تصویر'
+    })).join('');
 }
 
 async function loadGalleryCategories(parentId, parentName) {
@@ -1012,10 +932,7 @@ async function loadGalleryCategories(parentId, parentName) {
             const _ownG = _ownItemsOf(_galleryNavStack, parentId);
             if (_ownG > 0) view.insertAdjacentHTML('afterbegin', _ownItemsCardHtml('loadGalleryPhotos', parentId, parentName, _ownG, 'عکس‌های همین دسته', 'تصویر', 'images'));
         } else if(parentId == null) {
-            view.innerHTML = `<div class="col-span-2 flex flex-col items-center justify-center py-20 text-gray-400 gap-4">
-                <i class="fas fa-images text-5xl opacity-20"></i>
-                <p class="text-sm font-bold opacity-50">دسته‌بندی‌ای وجود ندارد</p>
-            </div>`;
+            view.innerHTML = _mdEmpty('fa-images', 'دسته‌بندی‌ای وجود ندارد', '', 'col-span-full');
         } else {
             // داخل دسته هستیم ولی زیردسته ندارد — view را خالی کن
             view.innerHTML = '';
@@ -1033,19 +950,14 @@ async function loadGalleryCategories(parentId, parentName) {
                     wrapper.style.cssText = 'grid-column: 1 / -1; width: 100%;';
                     if(cats && cats.length > 0) {
                         const lbl = document.createElement('div');
-                        lbl.className = 'text-xs font-bold text-gray-500 px-1 mb-2 mt-4';
+                        lbl.className = 'md-label';
                         lbl.textContent = 'تصاویر این دسته';
                         wrapper.appendChild(lbl);
                     }
                     const grid = document.createElement('div');
                     grid.className = _viewClasses('photos') + ' w-full';
                     galleryCurrentPhotos = parentPhotos;
-                    grid.innerHTML = parentPhotos.map((ph, idx) =>
-                        `<div${act('click', 'openGalleryImage', idx)} class="aspect-square rounded-xl overflow-hidden bg-gray-100 cursor-pointer relative group shadow-sm">
-                            <img src="${safeUrl(ph.image)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200"></div>
-                        </div>`
-                    ).join('');
+                    grid.innerHTML = parentPhotos.map(_mdPhotoHtml).join('');
                     wrapper.appendChild(grid);
                     view.appendChild(wrapper);
                 }
@@ -1071,9 +983,11 @@ async function loadGalleryPhotos(categoryId, title, count) {
     const grid = document.getElementById('gallery-photos-grid');
 
     if(catsView) catsView.classList.add('hidden');
+    const _gCatsHdr = document.getElementById('gallery-cats-header');
+    if(_gCatsHdr) { _gCatsHdr.classList.add('hidden'); _gCatsHdr.classList.remove('flex'); }
     if(photosView) { photosView.classList.remove('hidden'); photosView.classList.add('flex'); }
     document.getElementById('gallery-category-title').textContent = title;
-    document.getElementById('gallery-photo-count').textContent = count > 0 ? `${count} تصویر` : '';
+    document.getElementById('gallery-photo-count').textContent = count > 0 ? `${toFa(count)} تصویر` : '';
     if(grid) grid.innerHTML = '';
 
     try {
@@ -1081,10 +995,11 @@ async function loadGalleryPhotos(categoryId, title, count) {
         galleryCurrentPhotos = photos;
 
         if(photos && photos.length > 0) {
+            document.getElementById('gallery-photo-count').textContent = `${toFa(photos.length)} تصویر`;
             _reRenderGalleryPhotos();
         } else {
             grid.className = _viewClasses('photos') + ' w-full';
-            grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-16 text-gray-400 gap-3"><i class="fas fa-image text-4xl opacity-20"></i><p class="text-xs font-bold opacity-50">هیچ تصویری در این دسته وجود ندارد</p></div>`;
+            grid.innerHTML = _mdEmpty('fa-image', 'هیچ تصویری در این دسته وجود ندارد', '', 'col-span-full');
         }
     } catch(e) {
         if(grid) { grid.className = _viewClasses('photos') + ' w-full'; grid.innerHTML = loadErrorHtml(['loadGalleryPhotos', Number(categoryId), act.s(title), Number(count) || 0], 'خطا در بارگذاری', 'col-span-full'); }
@@ -1387,38 +1302,17 @@ async function loadAudioCategories(parentId, parentName) {
         _audioCatsLoaded = true;
 
         const _acatsHidden = view.classList.contains('hidden');   // کاربر مستقیم به پلی‌لیست رفته؟ دسته‌ها نمایان نشوند
-        view.className = _viewClasses('cats') + ' w-full';
+        view.className = _viewClasses('cats', 'sq') + ' w-full';
         if (_acatsHidden) view.classList.add('hidden');
         if(cats && cats.length > 0) {
-            const colors = ['from-brand-500 to-brand-700','from-violet-500 to-violet-700','from-rose-500 to-rose-700','from-amber-500 to-amber-700','from-emerald-500 to-emerald-700','from-blue-500 to-blue-700','from-pink-500 to-pink-700','from-teal-500 to-teal-700'];
-            view.innerHTML = cats.map((cat, i) => {
-                const grad = colors[i % colors.length];
-                const coverHtml = cat.cover ? `<img src="${safeUrl(cat.cover)}" class="w-full h-full object-cover">` : `<img src="/img/default-audio.svg" class="w-full h-full object-cover">`;
-                const badge = cat.sub_count > 0 ? `${cat.sub_count} زیردسته` : `${cat.track_count} صوت`;
-                const clickAttr = cat.sub_count > 0 ? act('click', 'audioNavToSub', cat.id, act.s(cat.name), cat.track_count) : act('click', 'loadAudioPlaylist', cat.id, act.s(cat.name), cat.track_count);
-                if (_mediaViewMode === 'list') return `
-                <div${clickAttr} class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer hover:bg-gray-50 transition-all active:scale-[0.98] flex items-center gap-3 p-3">
-                    <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-gray-100">${coverHtml}</div>
-                    <div class="flex-1 min-w-0"><h3 class="font-bold text-xs text-gray-800 line-clamp-1">${escHtml(cat.name)}</h3><p class="text-[10px] text-gray-400 mt-0.5">${badge}</p></div>
-                    <i class="fas fa-chevron-left text-gray-300 text-xs shrink-0"></i>
-                </div>`;
-                const hasFolder = cat.sub_count > 0 ? `<div class="absolute top-2 right-2 bg-white/20 backdrop-blur-sm rounded-lg px-1.5 py-0.5"><i class="fas fa-folder text-white text-[10px] ml-1"></i><span class="text-white text-[9px] font-bold">${cat.sub_count}</span></div>` : '';
-                const aspectClass = _mediaViewMode === 'large' ? 'aspect-video' : 'aspect-square';
-                return `
-                <div${clickAttr} class="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100 cursor-pointer hover:shadow-lg transition-all active:scale-95 flex flex-col">
-                    <div class="w-full ${aspectClass} overflow-hidden relative">
-                        ${coverHtml}${hasFolder}
-                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent p-3">
-                            <h3 class="font-black text-xs text-white line-clamp-1">${escHtml(cat.name)}</h3>
-                            <p class="text-[10px] text-white/70 mt-0.5">${badge}</p>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
+            view.innerHTML = cats.map(cat => _mdCatHtml({
+                click: cat.sub_count > 0 ? act('click', 'audioNavToSub', cat.id, act.s(cat.name), cat.track_count) : act('click', 'loadAudioPlaylist', cat.id, act.s(cat.name), cat.track_count),
+                name: cat.name, cover: cat.cover, kind: 'audio', subs: cat.sub_count, count: cat.track_count, unit: 'صوت'
+            })).join('');
             const _ownA = _ownItemsOf(_audioNavStack, parentId);
             if (_ownA > 0) view.insertAdjacentHTML('afterbegin', _ownItemsCardHtml('loadAudioPlaylist', parentId, parentName, _ownA, 'صوت‌های همین دسته', 'صوت', 'headphones'));
         } else {
-            view.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-20 text-gray-400 gap-4"><i class="fas fa-headphones text-5xl opacity-20"></i><p class="text-sm font-bold opacity-50">دسته‌بندی صوتی وجود ندارد</p></div>`;
+            view.innerHTML = _mdEmpty('fa-headphones', 'دسته‌بندی صوتی وجود ندارد', '', 'col-span-full');
         }
     } catch(e) {
         if(view) view.innerHTML = loadErrorHtml(['loadAudioCategories', _pidArg(parentId), act.s(parentName)], 'خطا در بارگذاری', 'col-span-full');
@@ -1492,12 +1386,7 @@ async function setAudioSort(sort) {
     if (dd) dd.classList.add('hidden');
     const label = document.getElementById('audio-sort-label');
     if (label) label.textContent = sort === 'date' ? 'تاریخ' : 'ترتیب';
-    document.querySelectorAll('.audio-sort-option').forEach(btn => {
-        const active = btn.dataset.sort === sort;
-        btn.classList.toggle('text-brand-600', active);
-        btn.classList.toggle('bg-brand-50', active);
-        btn.classList.toggle('text-gray-600', !active);
-    });
+    document.querySelectorAll('.audio-sort-option').forEach(btn => btn.classList.toggle('on', btn.dataset.sort === sort));
     if (_currentAudioCatId) await withoutHistory(() => loadAudioPlaylist(_currentAudioCatId, document.getElementById('audio-cat-title').textContent, 0));
 }
 
@@ -1773,12 +1662,7 @@ async function setVideoSort(sort) {
     if (dd) dd.classList.add('hidden');
     const label = document.getElementById('video-sort-label');
     if (label) label.textContent = sort === 'date' ? 'تاریخ' : 'ترتیب';
-    document.querySelectorAll('.video-sort-option').forEach(btn => {
-        const active = btn.dataset.sort === sort;
-        btn.classList.toggle('text-brand-600', active);
-        btn.classList.toggle('bg-brand-50', active);
-        btn.classList.toggle('text-gray-600', !active);
-    });
+    document.querySelectorAll('.video-sort-option').forEach(btn => btn.classList.toggle('on', btn.dataset.sort === sort));
     if (_currentVideoCatId) await withoutHistory(() => loadVideoList(_currentVideoCatId, document.getElementById('video-cat-title').textContent, 0));
 }
 
@@ -1788,15 +1672,8 @@ async function loadAudioPlaylist(categoryId, title, count) {
     _currentAudioCatId = categoryId;
     if (_mediaViewMode !== 'list') {
         _mediaViewMode = 'list';
-        localStorage.setItem('mediaViewMode', 'list');
-        const iconEl = document.getElementById('view-mode-icon');
-        if (iconEl) iconEl.className = 'fas fa-list text-sm';
-        document.querySelectorAll('.view-mode-option').forEach(btn => {
-            const active = btn.dataset.mode === 'list';
-            btn.classList.toggle('text-brand-600', active);
-            btn.classList.toggle('bg-brand-50', active);
-            btn.classList.toggle('text-gray-600', !active);
-        });
+        try { localStorage.setItem('mediaViewMode', 'list'); } catch (e) {}
+        _syncViewModeUi();
     }
     setMediaLoading(true);
     const catsView = document.getElementById('audio-categories-view');
@@ -1810,7 +1687,7 @@ async function loadAudioPlaylist(categoryId, title, count) {
     const _hdrBar = document.getElementById('audio-playlist-header-bar');
     if(_hdrBar) _hdrBar.classList.remove('hidden');
     document.getElementById('audio-cat-title').textContent = title;
-    document.getElementById('audio-track-count').textContent = count > 0 ? `${count} صوت` : '';
+    document.getElementById('audio-track-count').textContent = count > 0 ? `${toFa(count)} صوت` : '';
     if(list) list.innerHTML = '';
 
     try {
@@ -1819,14 +1696,12 @@ async function loadAudioPlaylist(categoryId, title, count) {
         audioBrowseTracks = tracks;
 
         if(tracks && tracks.length > 0) {
+            document.getElementById('audio-track-count').textContent = `${toFa(tracks.length)} صوت`;
             renderAudioTrackList();
             // اگر صوتی در حال پخش (یا مکث) است همان بماند؛ وگرنه اولین قطعه بارگذاری می‌شود (بدون پخش)
             if (!_audioBusy()) { audioCurrentTracks = tracks; selectAudioTrack(0, false); }
         } else {
-            list.innerHTML = `<div class="flex flex-col items-center justify-center py-16 text-gray-400 gap-3">
-                <i class="fas fa-music text-4xl opacity-20"></i>
-                <p class="text-xs font-bold opacity-50">هیچ فایل صوتی در این دسته وجود ندارد</p>
-            </div>`;
+            list.innerHTML = _mdEmpty('fa-music', 'هیچ فایل صوتی در این دسته وجود ندارد');
         }
     } catch(e) {
         if(list) list.innerHTML = loadErrorHtml(['loadAudioPlaylist', Number(categoryId), act.s(title), Number(count) || 0], 'خطا در بارگذاری');
@@ -1839,43 +1714,14 @@ function renderAudioTrackList(pairs) {
     const items = pairs || audioBrowseTracks.map((tr, i) => ({tr, i}));
     const _sameQueue = audioBrowseTracks === audioCurrentTracks;
     if (!items.length) {
-        list.innerHTML = `<div class="flex flex-col items-center justify-center py-10 text-gray-400 gap-2"><i class="fas fa-calendar-times text-3xl opacity-20"></i><p class="text-xs font-bold opacity-50">صوتی در این تاریخ وجود ندارد</p></div>`;
+        list.innerHTML = _mdEmpty('fa-calendar-times', 'صوتی در این تاریخ وجود ندارد');
         return;
     }
-    list.className = _viewClasses('items') + ' w-full';
+    list.className = _viewClasses('items', 'sq') + ' w-full';
     list.innerHTML = items.map(({tr, i: idx}) => {
-        const isActive = _sameQueue && idx === audioCurrentIndex;
-        const activeCls = isActive ? 'bg-brand-50 border border-brand-100' : 'bg-white border border-gray-100 hover:bg-gray-50';
         const coverSrc = tr.cover || tr._catCover || '';
-        const coverInner = coverSrc ? `<img src="${safeUrl(coverSrc)}" class="w-full h-full object-cover">` : `<img src="/img/default-audio.svg" class="w-full h-full object-cover">`;
-        const activeOverlay = isActive ? `<div class="absolute inset-0 bg-brand-600/40 flex items-center justify-center"><i class="fas fa-volume-up text-white text-xs animate-pulse"></i></div>` : '';
         window._mfTmp['audio_' + tr.id] = {id: tr.id, title: tr.title, artist: tr.artist||'', cover: coverSrc, url: tr.url||''};
-        const isFav = _isFav('audio', tr.id);
-        const favBtn = `<button class="mf-btn shrink-0 w-7 h-7 flex items-center justify-center rounded-full hover:bg-red-50 transition-colors" data-ftype="audio" data-fid="${tr.id}"${act('click', 'toggleMediaFav', 'audio', act.s(tr.id))} data-stop>${isFav ? '<i class="fas fa-heart text-red-500 text-xs"></i>' : '<i class="far fa-heart text-gray-300 text-xs"></i>'}</button>`;
-        const dateStr = tr.publish_date ? escHtml(toFa(tr.publish_date)) : '';
-        if (_mediaViewMode === 'grid') return `
-        <div id="audio-track-item-${idx}"${act('click', 'selectAudioBrowseTrack', idx)} class="${activeCls} rounded-2xl cursor-pointer transition-all active:scale-95 overflow-hidden shadow-sm flex flex-col relative">
-            <div class="w-full aspect-square overflow-hidden relative bg-gray-100 flex items-center justify-center">${coverInner}${activeOverlay}</div>
-            <div class="p-2 flex flex-col gap-1">
-                <div class="flex items-start gap-1">
-                    <h4 class="font-bold text-[10px] ${isActive?'text-brand-700':'text-gray-800'} line-clamp-2 leading-snug flex-1">${escHtml(tr.title)}</h4>
-                    ${favBtn}
-                </div>
-                ${dateStr ? `<p class="text-[10px] ${isActive?'text-brand-400':'text-gray-400'}">${dateStr}</p>` : ''}
-            </div>
-        </div>`;
-        const coverSize = _mediaViewMode === 'large' ? 'w-16 h-16' : 'w-11 h-11';
-        return `
-        <div id="audio-track-item-${idx}"${act('click', 'selectAudioBrowseTrack', idx)}
-            class="flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-all active:scale-[0.98] ${activeCls} shadow-sm">
-            <div class="${coverSize} rounded-xl overflow-hidden shrink-0 bg-gray-100 flex items-center justify-center relative">${coverInner}${activeOverlay}</div>
-            <div class="flex-1 min-w-0">
-                <h4 class="font-bold text-xs ${isActive?'text-brand-700':'text-gray-800'} line-clamp-1">${escHtml(tr.title)}</h4>
-                ${tr.artist ? `<p class="text-[10px] ${isActive?'text-brand-500':'text-gray-400'} mt-0.5">${escHtml(tr.artist)}</p>` : ''}
-                ${dateStr ? `<p class="text-[10px] ${isActive?'text-brand-400':'text-gray-400'} mt-0.5">${dateStr}</p>` : ''}
-            </div>
-            ${favBtn}
-        </div>`;
+        return _mdAudioItem(tr, idx, { active: _sameQueue && idx === audioCurrentIndex });
     }).join('');
 }
 
@@ -1895,13 +1741,13 @@ function selectAudioTrack(idx, autoPlay) {
 
     const coverEl = document.getElementById('audio-player-cover');
     if(coverEl) {
-        const coverSrc = tr.cover || tr._catCover || '';
-        coverEl.innerHTML = `<img src="${safeUrl(coverSrc) || '/img/default-audio.svg'}" class="w-full h-full object-cover">`;
+        const coverSrc = safeUrl(tr.cover || tr._catCover || '');
+        coverEl.innerHTML = coverSrc ? `<img src="${coverSrc}" alt=""${act('error', '_mdImgErr', act.el, 'audio')}>` : '<i class="fas fa-headphones"></i>';
     }
 
     // Reset progress
     const prog = document.getElementById('audio-progress');
-    if(prog) prog.value = 0;
+    if(prog) { prog.value = 0; prog.style.setProperty('--p', '0%'); }
     document.getElementById('audio-current-time').textContent = '۰:۰۰';
     document.getElementById('audio-duration').textContent = '۰:۰۰';
 
@@ -1924,7 +1770,7 @@ function onAudioTimeUpdate() {
     if(!audioEl || !audioEl.duration) return;
     const pct = (audioEl.currentTime / audioEl.duration) * 100;
     const prog = document.getElementById('audio-progress');
-    if(prog) prog.value = pct;
+    if(prog) { prog.value = pct; prog.style.setProperty('--p', pct + '%'); }
     document.getElementById('audio-current-time').textContent = formatAudioTime(audioEl.currentTime);
 }
 
@@ -1945,7 +1791,7 @@ function onAudioEnded() {
 function updatePlayBtn(playing) {
     const icon = document.getElementById('audio-play-icon');
     if(!icon) return;
-    icon.className = playing ? 'fas fa-pause text-xl' : 'fas fa-play text-xl mr-0.5';
+    icon.className = playing ? 'fas fa-pause' : 'fas fa-play';
 }
 
 function toggleAudioPlay() {
@@ -1957,6 +1803,8 @@ function toggleAudioPlay() {
 
 function seekAudio(val) {
     const el = getAudioEl();
+    const prog = document.getElementById('audio-progress');
+    if (prog) prog.style.setProperty('--p', val + '%');
     if(!el.duration) return;
     el.currentTime = (val / 100) * el.duration;
 }
@@ -1974,13 +1822,9 @@ function setAudioSpeed(speed) {
     const el = getAudioEl();
     el.playbackRate = speed;
     document.querySelectorAll('.audio-speed-btn').forEach(btn => {
-        const s = parseFloat(btn.dataset.speed);
-        btn.className = btn.className.replace(/bg-\w+-\d+ text-\w+-\d+/g, '').trim();
-        if(s === speed) {
-            btn.className = 'audio-speed-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-brand-100 text-brand-700 transition';
-        } else {
-            btn.className = 'audio-speed-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-gray-100 text-gray-500 hover:bg-brand-50 hover:text-brand-600 transition';
-        }
+        const on = parseFloat(btn.dataset.speed) === speed;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 }
 

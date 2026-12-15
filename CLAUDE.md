@@ -461,6 +461,17 @@ showWPSingleView(postId)   // نمایش پست منفرد
 
 ---
 
+## رسانه (طراحی تازه)
+
+همان سیستم طراحی خانه/کتابخانه (توکن‌های `--hx-*`)، پیشوند `md-` (`#screen-media` و `#audio-single-screen`؛ استایل در `app.css`، دسکتاپ فقط `desktop.css`).
+
+- **هدر:** `.hx-top.md-head` (بازگشت، عنوان، جستجو، منوی نمای دسته‌ها) + تب‌ها `hx-tabs.md-tabs`؛ زیرهدر هر نما `.md-sh` (بازگشت گرد، عنوان، `.md-count`، `.md-chip`/`.md-chip-rose`، منوی `.md-menu`).
+- **فهرست‌ها:** کانتینر `.md-cats` / `.md-items` + یکی از `md-list|md-grid|md-large` (حالت نما، `_mediaViewMode` و `_viewClasses`) و `md-sq` برای جلد مربع. سازنده‌های مشترک در media.js: `_mdCatHtml`، `_mdVideoItem`، `_mdAudioItem`، `_mdPhotoHtml`، `_ownItemsCardHtml`، `_mdFavBtn`، `_mdEmpty`. بدون جلد → جایگزین پالتی `_mdPh(kind)`؛ خطای تصویر `_mdImgErr` (و `_videoImgErr` برای جلد دسته؛ `onerror` باید در `setTimeout` بنشیند وگرنه در همان رویداد دوباره اجرا می‌شود). تعداد با `toFa` در pill.
+- **اسکلت بارگذاری:** `setMediaLoading` → `#media-loading.md-skel` + کلاس `md-loading` روی `#screen-media`. قاعدهٔ `:is(#screen-media,#audio-single-screen) .hidden{display:none!important}` چون JS هم‌زمان `hidden` و `flex` می‌گذارد.
+- **پلیر صوت:** `#audio-player-card.md-ap`؛ پرشدگی نوار با متغیر `--p` (`onAudioTimeUpdate/seekAudio`)؛ شناسه‌ها (`#audio-player-title`، `#audio-play-btn`، `#audio-progress` …) را که nowplaying.js به آن‌ها وابسته است نگه دارید.
+- **ویدیو:** نمای پخش = `.md-sh` + `.md-vp` (۲۰px) + کارت `.md-vmeta` (تاریخ، اشتراک `shareCurrentVideo`، ♡) + «ویدیوهای بعدی» (`_renderVideoRelated`).
+- **دسکتاپ:** هدر تک‌ردیفی (`.md-bar{display:contents}`)، شبکهٔ ۲–۳ ستونی، پلیر صوت چسبان کنار فهرست (≥۱۰۲۴).
+
 ## فناوری‌های Frontend
 
 ```
@@ -627,7 +638,7 @@ JWT_SECRET=...
 - `tailwind.config.js` فایل‌های `actions.js` و `dist/actions.min.js` را از content کنار می‌گذارد (فقط نام رویداد
   دارند، نه کلاس؛ وگرنه کلاس `.blur` ساخته می‌شود).
 - `public/sw.js`: بسته‌های JS پیش‌کش نمی‌شوند (network-first و بعد کش در اولین بارگذاری)؛ با تغییر پوستهٔ اپ
-  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v68).
+  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v69).
 
 **قاعده:** هیچ داده‌ای از API نباید بدون `escHtml` وارد `innerHTML` شود. sanitizer
 سمت سرور یک blacklist است و به‌تنهایی کافی نیست.

@@ -471,47 +471,57 @@ body.global-dark #screen-library > .lb-head { background: rgba(15, 23, 42, .92) 
 /* =====================================================================
    رسانه
    ===================================================================== */
-#screen-media > header { padding-top: 14px !important; padding-bottom: 14px !important; gap: 12px; }
-#screen-media > header > div { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
-#screen-media > header > div:first-child { padding-top: 0 !important; padding-bottom: 0 !important; }
-#screen-media > header h1 { text-align: right !important; }
-#screen-media > header > div:nth-child(2) { max-width: 560px; margin-bottom: 0 !important; padding: 5px !important; border-radius: 15px !important; }
-#screen-media > header > div:nth-child(2) > button { padding-top: 9px !important; padding-bottom: 9px !important; font-size: 13.5px !important; border-radius: 11px !important; }
-#screen-media > header > div:nth-child(2) > button:not(.bg-white):hover { color: #475569 !important; }
-#media-search-bar { max-width: 720px; padding-bottom: 0 !important; }
-#audio-playlist-header-bar { padding: 12px var(--gut) !important; }
-#screen-media > .overflow-y-auto { padding: 28px var(--gut) 64px !important; }
+#screen-media { background: var(--hx-paper) !important; }
+/* سربرگ: یک ردیف (بازگشت، عنوان، تب‌ها، جستجو، نمایش)؛ نوار جستجو زیرش تمام‌عرض */
+#screen-media > .md-head {
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 12px;
+    min-height: 76px; padding: 14px var(--gut) !important;
+    background: rgba(246, 243, 236, .9) !important; border-bottom: 1px solid #e8e2d6;
+    -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+}
+body.global-dark #screen-media > .md-head { background: rgba(15, 23, 42, .92) !important; border-bottom-color: var(--d-border); }
+#screen-media > .md-head::before { display: none; }
+.md-bar { display: contents; }
+.md-head > .hx-iconbtn, .md-bar > .hx-iconbtn { order: 0; }
+.md-ttl { order: 1; }
+.md-tabs { order: 2; width: 440px; margin-top: 0; }
+.md-bar > #media-search-toggle { order: 3; }
+.md-menu-wrap { order: 4; }
+.md-search { order: 9; flex-basis: 100%; max-width: 720px; margin-top: 0; }
+.md-ttl h1 { font-size: 22px; }
+.md-ttl p { font-size: 12.5px; }
+.md-tabs .hx-tab { font-size: 13.5px; }
+#audio-playlist-header-bar { padding: 14px var(--gut) 4px !important; }
+.md-scroll { padding: 28px var(--gut) 64px !important; }
 
-/* نمای «فهرستی»: دو/سه ستون به‌جای یک ستون تمام‌عرض */
-:is(#video-categories-view, #audio-categories-view, #gallery-categories-view, #video-items-list).flex-col.gap-2:not(.hidden) {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 14px !important;
-}
-/* نمای «بزرگ» */
-:is(#video-categories-view, #audio-categories-view, #gallery-categories-view, #video-items-list).flex-col.gap-3:not(.hidden) {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 20px !important;
-}
-/* نمای «شبکه‌ای» */
-:is(#video-categories-view, #audio-categories-view, #gallery-categories-view, #video-items-list).grid-cols-2 {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
-    gap: 20px !important;
-}
-#gallery-photos-grid.grid-cols-3 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) !important; gap: 14px !important; }
-#gallery-photos-grid.grid-cols-2 { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; gap: 18px !important; }
-#gallery-photos-grid > div { border-radius: 16px !important; }
-#video-reels-banner { max-width: 100%; padding: 18px 20px !important; border-radius: 20px !important; }
-#video-reels-banner:hover { filter: brightness(1.04); }
-#media-search-results { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
-#media-search-results.hidden { display: none !important; }
+/* فهرست‌ها: شبکهٔ کارت‌ها */
+:is(.md-cats, .md-items).md-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+:is(.md-cats, .md-items).md-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+:is(.md-cats, .md-items).md-large { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
+.md-row, .md-item { transition: transform .22s var(--d-ease), box-shadow .22s; }
+.md-row:hover, .md-item:hover { transform: translateY(-2px); box-shadow: var(--d-shadow-hover); }
+.md-row:active, .md-item:active { transform: none; }
+.md-t { font-size: 14px; }
+.md-grid .md-t { font-size: 13px; }
+.md-n, .md-d, .md-count { font-size: 11.5px; }
+.md-ds { font-size: 12px; }
+.md-sh-t h2 { font-size: 19px; }
+.md-sh-t h2.md-t2 { font-size: 16px; }
+.md-sh-t small { font-size: 12px; }
+.md-skel { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+.md-photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.md-photos-lg { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.md-photo { border-radius: 16px; }
+.md-photo:hover img { transform: scale(1.05); }
+.md-reels { max-width: 560px; padding: 14px 16px; }
+.md-reels:hover { box-shadow: var(--d-shadow-hover); }
+#media-search-results { max-width: 1000px; }
+.md-subtabs { max-width: 380px; }
 
 /* پخش ویدیو: پلیر بزرگ و وسط */
-#video-player-view { max-width: 1000px; margin-inline: auto; }
-#video-player-view > div:nth-child(2) { border-radius: 22px !important; box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .6) !important; }
-#video-player-title { font-size: 15px !important; }
-#video-player-desc { font-size: 14px !important; line-height: 2 !important; padding: 20px 22px !important; }
+#video-player-view { max-width: 920px; margin-inline: auto; }
+#video-related .md-items, #video-related.md-items { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+.md-desc { font-size: 14px; line-height: 2.1; }
 
 /* پلی‌لیست صوت: پلیر کنار فهرست */
 @media (min-width: 1024px) {
@@ -524,13 +534,7 @@ body.global-dark #screen-library > .lb-head { background: rgba(15, 23, 42, .92) 
     #audio-playlist-view > #audio-player-card { position: sticky; top: 0; grid-column: 1; grid-row: 1; }
     #audio-playlist-view > #audio-tracks-list { grid-column: 2; grid-row: 1; }
 }
-#audio-player-card { border-radius: 24px !important; }
-#audio-tracks-list > div { border-radius: 16px !important; }
-#audio-tracks-list > div:hover { box-shadow: var(--d-shadow-hover); }
-
-/* علاقه‌مندی‌ها */
-#media-content-favorites > div:first-child { max-width: 380px; }
-#fav-video-list:not(.hidden), #fav-audio-list:not(.hidden) { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px !important; }
+#audio-playlist-view > #audio-tracks-list.md-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 
 /* =====================================================================
    سخنرانی، اخبار، بیانیه‌ها
@@ -668,8 +672,8 @@ body.global-dark #toc-overlay > .tc-head { background: rgba(15, 23, 42, .92); bo
 #cs-results { padding-inline: 0 !important; display: grid !important; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
 
 /* پخش تکی صوت */
-#audio-single-screen > div:first-child { padding-inline: var(--gut-narrow) !important; min-height: 76px; }
-#audio-single-screen > .overflow-y-auto { padding: 40px 32px !important; }
+#audio-single-screen > .md-sh-bar { padding: 14px var(--gut-narrow) !important; min-height: 76px; }
+#audio-single-screen > .md-scroll { padding: 40px 32px !important; }
 #audio-single-slot { max-width: 560px; margin: 0 auto; }
 
 /* صفحه‌های محتوا (زندگی‌نامه، ...) */
