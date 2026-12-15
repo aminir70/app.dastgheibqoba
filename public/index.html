@@ -20,10 +20,10 @@
     <link href="/vendor/fonts/shabnam/font-face-local.css" rel="stylesheet">
     <link rel="stylesheet" href="/vendor/fa/all.app.min.css?v=6b01eab3">
 
-    <link rel="stylesheet" href="/css/tailwind.dist.css?v=3376c887">
-    <link rel="stylesheet" href="/css/app.css?v=bfc4bd8a">
+    <link rel="stylesheet" href="/css/tailwind.dist.css?v=da3e7669">
+    <link rel="stylesheet" href="/css/app.css?v=d86a74b5">
     <!-- چیدمان دسکتاپ: فقط از ۶۴۰px به بالا بارگذاری/اعمال می‌شود؛ موبایل از آن اثر نمی‌گیرد -->
-    <link rel="stylesheet" href="/css/desktop.css?v=e9bff0bb" media="(min-width: 640px)">
+    <link rel="stylesheet" href="/css/desktop.css?v=0539c342" media="(min-width: 640px)">
 </head>
 <body class="font-vazir antialiased text-gray-800">
 
@@ -726,77 +726,89 @@
         </div>
 
         <!-- ============================================== -->
-        <!-- 5. سخنرانی‌ها (Lectures) -->
+        <!-- 5. سخنرانی‌ها (طراحی تازه: md-/lc-) -->
         <!-- ============================================== -->
-        <div id="screen-lectures" class="screen flex-col bg-gray-50 relative h-full">
-            <header id="lectures-header" class="shrink-0 pt-3 pb-3 px-6 bg-white/80 backdrop-blur-md sticky top-0 z-10 border-b border-gray-100 shadow-sm flex items-center justify-between transition-colors duration-300">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <button aria-label="بازگشت" id="btn-lectures-back" data-click="wpNavBack" class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition shrink-0">
-                        <i class="fas fa-arrow-right"></i>
-                    </button>
-                    <div class="min-w-0 flex-1">
-                        <h1 id="lectures-header-title" class="font-black text-xl text-gray-800 truncate transition-colors duration-300">سخنرانی‌ها</h1>
+        <div id="screen-lectures" class="screen flex-col h-full relative">
+            <header id="lectures-header" class="hx-top md-head lc-head shrink-0">
+                <div class="md-bar">
+                    <button type="button" aria-label="بازگشت" id="btn-lectures-back" data-click="wpNavBack" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                    <div class="md-ttl">
+                        <h1 id="lectures-header-title">سخنرانی‌ها</h1>
+                        <p id="lectures-header-sub">دسته‌ها و مطالب</p>
                     </div>
+                    <button type="button" aria-label="تنظیمات نمایش متن" id="btn-lectures-settings" data-click="openSettings" class="hidden hx-iconbtn"><i class="fas fa-font"></i></button>
+                    <button type="button" aria-label="جستجو" id="lectures-search-btn" data-click="openGlobalSearch" class="hx-iconbtn lc-tool"><i class="fas fa-search"></i></button>
+                    <button type="button" aria-label="تقویم سخنرانی‌ها" id="lectures-cal-btn" data-click="openCalendarScreen" data-args='["lecture"]' class="hx-iconbtn lc-tool"><i class="fas fa-calendar-alt"></i></button>
                 </div>
-                <button aria-label="تنظیمات نمایش" id="btn-lectures-settings" data-click="openSettings" class="hidden w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition shrink-0 ml-2 shadow-sm">
-                    <i class="fas fa-font"></i>
-                </button>
-                <button aria-label="تقویم" id="lectures-cal-btn" data-click="openCalendarScreen" data-args='["lecture"]' class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition shrink-0 ml-2 shadow-sm"><i class="fas fa-calendar-alt text-sm"></i></button>
             </header>
 
-            <div class="flex-1 overflow-y-auto px-6 pb-20 pt-6 relative">
-                <!-- اسلایدر و بنر سخنرانی -->
-                <div id="lectures-slider-wrap" class="relative w-full overflow-hidden mb-4 rounded-2xl" style="display:none;">
+            <div id="lectures-scroll" class="md-scroll lc-scroll flex-1 overflow-y-auto relative">
+                <!-- اسلایدر و بنر سخنرانی (ادمین) -->
+                <div id="lectures-slider-wrap" class="relative w-full overflow-hidden lc-slider" style="display:none;">
                     <div id="lectures-slider-track" class="flex transition-transform duration-500 ease-out" style="height:100%;"></div>
                     <div id="lectures-slider-dots" class="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-10 pointer-events-none"></div>
                 </div>
-                <div id="lectures-banner-top" class="mb-2"></div>
-                <div id="lectures-loading" class="hidden flex-col items-center justify-center py-20 opacity-70">
-                    <div class="w-12 h-12 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin mb-4"></div>
-                    <p class="text-xs font-bold text-gray-500 tracking-wide">در حال دریافت اطلاعات...</p>
+                <div id="lectures-banner-top" class="lc-banner"></div>
+                <div id="lectures-loading" class="hidden md-skel" role="status" aria-label="در حال دریافت اطلاعات">
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
                 </div>
 
-                <div id="lectures-categories-view" class="grid grid-cols-2 gap-4"></div>
-                <div id="lectures-posts-view" class="hidden flex-col gap-3"></div>
-
-                <div id="lectures-single-view" class="hidden flex-col pb-10">
-                    <div id="single-post-image" class="w-full bg-gray-100 rounded-2xl mb-6 overflow-hidden hidden shadow-sm flex items-center justify-center">
-                        <img src="" class="max-w-full h-auto max-h-96 object-contain">
+                <!-- سربرگ بخش (زیردسته / فهرست مطالب) -->
+                <div id="lectures-sh" class="hidden md-sh lc-sh">
+                    <button type="button" aria-label="بازگشت" data-click="wpNavBack" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                    <div class="md-sh-t"><h2 id="lectures-sh-title"></h2><span id="lectures-sh-count" class="md-count"></span></div>
+                    <div id="lectures-sh-chips" class="md-chips">
+                        <button type="button" id="lectures-sort-btn" aria-label="ترتیب مطالب" data-click="lcToggleSort" class="md-chip"><i class="fas fa-sort-amount-down"></i><span id="lectures-sort-label">جدیدترین</span></button>
                     </div>
-                    <h2 id="single-post-title" class="text-2xl font-black mb-3 leading-snug" style="color: var(--title-color, inherit);">عنوان</h2>
-                    <div class="flex items-center gap-2 mb-8 text-[11px] font-bold opacity-60">
-                        <i class="far fa-calendar"></i>
-                        <span id="single-post-date">تاریخ</span>
-                    </div>
-                    <div id="single-post-content" class="wp-content"></div>
                 </div>
 
+                <div id="lectures-categories-view" class="md-cats md-grid lc-main"></div>
+                <div id="lectures-posts-view" class="hidden md-items md-list"></div>
+
+                <div id="lectures-single-view" class="hidden flex-col lc-single">
+                    <div id="single-post-image" class="lc-hero hidden"><img src="" alt=""></div>
+                    <h2 id="single-post-title" class="lc-title">عنوان</h2>
+                    <div class="lc-meta"><span class="lc-pill"><i class="far fa-calendar"></i><span id="single-post-date">تاریخ</span></span><span id="single-post-cats" class="lc-cats"></span></div>
+                    <div id="single-post-tabs" class="hx-tabs lc-tabs hidden" role="tablist" aria-label="بخش‌های مطلب" data-for="single-post-content"></div>
+                    <div id="single-post-content" class="wp-content lc-content"></div>
+                </div>
             </div>
         </div>
 
         <!-- ============================================== -->
         <!-- 6. اخبار (News) - WP platform like lectures -->
         <!-- ============================================== -->
-        <div id="screen-news" class="screen flex-col bg-gray-50 relative h-full">
-            <header id="news-header" class="shrink-0 pt-3 pb-3 px-6 bg-white/80 backdrop-blur-md sticky top-0 z-10 border-b border-gray-100 shadow-sm flex items-center justify-between transition-colors duration-300">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <button aria-label="بازگشت" data-click="newsNavBack" class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition shrink-0"><i class="fas fa-arrow-right"></i></button>
-                    <h1 id="news-header-title" class="font-black text-xl text-gray-800 truncate">اخبار</h1>
+        <div id="screen-news" class="screen flex-col h-full relative">
+            <header id="news-header" class="hx-top md-head lc-head shrink-0">
+                <div class="md-bar">
+                    <button type="button" aria-label="بازگشت" id="btn-news-back" data-click="newsNavBack" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                    <div class="md-ttl">
+                        <h1 id="news-header-title">اخبار</h1>
+                        <p id="news-header-sub">آخرین خبرها</p>
+                    </div>
+                    <button type="button" aria-label="تنظیمات نمایش متن" id="btn-news-settings" data-click="openSettings" class="hidden hx-iconbtn"><i class="fas fa-font"></i></button>
                 </div>
-                <button aria-label="تنظیمات نمایش" id="btn-news-settings" data-click="openSettings" class="hidden w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition shrink-0 ml-2 shadow-sm"><i class="fas fa-font"></i></button>
             </header>
-            <div class="flex-1 overflow-y-auto px-6 pb-20 pt-6 relative">
-                <div id="news-loading" class="hidden flex-col items-center justify-center py-20 opacity-70">
-                    <div class="w-12 h-12 border-4 border-green-100 border-t-green-500 rounded-full animate-spin mb-4"></div>
-                    <p class="text-xs font-bold text-gray-500 tracking-wide">در حال دریافت اطلاعات...</p>
+            <div id="news-scroll" class="md-scroll lc-scroll flex-1 overflow-y-auto relative">
+                <div id="news-loading" class="hidden md-skel" role="status" aria-label="در حال دریافت اطلاعات">
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
                 </div>
-                <div id="news-categories-view" class="grid grid-cols-2 gap-4"></div>
-                <div id="news-posts-view" class="hidden flex-col gap-3"></div>
-                <div id="news-single-view" class="hidden flex-col pb-10">
-                    <div id="news-single-image" class="w-full bg-gray-100 rounded-2xl mb-6 overflow-hidden hidden shadow-sm flex items-center justify-center"><img src="" class="max-w-full h-auto max-h-96 object-contain"></div>
-                    <h2 id="news-single-title" class="text-2xl font-black mb-3 leading-snug"></h2>
-                    <div class="flex items-center gap-2 mb-8 text-[11px] font-bold opacity-60"><i class="far fa-calendar"></i><span id="news-single-date">تاریخ</span></div>
-                    <div id="news-single-content" class="wp-content"></div>
+                <div id="news-categories-view" class="md-cats md-grid lc-main"></div>
+                <div id="news-posts-view" class="hidden md-items md-list"></div>
+                <div id="news-single-view" class="hidden flex-col lc-single">
+                    <div id="news-single-image" class="lc-hero hidden"><img src="" alt=""></div>
+                    <h2 id="news-single-title" class="lc-title">عنوان</h2>
+                    <div class="lc-meta"><span class="lc-pill"><i class="far fa-calendar"></i><span id="news-single-date">تاریخ</span></span><span id="news-single-cats" class="lc-cats"></span></div>
+                    <div id="news-single-tabs" class="hx-tabs lc-tabs hidden" role="tablist" aria-label="بخش‌های مطلب" data-for="news-single-content"></div>
+                    <div id="news-single-content" class="wp-content lc-content"></div>
                 </div>
             </div>
         </div>
@@ -804,26 +816,33 @@
         <!-- ============================================== -->
         <!-- 7. بیانیه‌ها (Statements) - WP platform -->
         <!-- ============================================== -->
-        <div id="screen-statements" class="screen flex-col bg-gray-50 relative h-full">
-            <header id="statements-header" class="shrink-0 pt-3 pb-3 px-6 bg-white/80 backdrop-blur-md sticky top-0 z-10 border-b border-gray-100 shadow-sm flex items-center justify-between transition-colors duration-300">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <button aria-label="بازگشت" data-click="statementsNavBack" class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition shrink-0"><i class="fas fa-arrow-right"></i></button>
-                    <h1 id="statements-header-title" class="font-black text-xl text-gray-800 truncate">بیانیه‌ها</h1>
+        <div id="screen-statements" class="screen flex-col h-full relative">
+            <header id="statements-header" class="hx-top md-head lc-head shrink-0">
+                <div class="md-bar">
+                    <button type="button" aria-label="بازگشت" id="btn-statements-back" data-click="statementsNavBack" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                    <div class="md-ttl">
+                        <h1 id="statements-header-title">بیانیه‌ها</h1>
+                        <p id="statements-header-sub">بیانیه‌ها و پیام‌ها</p>
+                    </div>
+                    <button type="button" aria-label="تنظیمات نمایش متن" id="btn-statements-settings" data-click="openSettings" class="hidden hx-iconbtn"><i class="fas fa-font"></i></button>
                 </div>
-                <button aria-label="تنظیمات نمایش" id="btn-statements-settings" data-click="openSettings" class="hidden w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition shrink-0 ml-2 shadow-sm"><i class="fas fa-font"></i></button>
             </header>
-            <div class="flex-1 overflow-y-auto px-6 pb-20 pt-6 relative">
-                <div id="statements-loading" class="hidden flex-col items-center justify-center py-20 opacity-70">
-                    <div class="w-12 h-12 border-4 border-purple-100 border-t-purple-500 rounded-full animate-spin mb-4"></div>
-                    <p class="text-xs font-bold text-gray-500 tracking-wide">در حال دریافت اطلاعات...</p>
+            <div id="statements-scroll" class="md-scroll lc-scroll flex-1 overflow-y-auto relative">
+                <div id="statements-loading" class="hidden md-skel" role="status" aria-label="در حال دریافت اطلاعات">
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
+                    <div class="md-sk"><i></i><span><b></b><b></b></span></div>
                 </div>
-                <div id="statements-categories-view" class="grid grid-cols-2 gap-4"></div>
-                <div id="statements-posts-view" class="hidden flex-col gap-3"></div>
-                <div id="statements-single-view" class="hidden flex-col pb-10">
-                    <div id="statements-single-image" class="w-full bg-gray-100 rounded-2xl mb-6 overflow-hidden hidden shadow-sm flex items-center justify-center"><img src="" class="max-w-full h-auto max-h-96 object-contain"></div>
-                    <h2 id="statements-single-title" class="text-2xl font-black mb-3 leading-snug"></h2>
-                    <div class="flex items-center gap-2 mb-8 text-[11px] font-bold opacity-60"><i class="far fa-calendar"></i><span id="statements-single-date">تاریخ</span></div>
-                    <div id="statements-single-content" class="wp-content"></div>
+                <div id="statements-categories-view" class="md-cats md-grid lc-main"></div>
+                <div id="statements-posts-view" class="hidden md-items md-list"></div>
+                <div id="statements-single-view" class="hidden flex-col lc-single">
+                    <div id="statements-single-image" class="lc-hero hidden"><img src="" alt=""></div>
+                    <h2 id="statements-single-title" class="lc-title">عنوان</h2>
+                    <div class="lc-meta"><span class="lc-pill"><i class="far fa-calendar"></i><span id="statements-single-date">تاریخ</span></span><span id="statements-single-cats" class="lc-cats"></span></div>
+                    <div id="statements-single-tabs" class="hx-tabs lc-tabs hidden" role="tablist" aria-label="بخش‌های مطلب" data-for="statements-single-content"></div>
+                    <div id="statements-single-content" class="wp-content lc-content"></div>
                 </div>
             </div>
         </div>
@@ -1291,11 +1310,11 @@
 <script src="/js/dist/utils.min.js?v=3c8e73c1"></script>
 <script src="/js/dist/offline.min.js?v=0ea6c6e0"></script>
 <script src="/js/dist/books.min.js?v=aaeced69"></script>
-<script src="/js/dist/lectures.min.js?v=10b700e5"></script>
-<script src="/js/dist/media.min.js?v=6f0133c7"></script>
-<script src="/js/dist/news.min.js?v=16f2f1bf"></script>
+<script src="/js/dist/lectures.min.js?v=b965aca9"></script>
+<script src="/js/dist/media.min.js?v=e0418a72"></script>
+<script src="/js/dist/news.min.js?v=c838bcb2"></script>
 <script src="/js/dist/home.min.js?v=b11405a6"></script>
-<script src="/js/dist/nowplaying.min.js?v=9720268d"></script>
+<script src="/js/dist/nowplaying.min.js?v=8b7688df"></script>
 <script src="/js/dist/aichat.min.js?v=4665e37b"></script>
 <script src="/js/dist/app.min.js?v=827733ca"></script>
 

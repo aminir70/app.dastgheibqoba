@@ -19,7 +19,7 @@ const _pidArg = (v) => v == null ? null : Number(v);
 // ====================================================
 // اجزای مشترک طراحی تازهٔ رسانه (کلاس‌های md- در app.css؛ دسکتاپ فقط desktop.css)
 // ====================================================
-const _MD_IC = { video: 'fa-video', audio: 'fa-headphones', photo: 'fa-images' };
+const _MD_IC = { video: 'fa-video', audio: 'fa-headphones', photo: 'fa-images', lecture: 'fa-microphone-alt', post: 'fa-file-alt' };
 // جای‌نگهدار هم‌رنگ پالت برای جلد/بندانگشتیِ بدون تصویر (یا خراب)
 function _mdPh(kind) { return '<span class="md-ph" aria-hidden="true"><i class="fas ' + (_MD_IC[kind] || 'fa-video') + '"></i></span>'; }
 // کنش error تصویر: تصویر را با جای‌نگهدار عوض می‌کند

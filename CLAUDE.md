@@ -472,6 +472,17 @@ showWPSingleView(postId)   // نمایش پست منفرد
 - **ویدیو:** نمای پخش = `.md-sh` + `.md-vp` (۲۰px) + کارت `.md-vmeta` (تاریخ، اشتراک `shareCurrentVideo`، ♡) + «ویدیوهای بعدی» (`_renderVideoRelated`).
 - **دسکتاپ:** هدر تک‌ردیفی (`.md-bar{display:contents}`)، شبکهٔ ۲–۳ ستونی، پلیر صوت چسبان کنار فهرست (≥۱۰۲۴).
 
+## سخنرانی‌ها و اخبار (طراحی تازه)
+
+همان سیستم رسانه (`md-*` را دوباره به کار می‌برد؛ CSS تازه فقط با پیشوند `lc-`) برای `#screen-lectures`، `#screen-news` و `#screen-statements`؛ بلوک «سخنرانی · اخبار · بیانیه‌ها» در انتهای `app.css`، دسکتاپ فقط `desktop.css`.
+
+- **سربرگ:** `.hx-top.md-head.lc-head` (بازگشت، `#X-header-title`، زیرعنوان `#X-header-sub` با `_wpSetSub`، دکمه‌های `.lc-tool` جستجو/تقویم که در متن کامل پنهان‌اند). عنوان هدر در متن کامل عنوان مطلب است (اشتراک متن انتخابی از آن می‌خواند؛ حذفش نکنید). سربرگ بخش `#lectures-sh` (`.md-sh`: عنوان دسته، pill تعداد، چیپ ترتیب `lcToggleSort`) فقط در زیردسته/فهرست.
+- **سازنده‌های مشترک** (lectures.js، اخبار هم از همین‌ها): `_wpPostRow`، `_wpFeatRow` (کارت شاخص؛ اولین مطلب دارای تصویر در اخبار/بیانیه‌ها)، `_wpPostsHtml`، `_wpCatRow` (→ `_mdCatHtml`)، `_wpSkel`، `_wpTitle/_wpDate/_wpThumb`. بدون تصویر → `_mdPh('post')` (`fa-file-alt`)؛ هرگز آیکن صوت برای مطلب متنی. فهرست مطالب سخنرانی صفحه‌به‌صفحه (۳۰تایی، `lcShowMore`) و دارای ترتیب (`_lecSortAsc`) است.
+- **متن کامل** (مشترک سه صفحه؛ `#<prefix>-single-image|title|date|cats|tabs|content`): `lc-hero`، `lc-title`، pillهای تاریخ/دسته (`_wpCatPills` از `_embed`)، بدنه `.wp-content.lc-content`. تب‌های متن | صوت | فیلم را `_wpMountPanes` از روی بخش‌های پر می‌سازد (فقط اگر ≥۲ بخش؛ `lcSetPane`؛ پنهان‌بودن تب صوت یعنی نوار «در حال پخش» دیده می‌شود). تب پیش‌فرض: متن اگر کافی باشد وگرنه صوت/فیلم؛ از جستجو (هایلایت) همیشه متن؛ برگشت از نوار پخش `window._wpPanePref='audio'`. صوت/ویدیوی دیرتر برسد فقط پنل‌های صوت/فیلم دوباره ساخته می‌شود (متن و هایلایت می‌ماند).
+- **پلیر صوت مطلب** (`_buildAudioHtml/_paCtrl`، برای سخنرانی و اخبار): ظاهر `.md-ap`؛ شناسه‌های `post-audio|prog|ct|dt|play-btn|play-icon-<uid>` و `post-item-btn|icon-<uid>-<i>` را `nowplaying.js` و `_paSyncUi` می‌شناسند (آیکن فقط `fas fa-play|fa-pause`؛ قطعهٔ فعال کلاس `on`). صوتِ داخل `#news|#statements-single-content` در `_npDescribe` نوع `news` می‌گیرد (با `uid` و probe همان `post-prog`).
+- **تم خواندن:** وقتی `.reading-mode` است توکن‌های `--hx-*` از `body[data-rtheme]` می‌آید (روز فقط اگر اپ تاریک نباشد)؛ قاعده‌های قدیمی `.reading-mode.theme-*` حذف شدند.
+- اسلایدر/بنر سخنرانی در متن کامل پنهان می‌شوند؛ اسکلت بارگذاری `#X-loading.md-skel`.
+
 ## فناوری‌های Frontend
 
 ```
@@ -638,7 +649,7 @@ JWT_SECRET=...
 - `tailwind.config.js` فایل‌های `actions.js` و `dist/actions.min.js` را از content کنار می‌گذارد (فقط نام رویداد
   دارند، نه کلاس؛ وگرنه کلاس `.blur` ساخته می‌شود).
 - `public/sw.js`: بسته‌های JS پیش‌کش نمی‌شوند (network-first و بعد کش در اولین بارگذاری)؛ با تغییر پوستهٔ اپ
-  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v69).
+  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v70).
 
 **قاعده:** هیچ داده‌ای از API نباید بدون `escHtml` وارد `innerHTML` شود. sanitizer
 سمت سرور یک blacklist است و به‌تنهایی کافی نیست.

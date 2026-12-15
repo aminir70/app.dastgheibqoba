@@ -70,18 +70,20 @@ function _npDescribe(el) {
     const c = { el: el, domBound: !!el.isConnected, wasPlaying: true, src: el.currentSrc || el.src || '', kind: 'other', title: '', sub: '', ctx: null };
     if (typeof audioEl !== 'undefined' && audioEl && el === audioEl) {
         c.kind = (window._audioOrigin === 'single') ? 'single' : 'playlist';
+    } else if (el.closest && el.closest('#news-single-content, #statements-single-content')) {
+        const st = !!el.closest('#statements-single-content');
+        c.kind = 'news';
+        if (/^post-audio-/.test(el.id || '')) c.uid = el.id.slice(11);   // پلیر تازهٔ اخبار همان پلیر مطلب سخنرانی است
+        const ctx = window._wpSingleCtx; c.ctx = ctx && ctx.screen === (st ? 'statements' : 'news') ? { screen: ctx.screen, id: ctx.id } : null;
+        const tr = (window._paTr || {})[c.uid], idx = (window._paCur || {})[c.uid];
+        c.title = (tr && idx >= 0 && tr[idx] && tr[idx].title) || _npText(st ? 'statements-single-title' : 'news-single-title') || (st ? 'بیانیه' : 'خبر');
+        c.sub = st ? 'بیانیه‌ها' : 'اخبار';
     } else if (/^post-audio-/.test(el.id || '')) {
         c.kind = 'lecture'; c.uid = el.id.slice(11);
         const ctx = window._wpSingleCtx; c.ctx = ctx && ctx.screen === 'lectures' ? { screen: ctx.screen, id: ctx.id } : null;
         const tr = (window._paTr || {})[c.uid], idx = (window._paCur || {})[c.uid];
         c.title = (tr && idx >= 0 && tr[idx] && tr[idx].title) || _npText('single-post-title') || _npText('lectures-header-title') || 'سخنرانی';
         c.sub = 'سخنرانی';
-    } else if (el.closest && el.closest('#news-single-content, #statements-single-content')) {
-        const st = !!el.closest('#statements-single-content');
-        c.kind = 'news';
-        const ctx = window._wpSingleCtx; c.ctx = ctx && ctx.screen === (st ? 'statements' : 'news') ? { screen: ctx.screen, id: ctx.id } : null;
-        c.title = _npText(st ? 'statements-single-title' : 'news-single-title') || (st ? 'بیانیه' : 'خبر');
-        c.sub = st ? 'بیانیه‌ها' : 'اخبار';
     } else {
         c.title = 'فایل صوتی';
     }
@@ -98,7 +100,7 @@ function _npMeta(c) {
         return { title: c.title || 'صوت', sub: '', cover: '/img/default-audio.svg', hasPrev: false, hasNext: false };
     }
     let hasPrev = false, hasNext = false;
-    if (c.kind === 'lecture' && c.domBound) {
+    if ((c.kind === 'lecture' || c.uid) && c.domBound) {
         const tr = (window._paTr || {})[c.uid], i = (window._paCur || {})[c.uid];
         if (tr && tr.length > 1 && i >= 0) { hasPrev = i > 0; hasNext = i < tr.length - 1; }
     }
@@ -107,7 +109,7 @@ function _npMeta(c) {
 // عنصری که اگر دیده شود یعنی پلیر کامل همین صوت روی صفحه است
 function _npProbe(c) {
     if (c.kind === 'single' || c.kind === 'playlist') return document.getElementById('audio-player-title');
-    if (c.kind === 'lecture') return document.getElementById('post-prog-' + c.uid);
+    if (c.uid) return document.getElementById('post-prog-' + c.uid);
     return c.el && c.el.isConnected ? c.el : null;
 }
 function _npFullVisible(c) {
@@ -165,7 +167,7 @@ function _npTryReattach() {
         const o = c.el, t = o.currentTime, playing = !o.paused;
         try { a.currentTime = t; } catch (e) {}
         a.playbackRate = o.playbackRate;
-        if (c.kind === 'lecture') c.uid = a.id.slice(11);
+        if (c.kind === 'lecture' || c.uid) c.uid = a.id.slice(11);
         if (playing) { a.play().catch(function() {}); }
         else { c.el = a; c.domBound = true; c.orphan = false; try { o.pause(); o.removeAttribute('src'); o.load(); } catch (e) {} lecSync(a); }
         return;
@@ -238,7 +240,7 @@ function npNext() { _npStep(1); }
 function _npStep(d) {
     const c = _np.cur; if (!c) return;
     if (c.kind === 'single' || c.kind === 'playlist') { if (d < 0) prevAudioTrack(); else nextAudioTrack(); }
-    else if (c.kind === 'lecture' && c.domBound && typeof _paLoad === 'function') {
+    else if ((c.kind === 'lecture' || c.uid) && c.domBound && typeof _paLoad === 'function') {
         const i = (window._paCur || {})[c.uid], tr = (window._paTr || {})[c.uid];
         if (tr && tr[i + d]) _paLoad(c.uid, i + d);
     }
@@ -281,8 +283,9 @@ function npOpen() {
     const c = _np.cur; if (!c || !_npCanOpen(c)) return;
     if (c.kind === 'single') { if (typeof openAudioSingleScreen === 'function') openAudioSingleScreen(audioCurrentTracks, audioCurrentIndex, true); }
     else if (c.kind === 'playlist') { if (typeof npOpenAudioPlaylist === 'function') npOpenAudioPlaylist(); }
-    else if (c.kind === 'lecture') { if (typeof npOpenLecturePost === 'function') npOpenLecturePost(c.ctx.id); }
+    else if (c.kind === 'lecture') { window._wpPanePref = 'audio'; if (typeof npOpenLecturePost === 'function') npOpenLecturePost(c.ctx.id); }
     else if (c.kind === 'news') {
+        window._wpPanePref = 'audio';
         if (c.ctx.screen === 'statements') { if (typeof npOpenStatementPost === 'function') npOpenStatementPost(c.ctx.id); }
         else if (typeof openNewsPostInApp === 'function') openNewsPostInApp(c.ctx.id, null);
     }

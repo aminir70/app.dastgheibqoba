@@ -184,10 +184,6 @@ body {
 
 /* === Reading Mode === */
 .reading-mode { transition: background-color 0.4s ease, color 0.4s ease; }
-.reading-mode.theme-dark { background-color: #0f172a !important; color: #cbd5e1 !important; }
-.reading-mode.theme-dark header { background: rgba(30,41,59,0.92) !important; border-color: rgba(255,255,255,0.05) !important; }
-.reading-mode.theme-sepia { background-color: #fcfaf8 !important; color: #4a3f35 !important; }
-.reading-mode.theme-light { background-color: #ffffff !important; color: #334155 !important; }
 
 /* === Iframe Embed === */
 .h_iframe-aparat_embed_frame { position: relative; }

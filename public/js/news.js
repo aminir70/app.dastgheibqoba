@@ -50,7 +50,7 @@ async function showNewsAllPosts() {
     document.getElementById('news-single-view').classList.add('hidden');
     const postsView = document.getElementById('news-posts-view');
     postsView.classList.remove('hidden'); postsView.classList.add('flex');
-    if (cachedNewsPosts.length > 0 && newsState.currentCat.id !== null) { postsView.innerHTML = renderWPPostsList(cachedNewsPosts, 'news'); return; }
+    if (cachedNewsPosts.length > 0 && newsState.currentCat.id !== null) { postsView.innerHTML = renderWPPostsList(cachedNewsPosts, 'news'); _wpSetSub('news', toFa(cachedNewsPosts.length) + ' مطلب'); return; }
     cachedNewsPosts = [];
     postsView.innerHTML = '';
     setNewsLoading(true);
@@ -65,6 +65,7 @@ async function showNewsAllPosts() {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         cachedNewsPosts = await res.json();
         postsView.innerHTML = renderWPPostsList(cachedNewsPosts, 'news');
+        _wpSetSub('news', toFa(cachedNewsPosts.length) + ' مطلب');
     } catch(e) {
         postsView.innerHTML = loadErrorHtml(['showNewsAllPosts']);
     }
@@ -86,7 +87,7 @@ function showNewsMain() {
     if (cats.length === 0) cats = allWPCats.filter(c => c.parent === 0 && c.count > 0).slice(0, 6);
     catView.innerHTML = cats.length > 0
         ? renderWPCatGrid(cats, 'news')
-        : `<div class="col-span-2 text-center py-10 text-gray-400 text-sm font-bold">دسته‌بندی اخبار یافت نشد</div>`;
+        : _mdEmpty('fa-folder-open', 'دسته‌بندی اخبار یافت نشد');
 }
 
 async function showNewsPosts(catId, catName) {
@@ -104,6 +105,7 @@ async function showNewsPosts(catId, catName) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         cachedNewsPosts = await res.json();
         postsView.innerHTML = renderWPPostsList(cachedNewsPosts, 'news');
+        _wpSetSub('news', toFa(cachedNewsPosts.length) + ' مطلب');
     } catch(e) {
         postsView.innerHTML = loadErrorHtml(['showNewsPosts', Number(catId), act.s(catName)]);
     }
@@ -120,6 +122,7 @@ function showNewsSingle(postId) {
             if (scr) scr.classList.remove('reading-mode');
             document.getElementById('btn-news-settings').classList.add('hidden');
             document.getElementById('news-header-title').textContent = 'اخبار';
+            _wpSetSub('news', toFa(cachedNewsPosts.length) + ' مطلب');
             const sv = document.getElementById('news-single-view');
             const pv = document.getElementById('news-posts-view');
             if (sv) { sv.classList.add('hidden'); sv.classList.remove('flex'); }
@@ -129,7 +132,8 @@ function showNewsSingle(postId) {
     newsState.view = 'single';
     const screen = document.getElementById('screen-news');
     if (screen) screen.classList.add('reading-mode');
-    document.getElementById('news-header-title').textContent = post.title.rendered.replace(/<[^>]*>/g,'');
+    document.getElementById('news-header-title').textContent = _wpTitle(post);
+    _wpSetSub('news', 'خبر');
     if (typeof trackView === 'function') trackView('news', 'news', postId, document.getElementById('news-header-title').textContent);
     document.getElementById('btn-news-settings').classList.remove('hidden');
     document.getElementById('news-posts-view').classList.add('hidden');
@@ -172,7 +176,7 @@ async function showStatementsAllPosts() {
     document.getElementById('statements-single-view').classList.add('hidden');
     const postsView = document.getElementById('statements-posts-view');
     postsView.classList.remove('hidden'); postsView.classList.add('flex');
-    if (cachedStatementsPosts.length > 0 && statementsState.currentCat.id !== null) { postsView.innerHTML = renderWPPostsList(cachedStatementsPosts, 'statements'); return; }
+    if (cachedStatementsPosts.length > 0 && statementsState.currentCat.id !== null) { postsView.innerHTML = renderWPPostsList(cachedStatementsPosts, 'statements'); _wpSetSub('statements', toFa(cachedStatementsPosts.length) + ' مطلب'); return; }
     cachedStatementsPosts = [];
     postsView.innerHTML = '';
     setStatementsLoading(true);
@@ -187,6 +191,7 @@ async function showStatementsAllPosts() {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         cachedStatementsPosts = await res.json();
         postsView.innerHTML = renderWPPostsList(cachedStatementsPosts, 'statements');
+        _wpSetSub('statements', toFa(cachedStatementsPosts.length) + ' مطلب');
     } catch(e) {
         postsView.innerHTML = loadErrorHtml(['showStatementsAllPosts']);
     }
@@ -208,7 +213,7 @@ function showStatementsMain() {
     if (cats.length === 0) cats = allWPCats.filter(c => c.parent === 0 && c.count > 0).slice(0, 6);
     catView.innerHTML = cats.length > 0
         ? renderWPCatGrid(cats, 'statements')
-        : `<div class="col-span-2 text-center py-10 text-gray-400 text-sm font-bold">دسته‌بندی بیانیه‌ها یافت نشد</div>`;
+        : _mdEmpty('fa-folder-open', 'دسته‌بندی بیانیه‌ها یافت نشد');
 }
 
 async function showStatementsPosts(catId, catName) {
@@ -226,6 +231,7 @@ async function showStatementsPosts(catId, catName) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         cachedStatementsPosts = await res.json();
         postsView.innerHTML = renderWPPostsList(cachedStatementsPosts, 'statements');
+        _wpSetSub('statements', toFa(cachedStatementsPosts.length) + ' مطلب');
     } catch(e) {
         postsView.innerHTML = loadErrorHtml(['showStatementsPosts', Number(catId), act.s(catName)]);
     }
@@ -242,6 +248,7 @@ function showStatementsSingle(postId) {
             if (scr) scr.classList.remove('reading-mode');
             document.getElementById('btn-statements-settings').classList.add('hidden');
             document.getElementById('statements-header-title').textContent = 'بیانیه‌ها';
+            _wpSetSub('statements', toFa(cachedStatementsPosts.length) + ' مطلب');
             const sv = document.getElementById('statements-single-view');
             const pv = document.getElementById('statements-posts-view');
             if (sv) { sv.classList.add('hidden'); sv.classList.remove('flex'); }
@@ -251,7 +258,8 @@ function showStatementsSingle(postId) {
     statementsState.view = 'single';
     const screen = document.getElementById('screen-statements');
     if (screen) screen.classList.add('reading-mode');
-    document.getElementById('statements-header-title').textContent = post.title.rendered.replace(/<[^>]*>/g,'');
+    document.getElementById('statements-header-title').textContent = _wpTitle(post);
+    _wpSetSub('statements', 'بیانیه');
     document.getElementById('btn-statements-settings').classList.remove('hidden');
     document.getElementById('statements-posts-view').classList.add('hidden');
     document.getElementById('statements-posts-view').classList.remove('flex');
@@ -273,103 +281,71 @@ function npOpenStatementPost(postId) {
 // توابع مشترک WP برای اخبار و بیانیه‌ها
 // ====================================================
 function renderWPCatGrid(cats, screen) {
-    const colors = ['text-amber-500 bg-amber-50', 'text-teal-500 bg-teal-50', 'text-blue-500 bg-blue-50', 'text-rose-500 bg-rose-50', 'text-purple-500 bg-purple-50', 'text-green-500 bg-green-50'];
     const onclickFn = screen === 'news' ? 'showNewsPosts' : 'showStatementsPosts';
-    return cats.map((c, i) => {
-        // نام دسته از وردپرس entity-دار می‌آید؛ مرورگر قبلاً هنگام خواندن صفت onclick آن را یک‌بار decode می‌کرد
-        return `<div${act('click', onclickFn, c.id, wpDecodeName(c.name))} class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 flex flex-col items-center justify-center gap-3 cursor-pointer hover:shadow-md transition active:scale-95 text-center">
-            <div class="w-14 h-14 ${colors[i % colors.length]} rounded-full flex items-center justify-center text-2xl shadow-sm"><i class="fas fa-folder-open"></i></div>
-            <h3 class="font-bold text-xs text-gray-800 text-center line-clamp-2 leading-relaxed">${c.name}</h3>
-            <span class="text-[10px] text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">${toFa(c.count)} نوشته</span>
-        </div>`;
-    }).join('');
+    return cats.map(c => _wpCatRow(c, act('click', onclickFn, c.id, wpDecodeName(c.name)), 'post')).join('');
 }
 
 function renderWPPostsList(posts, screen) {
-    if (!Array.isArray(posts) || posts.length === 0) return '<div class="text-center py-20 text-gray-400 text-sm font-bold">هیچ نوشته‌ای یافت نشد.</div>';
-    const onclickFn = screen === 'news' ? 'showNewsSingle' : 'showStatementsSingle';
-    return posts.map(post => {
-        let imgUrl = post._embedded && post._embedded['wp:featuredmedia'] ? post._embedded['wp:featuredmedia'][0].source_url : '';
-        const date = toFa(new Date(post.date).toLocaleDateString('fa-IR'));
-        return `<div${act('click', onclickFn, post.id)} class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex gap-3 cursor-pointer hover:bg-gray-50 transition active:scale-[0.98]">
-            ${imgUrl ? `<img src="${escHtml(imgUrl)}" class="w-20 h-20 rounded-xl object-contain bg-gray-100 shadow-sm shrink-0">` : `<div class="w-20 h-20 bg-brand-50 rounded-xl flex items-center justify-center shrink-0"><i class="fas fa-file-alt text-brand-300 text-2xl"></i></div>`}
-            <div class="flex flex-col justify-center min-w-0">
-                <h4 class="font-bold text-xs text-gray-800 line-clamp-2 leading-snug mb-2">${post.title.rendered}</h4>
-                <span class="text-[10px] text-gray-400 font-medium"><i class="far fa-calendar ml-1"></i>${date}</span>
-            </div>
-        </div>`;
-    }).join('');
+    return _wpPostsHtml(posts, screen === 'news' ? 'showNewsSingle' : 'showStatementsSingle', true);
 }
 
 const _wpRenderTok = {};
 async function renderWPSingle(post, screen) {
-    const prefix0 = screen;
+    const prefix = screen;
     // مطلب قبلی فوراً پاک شود؛ پاسخی که دیر برسد و مال مطلب دیگری باشد کنار گذاشته می‌شود
     const _tok = _wpRenderTok[screen] = (_wpRenderTok[screen] || 0) + 1;
     const stale = () => _wpRenderTok[screen] !== _tok;
-    const contentEl0 = document.getElementById(`${prefix0}-single-content`);
-    if (contentEl0) contentEl0.innerHTML = `<div class="flex justify-center py-12"><div class="w-8 h-8 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin"></div></div>`;
+    const want = window._wpPanePref || null; window._wpPanePref = null;
+    const contentEl = document.getElementById(`${prefix}-single-content`);
+    const tabs = document.getElementById(`${prefix}-single-tabs`);
+    contentEl._lc = null;
+    contentEl.innerHTML = '<div class="lc-pending" role="status"><i></i>در حال دریافت متن…</div>';
+    if (tabs) { tabs.classList.add('hidden'); tabs.innerHTML = ''; }
     // هدر را فوری نمایش بده
-    document.getElementById(`${prefix0}-single-title`).innerHTML = post.title.rendered;
-    document.getElementById(`${prefix0}-single-date`).textContent = toFa(new Date(post.date).toLocaleDateString('fa-IR'));
-    const featuredUrl0 = post._embedded && post._embedded['wp:featuredmedia'] ? (post._embedded['wp:featuredmedia'][0] || {}).source_url || '' : '';
-    const imgC0 = document.getElementById(`${prefix0}-single-image`);
-    if (featuredUrl0) { imgC0.classList.remove('hidden'); imgC0.querySelector('img').src = featuredUrl0; }
-    else { imgC0.classList.add('hidden'); }
+    const titleText = _wpTitle(post);
+    document.getElementById(`${prefix}-single-title`).textContent = titleText;
+    document.getElementById(`${prefix}-single-date`).textContent = _wpDate(post.date);
+    const catsEl = document.getElementById(`${prefix}-single-cats`);
+    if (catsEl) catsEl.innerHTML = _wpCatPills(post, '');
+    _wpSetHero(document.getElementById(`${prefix}-single-image`), _wpThumb(post));
+    const scroller = document.getElementById(`${prefix}-scroll`);
+    if (scroller) scroller.scrollTop = 0;
 
     window._wpSingleCtx = { screen: screen, id: post.id };   // نوار «در حال پخش» می‌داند صوت مال کدام مطلب است
     const pageMediaP = fetchPageMedia(post.id);
     const media = extractMediaFromPost(post);
 
-    // پلی‌لیست صوتی: اگر فقط یک تراک استخراج شده، بقیه را از media endpoint بگیر
-    if ((media.audioTracks.length === 0) || (media.hasAudioPlaylist && media.audioTracks.length < 2)) {
-        const extra = await _fetchPostAudioTracks(post.id);
-        if (stale()) return;
-        if (extra.length > media.audioTracks.length) {
-            media.audioTracks = _mergeAudioTracks(extra, media.audioTracks);
-        }
-    }
+    const needExtra = (media.audioTracks.length === 0) || (media.hasAudioPlaylist && media.audioTracks.length < 2);
+    const needPage = !media.audioTracks.length || (!media.iframes.length && !media.videos.length);
+    const build = () => {
+        if (media.audioTracks.length === 1 && !media.audioTracks[0].title) media.audioTracks[0].title = escHtml(titleText);
+        return { audio: _buildAudioHtml(media.audioTracks), video: _wpVideoHtml(media), n: { audio: media.audioTracks.length, video: media.iframes.length + media.videos.length } };
+    };
+    const after = () => {
+        contentEl.style.fontSize = fontSize + 'px';
+        _paInitAll(contentEl);
+        convertDOMNumbers(contentEl);
+        _fixContentLinks(contentEl);
+    };
+    // متن همین حالا؛ صوت/ویدیو که برسد تب‌ها کامل می‌شود
+    _wpMountPanes(contentEl, tabs, Object.assign(build(), { text: _wpTextHtml(media, post) }), { pending: needExtra || needPage, want: want });
+    after();
 
+    if (!needExtra && !needPage) return;
+    const before = `${media.audioTracks.length}|${media.iframes.length}|${media.videos.length}`;
+    // پلی‌لیست صوتی: اگر فقط یک تراک استخراج شده، بقیه را از media endpoint بگیر
+    if (needExtra) {
+        const extra = await _fetchPostAudioTracks(post.id).catch(() => []);
+        if (stale()) return;
+        if (extra.length > media.audioTracks.length) media.audioTracks = _mergeAudioTracks(extra, media.audioTracks);
+    }
     if (!media.audioTracks.length || (!media.iframes.length && !media.videos.length)) {
         mergePageMedia(media, await pageMediaP);
         if (stale()) return;
     }
-
-    let finalHtml = '';
-    media.iframes.forEach(src => { finalHtml += `<div class="h_iframe-aparat_embed_frame mb-6 rounded-2xl overflow-hidden shadow-sm border border-gray-200"><span style="display: block;padding-top: 57%"></span><iframe scrolling="no" allowFullScreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" src="${safeUrl(src)}"></iframe></div>`; });
-    media.videos.forEach(src => { finalHtml += `<video controls src="${safeUrl(src)}" class="w-full rounded-2xl mb-6 shadow-sm bg-black"></video>`; });
-    if (media.audioTracks && media.audioTracks.length > 0) {
-        const multi = media.audioTracks.length > 1;
-        finalHtml += `<div class="bg-brand-50/50 p-4 rounded-2xl mb-8 border border-brand-100 shadow-sm">`;
-        finalHtml += `<h3 class="font-bold text-sm text-brand-800 mb-4"><i class="fas fa-headphones-alt ml-2"></i>${multi ? 'فایل‌های صوتی (' + media.audioTracks.length + ')' : 'فایل صوتی'}</h3>`;
-        media.audioTracks.forEach((track, i) => {
-            if (multi && track.title) {
-                finalHtml += `<p class="text-xs font-bold text-brand-700 mb-1 mt-${i > 0 ? '4' : '0'}">${i + 1}. ${track.title}${track.duration ? ' <span class="font-normal text-gray-400">' + track.duration + '</span>' : ''}</p>`;
-            }
-            finalHtml += `<audio controls src="${escHtml(track.src)}" class="w-full h-11 mb-2 outline-none"></audio>`;
-            finalHtml += `<a href="${safeUrl(track.src)}" target="_blank" download class="inline-flex items-center bg-white text-brand-600 px-3 py-2 rounded-xl text-[11px] font-bold mb-3 shadow-sm border border-gray-200" style="text-decoration:none"><i class="fas fa-download ml-1.5"></i>دانلود${track.title ? ' — ' + track.title : ''}</a>`;
-        });
-        finalHtml += `</div>`;
-    }
-    // گالری تصاویر — تصویر شاخص را حذف کن تا تکرار نشود
-    const featuredUrl = post._embedded && post._embedded['wp:featuredmedia'] ? (post._embedded['wp:featuredmedia'][0] || {}).source_url || '' : '';
-    const galleryImgs = (media.images || []).filter(src => src && src !== featuredUrl);
-    if (galleryImgs.length === 1) {
-        finalHtml += `<div class="mb-6 rounded-2xl overflow-hidden shadow-sm border border-gray-100"><img src="${escHtml(galleryImgs[0])}" class="w-full object-cover" loading="lazy" data-error="uiHideParent"></div>`;
-    } else if (galleryImgs.length > 1) {
-        finalHtml += `<div class="grid grid-cols-2 gap-2 mb-6">` +
-            galleryImgs.map(src =>
-                `<a href="${safeUrl(src)}" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden bg-gray-100 aspect-square"><img src="${escHtml(src)}" class="w-full h-full object-cover" loading="lazy" data-error="uiHideParent"></a>`
-            ).join('') + `</div>`;
-    }
-    finalHtml += media.cleanHtml;
-
-    const prefix = screen;
-    const contentEl = document.getElementById(`${prefix}-single-content`);
-    contentEl.innerHTML = finalHtml;
-    contentEl.style.fontSize = fontSize + 'px';
-    convertDOMNumbers(contentEl);
-    _fixContentLinks(contentEl);
+    const now = `${media.audioTracks.length}|${media.iframes.length}|${media.videos.length}`;
+    if (now !== before) { _wpMountPanes(contentEl, tabs, Object.assign(build(), { text: null }), { pending: false }); after(); }
+    else _wpPendingDone(contentEl);
 }
 
 // ناوبری مستقیم برای لینک‌های داخلی بنر

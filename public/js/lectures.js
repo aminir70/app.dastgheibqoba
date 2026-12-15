@@ -71,19 +71,213 @@ let cachedPosts = [];
 let _lecPostsCache = { catId: null, posts: [] };
 
 
-function _renderLecturesList(pairs) {
+// ====================================================
+// اجزای مشترک سخنرانی / اخبار / بیانیه‌ها (طراحی تازه؛ کلاس‌های md- و lc- در app.css)
+// ====================================================
+// عنوان مطلب وردپرس: تگ‌ها حذف، entityها decode — فقط متن ساده (هنگام درج escHtml بزنید)
+function _wpTitle(p) {
+    const raw = String((p && p.title && p.title.rendered) || '').replace(/<[^>]*>/g, '');
+    return wpDecodeName(raw).trim() || 'بدون عنوان';
+}
+function _wpDate(d) {
+    try { return toFa(new Date(d).toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' })); }
+    catch (e) { return ''; }
+}
+function _wpThumb(p) {
+    const m = p && p._embedded && p._embedded['wp:featuredmedia'];
+    return (m && m[0] && m[0].source_url) || '';
+}
+function _wpCoverHtml(p) {
+    const cu = _wpThumb(p) ? safeUrl(_wpThumb(p)) : '';
+    return cu ? `<img src="${cu}" alt="" loading="lazy"${act('error', '_mdImgErr', act.el, 'post')}>` : _mdPh('post');
+}
+// ردیف مطلب؛ fn = نام تابع بازکننده (شناسه را می‌گیرد)
+function _wpPostRow(post, fn) {
+    return `<button type="button" class="md-row lc-post"${act('click', fn, post.id)}>
+        <span class="md-cv">${_wpCoverHtml(post)}</span>
+        <span class="md-tx"><b class="md-t">${escHtml(_wpTitle(post))}</b><span class="md-d lc-date"><i class="far fa-calendar"></i>${escHtml(_wpDate(post.date))}</span></span>
+        <i class="fas fa-chevron-left md-go"></i>
+    </button>`;
+}
+// کارت شاخص (اولین مطلب دارای تصویر در فهرست اخبار)
+function _wpFeatRow(post, fn) {
+    return `<button type="button" class="lc-feat"${act('click', fn, post.id)}>
+        <span class="lc-feat-cv">${_wpCoverHtml(post)}</span>
+        <span class="lc-feat-tx"><b>${escHtml(_wpTitle(post))}</b><span class="md-d lc-date"><i class="far fa-calendar"></i>${escHtml(_wpDate(post.date))}</span></span>
+    </button>`;
+}
+// فهرست مطالب با کارت شاخص اختیاری
+function _wpPostsHtml(posts, fn, feat) {
+    if (!Array.isArray(posts) || !posts.length) return _mdEmpty('fa-file-alt', 'هیچ نوشته‌ای یافت نشد', 'به‌زودی مطالب تازه اضافه می‌شود.');
+    const first = feat && posts[0] && _wpThumb(posts[0]);
+    return (first ? _wpFeatRow(posts[0], fn) : '') + posts.slice(first ? 1 : 0).map(p => _wpPostRow(p, fn)).join('');
+}
+// ردیف/کارت دسته؛ clickAttr = خروجی act('click', ...)
+function _wpCatRow(c, clickAttr, kind) {
+    const subs = allWPCats.filter(x => x.parent === c.id && x.count > 0).length;
+    return _mdCatHtml({ click: clickAttr, name: wpDecodeName(c.name || 'بدون نام'), cover: '', kind: kind || 'lecture', subs: subs, count: c.count, unit: 'مطلب' });
+}
+function _wpSkel(n) {
+    let h = '';
+    for (let i = 0; i < (n || 5); i++) h += '<div class="md-sk"><i></i><span><b></b><b></b></span></div>';
+    return `<div class="md-skel" role="status" aria-label="در حال دریافت اطلاعات">${h}</div>`;
+}
+function _wpSetSub(prefix, text) {
+    const el = document.getElementById(prefix + '-header-sub');
+    if (el) el.textContent = text || '';
+}
+
+// ---- تب‌های مطلب (متن | صوت | فیلم) ----
+const _WP_PANES = [['text', 'fa-file-alt', 'متن'], ['audio', 'fa-headphones', 'صوت'], ['video', 'fa-video', 'فیلم']];
+function _wpVideoHtml(m) {
+    let h = '';
+    m.iframes.forEach(src => { h += `<div class="lc-vp h_iframe-aparat_embed_frame"><iframe title="ویدیوی مطلب" scrolling="no" allowFullScreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" src="${safeUrl(src)}"></iframe></div>`; });
+    m.videos.forEach(src => { h += `<video controls src="${safeUrl(src)}" class="lc-video"></video>`; });
+    return h;
+}
+function _wpTextHtml(media, post) {
+    const featured = _wpThumb(post);
+    const gal = (media.images || []).filter(src => src && src !== featured);
+    let h = '';
+    if (gal.length === 1) h += `<div class="lc-gal1"><img src="${escHtml(gal[0])}" alt="" loading="lazy" data-error="uiHideParent"></div>`;
+    else if (gal.length > 1) h += `<div class="lc-gal">` + gal.map(src => `<a href="${safeUrl(src)}" target="_blank" rel="noopener" aria-label="نمایش تصویر"><img src="${escHtml(src)}" alt="" loading="lazy" data-error="uiHideParent"></a>`).join('') + `</div>`;
+    return h + (media.cleanHtml || '');
+}
+function _wpTextLen(html) {
+    const d = document.createElement('div'); d.innerHTML = html || '';
+    return d.textContent.trim().length;
+}
+function _wpApplyPane(c, tabs, k, leaving) {
+    if (leaving) {
+        // پلیر ویدیو با رفتن به تب دیگر نمی‌ماند
+        const prev = c.querySelector(':scope > .lc-pane.on');
+        if (prev && prev.dataset.lcPane !== k) {
+            prev.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} });
+            prev.querySelectorAll('iframe').forEach(f => { const s = f.getAttribute('src'); f.setAttribute('src', s); });
+        }
+    }
+    c.querySelectorAll(':scope > .lc-pane').forEach(p => p.classList.toggle('on', p.dataset.lcPane === k));
+    if (tabs) tabs.querySelectorAll('.hx-tab').forEach(b => {
+        const on = b.dataset.lcPane === k;
+        b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+}
+// تب‌ها را از روی بخش‌های پر می‌سازد. parts: {text (null = همان قبلی)، audio، video، n:{audio,video}}
+// st (روی خود ظرف می‌ماند): {pane، auto، want، forceText}
+function _wpMountPanes(c, tabs, parts, o) {
+    o = o || {};
+    const st = c._lc || (c._lc = { pane: null, auto: true, want: null, forceText: false });
+    if (o.want) st.want = o.want;
+    if (o.forceText) st.forceText = true;
+    const keep = parts.text == null ? c.querySelector(':scope > .lc-pane-text') : null;
+    if (keep) keep.remove();
+    c.textContent = '';
+    const present = [];
+    _WP_PANES.forEach(([k]) => {
+        let node = null;
+        if (k === 'text' && keep) node = keep;
+        else if (parts[k]) {
+            node = document.createElement('div');
+            node.className = 'lc-pane lc-pane-' + k; node.dataset.lcPane = k; node.setAttribute('role', 'tabpanel');
+            node.innerHTML = parts[k];
+        }
+        if (node) { present.push(k); c.appendChild(node); }
+    });
+    if (o.pending) c.insertAdjacentHTML('beforeend', '<div class="lc-pending" role="status"><i></i>در حال دریافت صوت و ویدیو…</div>');
+    else if (!present.length) c.insertAdjacentHTML('beforeend', _mdEmpty('fa-file-alt', 'متنی برای این مطلب ثبت نشده است'));
+    // انتخاب تب
+    const textLen = parts.text != null ? _wpTextLen(parts.text) : (keep ? keep.textContent.trim().length : 0);
+    let pick = null;
+    if (st.want && present.includes(st.want)) { pick = st.want; st.want = null; st.auto = false; }
+    else if (!st.auto && st.pane && present.includes(st.pane)) pick = st.pane;
+    else if (st.forceText && present.includes('text')) pick = 'text';
+    else if (present.includes('text') && textLen >= 60) pick = 'text';
+    else pick = present.find(k => k !== 'text') || present[0] || null;
+    st.pane = pick;
+    if (pick) _wpApplyPane(c, null, pick, false);
+    if (tabs) {
+        if (present.length > 1) {
+            tabs.innerHTML = _WP_PANES.filter(([k]) => present.includes(k)).map(([k, ic, lbl]) => {
+                const n = parts.n && parts.n[k] > 1 ? `<em>${toFa(parts.n[k])}</em>` : '';
+                return `<button type="button" role="tab" id="${tabs.id}-${k}" aria-selected="${k === pick}" data-lc-pane="${k}" class="hx-tab${k === pick ? ' on' : ''}"${act('click', 'lcSetPane', k, act.el)}><i class="fas ${ic}"></i>${lbl}${n}</button>`;
+            }).join('');
+            tabs.classList.remove('hidden');
+        } else { tabs.innerHTML = ''; tabs.classList.add('hidden'); }
+    }
+    return present;
+}
+function lcSetPane(k, btn) {
+    const tabs = btn && btn.closest ? btn.closest('.lc-tabs') : null;
+    const c = tabs ? document.getElementById(tabs.dataset.for) : null;
+    if (!c) return;
+    if (c._lc) { c._lc.pane = k; c._lc.auto = false; }
+    _wpApplyPane(c, tabs, k, true);
+}
+// بعد از پایان دریافت صوت/ویدیو بدون تغییر: نشانگر انتظار برداشته شود
+function _wpPendingDone(c) {
+    const pend = c.querySelector('.lc-pending');
+    if (pend) pend.remove();
+    if (!c.querySelector(':scope > .lc-pane')) c.insertAdjacentHTML('beforeend', _mdEmpty('fa-file-alt', 'متنی برای این مطلب ثبت نشده است'));
+}
+// دسته‌های مطلب (از _embed) به‌صورت pill
+function _wpCatPills(post, fallbackName) {
+    let names = [];
+    try {
+        const terms = (post._embedded && post._embedded['wp:term']) || [];
+        terms.forEach(g => (g || []).forEach(t => { if (t && t.taxonomy === 'category' && t.name) names.push(wpDecodeName(t.name)); }));
+    } catch (e) {}
+    if (!names.length && fallbackName) names = [fallbackName];
+    return names.slice(0, 3).map(n => `<span class="lc-pill lc-pill-cat"><i class="fas fa-folder"></i>${escHtml(n)}</span>`).join('');
+}
+// تصویر شاخص (hero) یا پنهان
+function _wpSetHero(el, url) {
+    if (!el) return;
+    if (url) { el.classList.remove('hidden'); const im = el.querySelector('img'); im.src = url; im.alt = ''; }
+    else el.classList.add('hidden');
+}
+
+// ====================================================
+// فهرست مطالب یک دسته
+// ====================================================
+const _LEC_PAGE = 30;
+let _lecShown = _LEC_PAGE, _lecSortAsc = false;
+function _lecSortedPosts() {
+    if (!_lecSortAsc) return cachedPosts;
+    return cachedPosts.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+}
+function _renderLecturesList() {
     const postsView = document.getElementById('lectures-posts-view');
     if (!postsView) return;
-    const items = pairs || cachedPosts.map((p, i) => ({p, i}));
-    if (!items.length) {
-        postsView.innerHTML = `<div class="flex flex-col items-center justify-center py-16 text-gray-400 gap-2"><i class="fas fa-calendar-times text-3xl opacity-20"></i><p class="text-xs font-bold opacity-50">سخنرانی‌ای در این تاریخ وجود ندارد</p></div>`;
-        return;
-    }
-    postsView.innerHTML = items.map(({p: post}) => {
-        let imgUrl = post._embedded && post._embedded['wp:featuredmedia'] ? post._embedded['wp:featuredmedia'][0].source_url : '';
-        const date = toFa(new Date(post.date).toLocaleDateString('fa-IR'));
-        return `<div${act('click', 'showWPSingleView', post.id)} class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex gap-3 cursor-pointer hover:bg-gray-50 transition active:scale-[0.98]">${imgUrl ? `<img src="${escHtml(imgUrl)}" class="w-20 h-20 rounded-xl object-contain bg-gray-100 shadow-sm shrink-0">` : `<div class="w-20 h-20 bg-brand-50 rounded-xl flex items-center justify-center shrink-0"><i class="fas fa-file-alt text-brand-300 text-2xl"></i></div>`}<div class="flex flex-col justify-center min-w-0"><h4 class="font-bold text-xs text-gray-800 line-clamp-2 leading-snug mb-2">${post.title.rendered}</h4><span class="text-[10px] text-gray-400 font-medium"><i class="far fa-calendar ml-1"></i>${date}</span></div></div>`;
-    }).join('');
+    const all = _lecSortedPosts();
+    if (!all.length) { postsView.innerHTML = _mdEmpty('fa-file-alt', 'هیچ نوشته‌ای در این بخش یافت نشد', 'به‌زودی مطالب تازه اضافه می‌شود.'); return; }
+    const shown = all.slice(0, _lecShown);
+    let h = shown.map(p => _wpPostRow(p, 'showWPSingleView')).join('');
+    if (all.length > shown.length) h += `<button type="button" class="lc-more"${act('click', 'lcShowMore')}>نمایش بیشتر<em>${toFa(all.length - shown.length)} مطلب دیگر</em></button>`;
+    postsView.innerHTML = h;
+    _lcSetSh(wpState.currentCat.name, toFa(all.length) + ' مطلب', true);
+}
+function lcShowMore() { _lecShown += _LEC_PAGE; _renderLecturesList(); }
+function lcToggleSort() {
+    _lecSortAsc = !_lecSortAsc;
+    _lecShown = _LEC_PAGE;
+    _renderLecturesList();
+}
+// سربرگ بخش (md-sh): فقط در نمای زیردسته و فهرست مطالب
+function _lcSetSh(title, count, sortable) {
+    const sh = document.getElementById('lectures-sh');
+    if (!sh) return;
+    sh.classList.toggle('hidden', title == null);
+    if (title == null) return;
+    document.getElementById('lectures-sh-title').textContent = title;
+    document.getElementById('lectures-sh-count').textContent = count || '';
+    const chips = document.getElementById('lectures-sh-chips');
+    if (chips) chips.classList.toggle('hidden', !sortable);
+    const lb = document.getElementById('lectures-sort-label');
+    if (lb) lb.textContent = _lecSortAsc ? 'قدیمی‌ترین' : 'جدیدترین';
+}
+function _lcHeader(title, sub) {
+    document.getElementById('lectures-header-title').textContent = title;
+    _wpSetSub('lectures', sub);
 }
 
 // ====================================================
@@ -124,29 +318,33 @@ async function fetchWPCategories() {
     } finally { setWPLoading(false); }
 }
 
+
 function renderCategoryGrid(cats, isMainView = false) {
-    if (cats.length === 0) return '<div class="col-span-2 text-center py-10 text-gray-500 font-bold text-sm">هیچ موردی یافت نشد.</div>';
-    const colors = ['text-amber-500 bg-amber-50', 'text-teal-500 bg-teal-50', 'text-blue-500 bg-blue-50', 'text-rose-500 bg-rose-50', 'text-purple-500 bg-purple-50'];
-    return cats.map((c, i) => {
-        const colorCls = colors[i % colors.length];
-        // نام entity-دار وردپرس؛ مرورگر قبلاً هنگام خواندن صفت onclick آن را یک‌بار decode می‌کرد
+    if (cats.length === 0) return _mdEmpty('fa-folder-open', 'هیچ موردی یافت نشد');
+    return cats.map(c => {
         const catArgName = c.name ? wpDecodeName(c.name) : 'بدون نام';
-        const isTargetMain = TARGET_MAIN_CATS.includes(c.name.trim());
-        const countBadge = (isMainView || isTargetMain || c.count === 0) ? '' : `<span class="text-[10px] text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">${toFa(c.count)} نوشته</span>`;
-        return `<div${act('click', 'handleCategoryClick', c.id, catArgName)} class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 flex flex-col items-center justify-center gap-3 cursor-pointer hover:shadow-md hover:border-brand-100 transition active:scale-95 text-center"><div class="w-14 h-14 ${colorCls} rounded-full flex items-center justify-center text-2xl shadow-sm"><i class="fas fa-folder-open"></i></div><h3 class="font-bold text-xs text-gray-800 text-center line-clamp-2 leading-relaxed">${c.name}</h3>${countBadge}</div>`;
+        return _wpCatRow(c, act('click', 'handleCategoryClick', c.id, catArgName));
     }).join('');
+}
+
+function _lcShowOnly(view) {
+    const ids = { main: 'lectures-categories-view', sub: 'lectures-categories-view', posts: 'lectures-posts-view', single: 'lectures-single-view' };
+    ['lectures-categories-view', 'lectures-posts-view', 'lectures-single-view'].forEach(id => {
+        const el = document.getElementById(id);
+        const on = id === ids[view];
+        el.classList.toggle('hidden', !on);
+        if (id !== 'lectures-categories-view') el.classList.toggle('flex', on);
+    });
 }
 
 function showWPMainCategories() {
     exitReadingMode();
     wpState.view = 'main';
-    document.getElementById('lectures-header-title').textContent = 'سخنرانی‌ها';
-    document.getElementById('lectures-posts-view').classList.add('hidden');
-    document.getElementById('lectures-posts-view').classList.remove('flex');
-    document.getElementById('lectures-single-view').classList.add('hidden');
-    document.getElementById('lectures-single-view').classList.remove('flex');
+    _lcHeader('سخنرانی‌ها', 'دسته‌ها و مطالب');
+    _lcSetSh(null);
+    _lcShowOnly('main');
     const catView = document.getElementById('lectures-categories-view');
-    catView.classList.remove('hidden');
+    catView.className = 'md-cats md-grid lc-main';
 
     let mainCats = allWPCats.filter(c => TARGET_MAIN_CATS.includes(c.name.trim()));
     if (mainCats.length === 0) mainCats = allWPCats.filter(c => c.parent === 0 && c.count > 0);
@@ -164,13 +362,11 @@ function showWPSubCategories(parentId, parentName, children) {
     _pnhLectures(showWPMainCategories);
     exitReadingMode();
     wpState.view = 'sub';
-    document.getElementById('lectures-header-title').textContent = parentName;
-    document.getElementById('lectures-posts-view').classList.add('hidden');
-    document.getElementById('lectures-posts-view').classList.remove('flex');
-    document.getElementById('lectures-single-view').classList.add('hidden');
-    document.getElementById('lectures-single-view').classList.remove('flex');
+    _lcHeader('سخنرانی‌ها', 'زیردسته‌ها');
+    _lcSetSh(parentName, toFa(children.length) + ' دسته', false);
+    _lcShowOnly('sub');
     const catView = document.getElementById('lectures-categories-view');
-    catView.classList.remove('hidden');
+    catView.className = 'md-cats md-list';
     catView.innerHTML = renderCategoryGrid(children, false);
 }
 
@@ -188,30 +384,25 @@ async function showWPPostsView(catId, catName) {
     exitReadingMode();
     wpState.view = 'posts';
     wpState.currentCat = { id: catId, name: catName };
-    document.getElementById('lectures-categories-view').classList.add('hidden');
-    document.getElementById('lectures-single-view').classList.add('hidden');
-    document.getElementById('lectures-single-view').classList.remove('flex');
+    _lcShowOnly('posts');
     const postsView = document.getElementById('lectures-posts-view');
-    postsView.classList.remove('hidden');
-    postsView.classList.add('flex');
-    document.getElementById('lectures-header-title').textContent = catName;
+    postsView.className = 'md-items md-list flex';
+    _lcHeader('سخنرانی‌ها', _prevMainCat.id && _prevMainCat.name !== catName ? _prevMainCat.name : 'فهرست مطالب');
+    _lcSetSh(catName, '', true);
     // برگشت (back) از متن: همان فهرستِ قبلاً گرفته‌شده — بدون دریافت دوباره
     if (_skipHistoryPush && _lecPostsCache.catId === catId && _lecPostsCache.posts.length) {
         cachedPosts = _lecPostsCache.posts;
         _renderLecturesList();
         return;
     }
+    if (_lecPostsCache.catId !== catId) { _lecShown = _LEC_PAGE; _lecSortAsc = false; }
     postsView.innerHTML = '';
 
     const stillHere = () => wpState.view === 'posts' && wpState.currentCat.id === catId;
     const show = (posts) => {
         cachedPosts = posts;
         _lecPostsCache = { catId: catId, posts: posts };
-        if (cachedPosts.length === 0) {
-            postsView.innerHTML = `<div class="text-center py-20 text-gray-400 text-sm font-bold">هیچ نوشته‌ای در این بخش یافت نشد.</div>`;
-        } else {
-            _renderLecturesList();
-        }
+        _renderLecturesList();
     };
     // ۱) آخرین فهرست ذخیره‌شده روی گوشی — فوری
     const cacheKey = 'cat:' + catId;
@@ -252,10 +443,18 @@ function exitReadingMode() {
     if (btnSet) btnSet.classList.add('hidden');
 }
 
+// ====================================================
+// پلیر صوت مطلب (ظاهر .md-ap؛ شناسه‌های post-* را نوار «در حال پخش» و _paSyncUi می‌شناسند)
+// ====================================================
 function _paFmt(s) {
     if (!s || isNaN(s)) return '0:00';
     const m = Math.floor(s / 60), sec = Math.floor(s % 60);
     return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+function _paProg(uid, a) {
+    const p = document.getElementById('post-prog-' + uid), c = document.getElementById('post-ct-' + uid);
+    if (p && a.duration) { const pct = (a.currentTime / a.duration) * 100; p.value = pct; p.style.setProperty('--p', pct + '%'); }
+    if (c) c.textContent = toFa(_paFmt(a.currentTime));
 }
 function _paToggle(uid) {
     const audio = document.getElementById('post-audio-' + uid);
@@ -265,17 +464,19 @@ function _paToggle(uid) {
     const cur = (window._paCur || {})[uid];
     if (audio.paused) {
         audio.play().catch(() => {});
-        if (icon) icon.className = 'fas fa-pause text-xl';
-        if (cur >= 0) { const ii = document.getElementById('post-item-icon-' + uid + '-' + cur); if (ii) ii.className = 'fas fa-pause text-sm'; }
+        if (icon) icon.className = 'fas fa-pause';
+        if (cur >= 0) { const ii = document.getElementById('post-item-icon-' + uid + '-' + cur); if (ii) ii.className = 'fas fa-pause'; }
     } else {
         audio.pause();
-        if (icon) icon.className = 'fas fa-play text-xl ml-0.5';
-        if (cur >= 0) { const ii = document.getElementById('post-item-icon-' + uid + '-' + cur); if (ii) ii.className = 'fas fa-play text-sm ml-0.5'; }
+        if (icon) icon.className = 'fas fa-play';
+        if (cur >= 0) { const ii = document.getElementById('post-item-icon-' + uid + '-' + cur); if (ii) ii.className = 'fas fa-play'; }
     }
 }
 function _paSeek(uid, val) {
     const a = document.getElementById('post-audio-' + uid);
     if (a && a.duration) a.currentTime = (val / 100) * a.duration;
+    const p = document.getElementById('post-prog-' + uid);
+    if (p) p.style.setProperty('--p', val + '%');
 }
 function _paSkip(uid, sec) {
     const a = document.getElementById('post-audio-' + uid);
@@ -286,20 +487,20 @@ function _paSpeed(uid, speed) {
     if (a) a.playbackRate = parseFloat(speed);
     document.querySelectorAll('[data-pa="' + uid + '"][data-speed]').forEach(btn => {
         const active = parseFloat(btn.dataset.speed) === parseFloat(speed);
-        btn.classList.toggle('bg-brand-100', active); btn.classList.toggle('text-brand-700', active);
-        btn.classList.toggle('bg-gray-100', !active); btn.classList.toggle('text-gray-500', !active);
+        btn.classList.toggle('on', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 }
 function _paInitSingle(uid) {
     const a = document.getElementById('post-audio-' + uid);
     if (!a || a._paSetup) return; a._paSetup = true;
-    a.addEventListener('timeupdate', () => {
-        const p = document.getElementById('post-prog-' + uid), c = document.getElementById('post-ct-' + uid);
-        if (p && a.duration) p.value = (a.currentTime / a.duration) * 100;
-        if (c) c.textContent = toFa(_paFmt(a.currentTime));
-    });
+    a.addEventListener('timeupdate', () => _paProg(uid, a));
     a.addEventListener('loadedmetadata', () => { const d = document.getElementById('post-dt-' + uid); if (d && a.duration) d.textContent = toFa(_paFmt(a.duration)); });
-    a.addEventListener('ended', () => { const i = document.getElementById('post-play-icon-' + uid); if (i) i.className = 'fas fa-play text-xl ml-0.5'; const p = document.getElementById('post-prog-' + uid); if (p) p.value = 0; });
+    a.addEventListener('ended', () => { const i = document.getElementById('post-play-icon-' + uid); if (i) i.className = 'fas fa-play'; const p = document.getElementById('post-prog-' + uid); if (p) { p.value = 0; p.style.setProperty('--p', '0%'); } });
+}
+function _paItemState(uid, idx, on) {
+    const ii = document.getElementById('post-item-icon-' + uid + '-' + idx); if (ii) ii.className = on ? 'fas fa-pause' : 'fas fa-play';
+    const ib = document.getElementById('post-item-btn-' + uid + '-' + idx); if (ib) ib.classList.toggle('on', !!on);
 }
 function _paLoad(uid, idx) {
     const tracks = (window._paTr || {})[uid]; if (!tracks || !tracks[idx]) return;
@@ -308,36 +509,25 @@ function _paLoad(uid, idx) {
     if (!window._paCur) window._paCur = {};
     const cur = window._paCur[uid];
     if (cur === idx) { _paToggle(uid); return; }
-    if (cur >= 0) {
-        const pi = document.getElementById('post-item-icon-' + uid + '-' + cur); if (pi) pi.className = 'fas fa-play text-sm ml-0.5';
-        const pb = document.getElementById('post-item-btn-' + uid + '-' + cur); if (pb) { pb.classList.remove('bg-brand-600','text-white'); pb.classList.add('bg-brand-50','text-brand-600'); }
-    }
+    if (cur >= 0) _paItemState(uid, cur, false);
     const wrap = document.getElementById('post-player-wrap-' + uid); if (wrap) wrap.classList.remove('hidden');
     const te = document.getElementById('post-cur-title-' + uid); if (te) te.textContent = tr.title || '';
-    const ne = document.getElementById('post-cur-num-' + uid); if (ne) ne.textContent = toFa(idx + 1) + ' / ' + toFa(tracks.length);
-    const ii = document.getElementById('post-item-icon-' + uid + '-' + idx); if (ii) ii.className = 'fas fa-pause text-sm';
-    const ib = document.getElementById('post-item-btn-' + uid + '-' + idx); if (ib) { ib.classList.add('bg-brand-600','text-white'); ib.classList.remove('bg-brand-50','text-brand-600'); }
+    const ne = document.getElementById('post-cur-num-' + uid); if (ne) ne.textContent = toFa(idx + 1) + ' از ' + toFa(tracks.length);
+    _paItemState(uid, idx, true);
     window._paCur[uid] = idx;
     if (!a._paSetup) {
         a._paSetup = true;
-        a.addEventListener('timeupdate', () => {
-            const p = document.getElementById('post-prog-' + uid), c = document.getElementById('post-ct-' + uid);
-            if (p && a.duration) p.value = (a.currentTime / a.duration) * 100;
-            if (c) c.textContent = toFa(_paFmt(a.currentTime));
-        });
+        a.addEventListener('timeupdate', () => _paProg(uid, a));
         a.addEventListener('loadedmetadata', () => { const d = document.getElementById('post-dt-' + uid); if (d && a.duration) d.textContent = toFa(_paFmt(a.duration)); });
         a.addEventListener('ended', () => {
             const c2 = (window._paCur || {})[uid], ts = (window._paTr || {})[uid];
             if (ts && c2 >= 0 && c2 < ts.length - 1) { _paLoad(uid, c2 + 1); return; }
-            const pi2 = document.getElementById('post-play-icon-' + uid); if (pi2) pi2.className = 'fas fa-play text-xl ml-0.5';
-            if (c2 >= 0) {
-                const ci = document.getElementById('post-item-icon-' + uid + '-' + c2); if (ci) ci.className = 'fas fa-play text-sm ml-0.5';
-                const cb = document.getElementById('post-item-btn-' + uid + '-' + c2); if (cb) { cb.classList.remove('bg-brand-600','text-white'); cb.classList.add('bg-brand-50','text-brand-600'); }
-            }
+            const pi2 = document.getElementById('post-play-icon-' + uid); if (pi2) pi2.className = 'fas fa-play';
+            if (c2 >= 0) _paItemState(uid, c2, false);
         });
     }
     a.src = tr.src; a.play().catch(() => {});
-    const pi = document.getElementById('post-play-icon-' + uid); if (pi) pi.className = 'fas fa-pause text-xl';
+    const pi = document.getElementById('post-play-icon-' + uid); if (pi) pi.className = 'fas fa-pause';
 }
 // آیکن‌های پلیر مطلب را با وضعیت واقعی عنصر یکی کن (نوار «در حال پخش» هم می‌تواند پخش/توقف کند)
 function _paSyncUi(a) {
@@ -345,11 +535,11 @@ function _paSyncUi(a) {
     const uid = a.id.replace('post-audio-', '');
     const playing = !a.paused && !a.ended;
     const pi = document.getElementById('post-play-icon-' + uid);
-    if (pi) pi.className = playing ? 'fas fa-pause text-xl' : 'fas fa-play text-xl ml-0.5';
+    if (pi) pi.className = playing ? 'fas fa-pause' : 'fas fa-play';
     const cur = (window._paCur || {})[uid];
     if (cur >= 0) {
         const ii = document.getElementById('post-item-icon-' + uid + '-' + cur);
-        if (ii) ii.className = playing ? 'fas fa-pause text-sm' : 'fas fa-play text-sm ml-0.5';
+        if (ii) ii.className = playing ? 'fas fa-pause' : 'fas fa-play';
     }
 }
 // از نوار «در حال پخش»: برگشت به مطلب سخنرانیِ در حال پخش — یک entry، back به صفحهٔ قبل
@@ -384,17 +574,16 @@ function _paInitAll(container) {
     });
 }
 function _paCtrl(uid, src, duration) {
-    let h = `<div class="p-4" dir="ltr">`;
-    h += `<audio id="post-audio-${uid}"${src ? ' src="'+escHtml(src)+'"' : ''} class="hidden"></audio>`;
-    h += `<input type="range" id="post-prog-${uid}" value="0" min="0" max="100" step="0.1" ${act('input', '_paSeek', uid, act.value)} class="w-full h-1.5 rounded-full bg-gray-200 appearance-none cursor-pointer accent-brand-600 mb-1" style="-webkit-appearance:none;direction:ltr">`;
-    h += `<div class="flex justify-between text-[10px] text-gray-400 font-mono mb-3"><span id="post-ct-${uid}">۰:۰۰</span><span id="post-dt-${uid}">${duration ? toFa(duration) : '۰:۰۰'}</span></div>`;
-    h += `<div class="flex items-center justify-center gap-3 mb-3">`;
-    h += `<button${act('click', '_paSkip', uid, -15)} class="w-10 h-10 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-full flex items-center justify-center relative"><i class="fas fa-undo text-sm"></i><span class="text-[9px] absolute" style="bottom:6px;right:6px">۱۵</span></button>`;
-    h += `<button id="post-play-btn-${uid}"${act('click', '_paToggle', uid)} class="w-14 h-14 bg-brand-600 hover:bg-brand-700 text-white rounded-full flex items-center justify-center shadow-lg transition-all active:scale-95"><i id="post-play-icon-${uid}" class="fas fa-play text-xl ml-0.5"></i></button>`;
-    h += `<button${act('click', '_paSkip', uid, 15)} class="w-10 h-10 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-full flex items-center justify-center relative"><i class="fas fa-redo text-sm"></i><span class="text-[9px] absolute" style="bottom:6px;left:6px">۱۵</span></button>`;
-    h += `</div><div class="flex items-center justify-center gap-1 flex-wrap"><span class="text-[10px] text-gray-400 font-bold ml-1">سرعت:</span>`;
-    for (const [s, lbl] of [[0.75,'۰.۷۵×'],[1,'۱×'],[1.25,'۱.۲۵×'],[1.5,'۱.۵×'],[2,'۲×']]) {
-        h += `<button${act('click', '_paSpeed', uid, s)} data-pa="${uid}" data-speed="${s}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${s===1?'bg-brand-100 text-brand-700':'bg-gray-100 text-gray-500'} hover:bg-brand-50 hover:text-brand-600 transition">${lbl}</button>`;
+    let h = `<audio id="post-audio-${uid}"${src ? ' src="' + escHtml(src) + '"' : ''} class="hidden"></audio>`;
+    h += `<div class="md-ap-prog" dir="ltr"><input type="range" id="post-prog-${uid}" aria-label="موقعیت پخش" value="0" min="0" max="100" step="0.1" class="md-range" ${act('input', '_paSeek', uid, act.value)}>`;
+    h += `<div class="md-ap-times"><span id="post-ct-${uid}">۰:۰۰</span><span id="post-dt-${uid}">${duration ? toFa(duration) : '۰:۰۰'}</span></div></div>`;
+    h += `<div class="md-ap-ctl lc-ctl" dir="ltr">`;
+    h += `<button type="button" aria-label="۱۵ ثانیه عقب" title="۱۵ ثانیه عقب"${act('click', '_paSkip', uid, -15)} class="md-round md-skip"><i class="fas fa-undo"></i><span>۱۵</span></button>`;
+    h += `<button type="button" aria-label="پخش یا توقف" id="post-play-btn-${uid}"${act('click', '_paToggle', uid)} class="md-play"><i id="post-play-icon-${uid}" class="fas fa-play"></i></button>`;
+    h += `<button type="button" aria-label="۱۵ ثانیه جلو" title="۱۵ ثانیه جلو"${act('click', '_paSkip', uid, 15)} class="md-round md-skip"><i class="fas fa-redo"></i><span>۱۵</span></button>`;
+    h += `</div><div class="md-ap-speed"><span>سرعت</span><div class="hx-tabs md-speeds" role="group" aria-label="سرعت پخش">`;
+    for (const [s, lbl] of [[0.75, '۰.۷۵×'], [1, '۱×'], [1.25, '۱.۲۵×'], [1.5, '۱.۵×'], [2, '۲×']]) {
+        h += `<button type="button"${act('click', '_paSpeed', uid, s)} data-pa="${uid}" data-speed="${s}" aria-pressed="${s === 1}" class="hx-tab${s === 1 ? ' on' : ''}">${lbl}</button>`;
     }
     h += `</div></div>`;
     return h;
@@ -403,48 +592,34 @@ function _buildAudioHtml(tracks) {
     if (!tracks || tracks.length === 0) return '';
     const multi = tracks.length > 1;
     const uid = 'pa' + (Date.now() % 999999);
-    let h = `<div class="bg-brand-50/50 p-4 rounded-2xl mb-6 border border-brand-100 shadow-sm">`;
-    if (multi || !tracks[0].title) h += `<h3 class="font-bold text-sm text-brand-800 mb-3"><i class="fas fa-headphones-alt ml-2 text-brand-600"></i>${multi ? 'فایل‌های صوتی (' + toFa(tracks.length) + ')' : 'فایل صوتی'}</h3>`;
+    const head = (titleHtml, subHtml, tools) => `<div class="md-ap-head"><div class="md-ap-cover"><span class="md-ph" aria-hidden="true"><i class="fas fa-headphones"></i></span></div><div class="md-ap-info">${titleHtml}${subHtml}${tools || ''}</div></div>`;
+    let h = '';
     if (!multi) {
         const tr = tracks[0];
-        h += `<div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">`;
-        h += `<div class="bg-gradient-to-br from-brand-600 to-brand-800 p-4 flex items-center gap-3">`;
-        h += `<div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><i class="fas fa-headphones text-white/60 text-2xl"></i></div>`;
-        h += `<div class="flex-1 min-w-0">`;
-        if (tr.title) h += `<p class="font-bold text-white text-sm line-clamp-2 mb-1">${tr.title}</p>`;
-        h += `<a href="${safeUrl(tr.src)}" target="_blank" download class="inline-flex items-center gap-1 text-xs font-bold mt-1 px-3 py-1 rounded-xl" style="background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.4);color:#fff"><i class="fas fa-download text-[10px]"></i>دانلود</a>`;
-        h += `</div></div>`;
-        h += _paCtrl(uid, tr.src, tr.duration);
-        h += `</div>`;
+        const dl = `<div class="md-ap-tools"><a href="${safeUrl(tr.src)}" target="_blank" rel="noopener" download class="md-round" aria-label="دانلود فایل صوتی" title="دانلود"><i class="fas fa-download"></i></a></div>`;
+        h += `<div class="md-ap lc-ap">${head(`<h3>${tr.title || 'فایل صوتی'}</h3>`, '<p>فایل صوتی</p>', dl)}${_paCtrl(uid, tr.src, tr.duration)}</div>`;
     } else {
-        const tracksEnc = encodeURIComponent(JSON.stringify(tracks.map(t => ({src:t.src,title:t.title||'',duration:t.duration||''}))));
-        h += `<div data-pa-uid="${uid}" data-pa-tracks="${tracksEnc}">`;
-        // Shared player (hidden until track selected)
-        h += `<div id="post-player-wrap-${uid}" class="hidden bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100 mb-3">`;
-        h += `<div class="bg-gradient-to-br from-brand-600 to-brand-800 p-4">`;
-        h += `<p id="post-cur-title-${uid}" class="font-bold text-white text-sm line-clamp-2 mb-0.5"></p>`;
-        h += `<p id="post-cur-num-${uid}" class="text-white/60 text-xs"></p>`;
-        h += `</div>`;
-        h += _paCtrl(uid, '', '');
-        h += `</div>`;
-        // Track list
-        h += `<div class="flex flex-col gap-2">`;
+        const tracksEnc = encodeURIComponent(JSON.stringify(tracks.map(t => ({ src: t.src, title: t.title || '', duration: t.duration || '' }))));
+        h += `<div data-pa-uid="${uid}" data-pa-tracks="${tracksEnc}" class="lc-multi">`;
+        // پلیر مشترک (تا انتخاب قطعه پنهان)
+        h += `<div id="post-player-wrap-${uid}" class="hidden md-ap lc-ap">${head(`<h3 id="post-cur-title-${uid}"></h3>`, `<p id="post-cur-num-${uid}"></p>`)}${_paCtrl(uid, '', '')}</div>`;
+        h += `<div class="md-label"><i class="fas fa-headphones"></i>فایل‌های صوتی<em class="md-n">${toFa(tracks.length)}</em></div>`;
+        h += `<div class="md-items md-list md-sq lc-trks">`;
         tracks.forEach((tr, i) => {
-            h += `<div class="flex items-center gap-3 p-3 bg-white rounded-2xl shadow-sm border border-gray-100 cursor-pointer hover:border-brand-200 transition-colors"${act('click', '_paLoad', uid, i)}>`;
-            h += `<button id="post-item-btn-${uid}-${i}" class="w-10 h-10 bg-brand-50 text-brand-600 rounded-full flex items-center justify-center shrink-0 transition-colors"><i id="post-item-icon-${uid}-${i}" class="fas fa-play text-sm ml-0.5"></i></button>`;
-            h += `<div class="flex-1 min-w-0">`;
-            h += `<p class="font-bold text-sm text-gray-800 line-clamp-2">${tr.title || toFa(i + 1)}</p>`;
-            if (tr.duration) h += `<p class="text-xs text-gray-400 mt-0.5">${tr.duration}</p>`;
-            h += `</div>`;
-            h += `<a href="${safeUrl(tr.src)}" target="_blank" download${act('click', 'uiNop')} data-stop class="shrink-0 w-8 h-8 flex items-center justify-center bg-gray-50 hover:bg-brand-50 text-gray-400 hover:text-brand-600 rounded-full border border-gray-100 transition"><i class="fas fa-download text-xs"></i></a>`;
+            h += `<div class="md-item md-audio" id="post-item-btn-${uid}-${i}">`;
+            h += `<button type="button" class="md-it"${act('click', '_paLoad', uid, i)}><span class="md-cv"><span class="md-ph"><i id="post-item-icon-${uid}-${i}" class="fas fa-play"></i></span></span>`;
+            h += `<span class="md-tx"><b class="md-t">${tr.title || toFa(i + 1)}</b>${tr.duration ? `<span class="md-d">${tr.duration}</span>` : ''}</span></button>`;
+            h += `<a href="${safeUrl(tr.src)}" target="_blank" rel="noopener" download${act('click', 'uiNop')} data-stop class="md-fav" aria-label="دانلود" title="دانلود"><i class="fas fa-download"></i></a>`;
             h += `</div>`;
         });
         h += `</div></div>`;
     }
-    h += `</div>`;
     return h;
 }
 
+// ====================================================
+// متن کامل مطلب
+// ====================================================
 let _wpSingleTok = 0;
 let _lecHl = null;   // {id, q}: کلمهٔ جستجویی که باید در متن همین مطلب هایلایت شود
 async function showWPSingleView(postId) {
@@ -454,6 +629,7 @@ async function showWPSingleView(postId) {
     // فقط برای همین بار و همین مطلب
     const _hlQuery = (_lecHl && _lecHl.id === postId) ? _lecHl.q : null;
     _lecHl = null;
+    const _want = window._wpPanePref || null; window._wpPanePref = null;
 
     const _prevCatId = wpState.currentCat.id;
     const _prevCatName = wpState.currentCat.name;
@@ -474,28 +650,24 @@ async function showWPSingleView(postId) {
     const btnSet = document.getElementById('btn-lectures-settings');
     if (btnSet) btnSet.classList.remove('hidden');
 
-    document.getElementById('lectures-categories-view').classList.add('hidden');
-    document.getElementById('lectures-posts-view').classList.remove('flex');
-    document.getElementById('lectures-posts-view').classList.add('hidden');
+    _lcSetSh(null);
+    _lcShowOnly('single');
 
-    const singleView = document.getElementById('lectures-single-view');
-    singleView.classList.remove('hidden');
-    singleView.classList.add('flex');
+    const titleText = _wpTitle(post);
+    _lcHeader(titleText, 'سخنرانی');
+    if (typeof trackView === 'function') trackView('lectures', 'lecture', postId, titleText);
+    document.getElementById('single-post-title').textContent = titleText;
+    document.getElementById('single-post-date').textContent = _wpDate(post.date);
+    document.getElementById('single-post-cats').innerHTML = _wpCatPills(post, _prevCatName);
 
-    const tempTitle = document.createElement('div');
-    tempTitle.innerHTML = post.title.rendered;
-    document.getElementById('lectures-header-title').textContent = tempTitle.textContent || tempTitle.innerText || 'بدون عنوان';
-    if (typeof trackView === 'function') trackView('lectures', 'lecture', postId, tempTitle.textContent);
-    document.getElementById('single-post-title').innerHTML = post.title.rendered;
-    document.getElementById('single-post-date').textContent = toFa(new Date(post.date).toLocaleDateString('fa-IR'));
-
-    // مطلب قبلی فوراً پاک شود (قبلاً تا رسیدن متن و صوتِ تازه، متن و صوتِ جلسهٔ قبل
-    // زیر عنوان جدید می‌ماند) و صفحه از بالا شروع شود
+    // مطلب قبلی فوراً پاک شود و صفحه از بالا شروع شود
     const _spc = document.getElementById('single-post-content');
-    const imgContainer = document.getElementById('single-post-image');
-    _spc.innerHTML = `<div class="flex justify-center py-12"><div class="w-8 h-8 border-4 border-brand-100 border-t-brand-500 rounded-full animate-spin"></div></div>`;
-    imgContainer.classList.add('hidden');
-    const _scroller = singleView.closest('.overflow-y-auto');
+    const tabs = document.getElementById('single-post-tabs');
+    _spc._lc = null;
+    _spc.innerHTML = '<div class="lc-pending" role="status"><i></i>در حال دریافت متن…</div>';
+    tabs.classList.add('hidden'); tabs.innerHTML = '';
+    _wpSetHero(document.getElementById('single-post-image'), _wpThumb(post));
+    const _scroller = document.getElementById('lectures-scroll');
     if (_scroller) _scroller.scrollTop = 0;
     // پاسخی که دیر برسد و مال مطلب دیگری باشد کنار گذاشته می‌شود
     const stale = () => _tok !== _wpSingleTok || wpState.view !== 'single';
@@ -520,41 +692,23 @@ async function showWPSingleView(postId) {
     const needExtra = (media.audioTracks.length === 0) || (media.hasAudioPlaylist && media.audioTracks.length < 2);
     const needPage = !media.audioTracks.length || (!media.iframes.length && !media.videos.length);
 
-    const _postTitleText = () => { const d = document.createElement('div'); d.innerHTML = post.title.rendered; return d.textContent.trim(); };
-    const buildMediaHtml = (m) => {
-        // برای تک‌فایل بدون عنوان: از عنوان پست استفاده کن
-        if (m.audioTracks.length === 1 && !m.audioTracks[0].title) m.audioTracks[0].title = _postTitleText();
-        let h = '';
-        m.iframes.forEach(src => { h += `<div class="h_iframe-aparat_embed_frame mb-6 rounded-2xl overflow-hidden shadow-sm border border-gray-200"><span style="display: block;padding-top: 57%"></span><iframe scrolling="no" allowFullScreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" src="${safeUrl(src)}"></iframe></div>`; });
-        m.videos.forEach(src => { h += `<video controls src="${safeUrl(src)}" class="w-full rounded-2xl mb-6 shadow-sm bg-black"></video>`; });
-        h += _buildAudioHtml(m.audioTracks);
-        return h;
+    const fixSingleTitle = (m) => { if (m.audioTracks.length === 1 && !m.audioTracks[0].title) m.audioTracks[0].title = escHtml(titleText); };
+    const partsOf = (m, text) => {
+        fixSingleTitle(m);
+        return { text: text, audio: _buildAudioHtml(m.audioTracks), video: _wpVideoHtml(m), n: { audio: m.audioTracks.length, video: m.iframes.length + m.videos.length } };
     };
     const mediaSig = (m) => `${m.audioTracks.length}|${m.iframes.length}|${m.videos.length}`;
-    const pendingHtml = `<div class="spc-media-pending flex items-center justify-center gap-2 text-xs text-gray-400 py-3 mb-4"><div class="w-4 h-4 border-2 border-brand-100 border-t-brand-500 rounded-full animate-spin"></div>در حال دریافت صوت و ویدیو…</div>`;
+    const after = (root) => { _paInitAll(root); _fixContentLinks(root); convertDOMNumbers(root); };
 
-    // ۱) متن را همین حالا نشان بده؛ صوت/ویدیوی تب‌ها بعداً در همان جای بالای متن می‌آید
-    let finalHtml = `<div class="spc-media">${buildMediaHtml(media)}${(needExtra || needPage) ? pendingHtml : ''}</div>`;
-    // گالری تصاویر
-    const _featuredUrl = post._embedded && post._embedded['wp:featuredmedia'] ? (post._embedded['wp:featuredmedia'][0] || {}).source_url || '' : '';
-    const _galleryImgs = (media.images || []).filter(src => src && src !== _featuredUrl);
-    if (_galleryImgs.length === 1) {
-        finalHtml += `<div class="mb-6 rounded-2xl overflow-hidden shadow-sm border border-gray-100"><img src="${escHtml(_galleryImgs[0])}" class="w-full object-cover" loading="lazy" data-error="uiHideParent"></div>`;
-    } else if (_galleryImgs.length > 1) {
-        finalHtml += `<div class="grid grid-cols-2 gap-2 mb-6">` +
-            _galleryImgs.map(src => `<a href="${safeUrl(src)}" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden bg-gray-100 aspect-square"><img src="${escHtml(src)}" class="w-full h-full object-cover" loading="lazy" data-error="uiHideParent"></a>`).join('') + `</div>`;
-    }
-    finalHtml += media.cleanHtml;
-
-    _spc.innerHTML = finalHtml;
-    _paInitAll(_spc);
-    _fixContentLinks(_spc);
+    // ۱) متن را همین حالا نشان بده؛ صوت/ویدیوی تب‌ها بعداً از راه می‌رسد
+    _wpMountPanes(_spc, tabs, partsOf(media, _wpTextHtml(media, post)), { pending: needExtra || needPage, want: _want, forceText: !!_hlQuery });
     _spc.style.fontSize = fontSize + 'px';
-    convertDOMNumbers(_spc);
-    if (_hlQuery) highlightQueryIn(_spc, _hlQuery, { scroll: true, delay: 400 });
+    after(_spc);
+    if (_hlQuery) highlightQueryIn(_spc.querySelector('.lc-pane-text') || _spc, _hlQuery, { scroll: true, delay: 400 });
 
-    if (_featuredUrl) { imgContainer.classList.remove('hidden'); imgContainer.querySelector('img').src = _featuredUrl; }
-    else { imgContainer.classList.add('hidden'); }
+    const cp = _wpCatPills(post, _prevCatName);
+    if (cp) document.getElementById('single-post-cats').innerHTML = cp;
+    _wpSetHero(document.getElementById('single-post-image'), _wpThumb(post));
 
     // ۲) صوت/ویدیوی بیشتر (کندترین بخش — از خود سایت)
     if (!needExtra && !needPage) return;
@@ -566,16 +720,11 @@ async function showWPSingleView(postId) {
     if (stale()) return;
     if (extra.length > media.audioTracks.length) media.audioTracks = _mergeAudioTracks(extra, media.audioTracks);
     if (needPage) mergePageMedia(media, pm);
-    const box = _spc.querySelector('.spc-media');
-    if (!box) return;
     if (mediaSig(media) !== before) {
-        box.innerHTML = buildMediaHtml(media);
-        _paInitAll(box);
-        _fixContentLinks(box);
-        convertDOMNumbers(box);
+        _wpMountPanes(_spc, tabs, partsOf(media, null), { pending: false });
+        after(_spc);
     } else {
-        const pend = box.querySelector('.spc-media-pending');
-        if (pend) pend.remove();
+        _wpPendingDone(_spc);
     }
 }
 
@@ -656,3 +805,4 @@ async function openLecturePostById(postId) {
         if (post) { wpState.view = 'posts'; showWPSingleView(postId); }
     } catch(e) {}
 }
+
