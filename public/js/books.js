@@ -8,6 +8,107 @@ let uiVisible=true, bookmarks=[], notes={};
 let _searchHighlightQuery = null;
 let touchStartX=0, touchEndX=0;
 
+// پیشرفت مطالعهٔ یک کتاب (درصد از روی اندیس صفحهٔ ذخیره‌شده) — برای کارت‌های کتابخانه و قفسهٔ خانه
+function _bookProgress(book) {
+    let saved = 0;
+    try { saved = parseInt(localStorage.getItem('book_' + book.id + '_page') || '0', 10) || 0; } catch (e) {}
+    return saved && book.page_count ? Math.round((saved / book.page_count) * 100) : 0;
+}
+// آخرین زمان مطالعهٔ یک کتاب دیتابیسی (۰ = هیچ‌وقت)؛ PDF ردیابی پیشرفت ندارد
+function _bookLastRead(book) {
+    if (book.book_type === 'pdf') return 0;
+    try { return parseInt(localStorage.getItem('book_' + book.id + '_last_read') || '0', 10) || 0; } catch (e) { return 0; }
+}
+
+// فیلتر کتابخانه: all | reading | downloaded (فقط در حافظه؛ بخش خالی پنهان می‌شود)
+let _libFilter = 'all';
+
+// کارت کتاب در شبکهٔ کتابخانه: جلد ۳:۴، عنوان دو خطی، نوار پیشرفت زیر جلد (نه روی آن)، نشان کوچک دانلود در گوشهٔ جلد
+function _libCard(book, i, isOffline) {
+    const progress = _bookProgress(book);
+    const offline = isBookOffline(book.id);
+    const unavailable = isOffline && !offline;
+    const isPdf = book.book_type === 'pdf';
+    const meta = book.author || (book.page_count ? toFa(book.page_count) + ' صفحه' : '');
+    const dl = !isOffline
+        ? `<button type="button" aria-label="${offline ? 'حذف از حافظهٔ آفلاین' : 'دانلود برای مطالعهٔ آفلاین'}"${act('click', 'toggleOfflineBook', book.id)} data-stop id="dl-btn-${book.id}" class="hx-dl${offline ? ' on' : ''}" title="${offline ? 'حذف آفلاین' : 'دانلود'}"><i class="fas ${offline ? 'fa-check' : 'fa-download'}"></i></button>`
+        : (offline ? `<span class="hx-dl on" title="آفلاین"><i class="fas fa-check"></i></span>` : '');
+    return `<div class="lb-bk${unavailable ? ' lb-off' : ''}">
+        <button type="button"${act('click', isPdf ? 'openPdfBook' : 'openBook', book.id)} class="lb-open" aria-label="${escHtml(book.title)}">
+            <span class="hx-cv lb-cv book-cover-wrap k${i % 4}">
+                ${book.cover ? `<img src="${safeUrl(book.cover)}" alt="" loading="lazy" class="hx-cv-img" data-error="bookCoverImgErr" data-args='[{"$":"el"}]'>` : ''}
+                <span class="hx-cv-fb" style="${book.cover ? 'display:none' : ''}"><b>${escHtml(book.title)}</b></span>
+            </span>
+            <span class="lb-bk-t book-title">${escHtml(book.title)}</span>
+            <span class="lb-bk-m">${escHtml(meta)}${isPdf ? ` <i class="hx-pill">PDF</i>` : ''}</span>
+            ${progress > 0 ? `<span class="lb-pr"><span class="hx-bar"><i style="width:${progress}%"></i></span><em>${toFa(progress)}٪</em></span>` : ''}
+        </button>
+        ${dl}
+    </div>`;
+}
+
+// فیلتر شمارنده‌دار «همه | در حال مطالعه | دانلودشده» (بخش خالی نمی‌آید؛ اگر فقط «همه» بماند کل نوار پنهان است)
+function _libRenderFilters(counts) {
+    const box = document.getElementById('lib-filters');
+    if (!box) return;
+    const segs = [['all', 'همه', counts.all]];
+    if (counts.reading) segs.push(['reading', 'در حال مطالعه', counts.reading]);
+    if (counts.downloaded) segs.push(['downloaded', 'دانلودشده', counts.downloaded]);
+    if (segs.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.innerHTML = segs.map(([k, label, n]) =>
+        `<button type="button" role="tab" aria-selected="${_libFilter === k}"${act('click', 'setLibFilter', act.s(k))} class="hx-tab${_libFilter === k ? ' on' : ''}">${label}<i>${toFa(n)}</i></button>`).join('');
+    box.classList.remove('hidden');
+}
+
+function _renderLibGrid() {
+    const grid = document.getElementById('books-grid'), count = document.getElementById('lib-count');
+    if (!grid || !count) return;
+    const isOffline = !navigator.onLine;
+    // مرتب‌سازی بر اساس ترتیب ادمین
+    const sorted = [...allBooks].sort((a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999));
+    const counts = {
+        all: sorted.length,
+        reading: sorted.filter(b => _bookLastRead(b) > 0).length,
+        downloaded: sorted.filter(b => isBookOffline(b.id)).length
+    };
+    if (_libFilter !== 'all' && !counts[_libFilter]) _libFilter = 'all';
+    let list = sorted;
+    if (_libFilter === 'reading') list = sorted.filter(b => _bookLastRead(b) > 0).sort((a, b) => _bookLastRead(b) - _bookLastRead(a));
+    else if (_libFilter === 'downloaded') list = sorted.filter(b => isBookOffline(b.id));
+    _libRenderFilters(counts);
+    count.textContent = list.length ? toFa(list.length) + ' عنوان' + (_libFilter === 'all' ? ' کتاب' : '') : '';
+    grid.innerHTML = list.map((b, i) => _libCard(b, i, isOffline)).join('');
+}
+function setLibFilter(f) {
+    _libFilter = (f === 'reading' || f === 'downloaded') ? f : 'all';
+    _renderLibGrid();
+    const sc = document.querySelector('#screen-library .lb-scroll');
+    if (sc) sc.scrollTop = 0;
+}
+// بعد از بسته شدن فهرست/کتاب‌خوان (پیشرفت تازه شده) یا آمدن به کتابخانه: شبکه دوباره ساخته شود
+function _libRefresh() {
+    const sc = document.getElementById('screen-library');
+    if (sc && sc.classList.contains('active') && allBooks.length) { try { _renderLibGrid(); } catch (e) {} }
+}
+
+// تلاش دوباره بعد از خطای دریافت فهرست کتاب‌ها
+async function reloadBooks() {
+    const grid = document.getElementById('books-grid'), errBox = document.getElementById('lib-error');
+    if (errBox) { errBox.classList.add('hidden'); errBox.innerHTML = ''; }
+    if (grid) grid.innerHTML = '<div class="lb-sk"><i></i><b></b></div>'.repeat(6);
+    try {
+        const r = await fetch('/api/books');
+        if (!r.ok) throw new Error('books ' + r.status);
+        const rows = await r.json();
+        if (!Array.isArray(rows)) throw new Error('invalid');
+        allBooks = rows;
+        window._booksErr = false;
+        try { localStorage.setItem('cached_books_list', JSON.stringify(allBooks)); } catch (e2) {}
+        try { await loadOfflineBookIds(); } catch (e3) {}
+    } catch (e) { window._booksErr = true; }
+    renderLibrary();
+}
+
 // ====================================================
 // رندر کتابخانه
 // ====================================================
@@ -24,8 +125,8 @@ function renderLibrary() {
         if (!offlineBanner) {
             offlineBanner = document.createElement('div');
             offlineBanner.id = 'offline-library-banner';
-            offlineBanner.className = 'mx-4 mb-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-2 text-amber-700 text-xs';
-            offlineBanner.innerHTML = '<i class="fas fa-wifi-slash text-amber-500"></i><span>حالت آفلاین — فقط کتاب‌های دانلودشده قابل مطالعه‌اند</span>';
+            offlineBanner.className = 'lb-offline';
+            offlineBanner.innerHTML = '<i class="fas fa-wifi-slash"></i><span>حالت آفلاین — فقط کتاب‌های دانلودشده قابل مطالعه‌اند</span>';
             grid.parentElement.insertBefore(offlineBanner, grid);
         }
         offlineBanner.style.display = '';
@@ -33,11 +134,22 @@ function renderLibrary() {
         offlineBanner.style.display = 'none';
     }
 
-    count.textContent = allBooks.length ? toFa(allBooks.length)+' عنوان کتاب' : '';
+    const errBox = document.getElementById('lib-error');
+    if (errBox) { errBox.classList.add('hidden'); errBox.innerHTML = ''; }
     if (!allBooks.length) {
+        count.textContent = '';
         grid.innerHTML='';
         homeContainer.innerHTML='';
+        const fil = document.getElementById('lib-filters');
+        if (fil) { fil.classList.add('hidden'); fil.innerHTML = ''; }
         if (typeof renderContinueReading === 'function') { try { renderContinueReading(); } catch(e) {} }
+        if (window._booksErr && errBox) {
+            // دریافت فهرست شکست خورده و کشی هم نیست → خطا + تلاش دوباره (نه «کتابخانه خالی است»)
+            empty.classList.add('hidden'); empty.classList.remove('flex');
+            errBox.innerHTML = loadErrorHtml(['reloadBooks'], 'دریافت فهرست کتاب‌ها ممکن نشد');
+            errBox.classList.remove('hidden');
+            return;
+        }
         empty.classList.remove('hidden');
         empty.classList.add('flex');
         return;
@@ -45,36 +157,11 @@ function renderLibrary() {
     empty.classList.add('hidden');
     empty.classList.remove('flex');
 
-    const colors=['from-indigo-600 to-indigo-400','from-sky-600 to-sky-400','from-rose-600 to-pink-400','from-amber-500 to-orange-400','from-teal-600 to-teal-400','from-violet-600 to-violet-400'];
-
-    const renderCard = (book, i, isHome=false) => {
-        if (i < 0) i = 0;
-        const saved=parseInt(localStorage.getItem('book_'+book.id+'_page')||'0');
-        const progress=saved&&book.page_count?Math.round((saved/book.page_count)*100):0;
-        const widthClass = isHome ? 'w-28 shrink-0 snap-center' : 'w-full';
-        const offline = isBookOffline(book.id);
-        const unavailable = isOffline && !offline;
-
-        return `<div${act('click', book.book_type==='pdf'?'openPdfBook':'openBook', book.id)} class="${widthClass} relative cursor-pointer book-card active:scale-95 transition-transform${unavailable ? ' opacity-40' : ''}">
-            <div class="rounded-2xl overflow-hidden aspect-[2/3] relative book-cover-wrap shadow-md">
-                ${book.cover?`<img src="${safeUrl(book.cover)}" class="w-full h-full object-cover" data-error="bookCoverImgErr" data-args='[{"$":"el"}]'>`:''}
-                <div class="absolute inset-0 bg-gradient-to-br ${colors[i%colors.length]} flex items-end justify-center pb-3 px-2" style="${book.cover?'display:none':''}"><span class="text-white text-center font-black text-[9px] leading-tight drop-shadow">${escHtml(book.title)}</span></div>
-                ${progress>0?`<div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent pt-4 pb-1.5 px-2"><div class="w-full bg-white/30 rounded-full h-1 overflow-hidden"><div class="bg-white h-full rounded-full" style="width:${progress}%"></div></div><span class="text-[8px] text-white/80 block text-center mt-0.5">${toFa(progress)}٪</span></div>`:''}
-                ${!isOffline ? `<button aria-label="دانلود برای مطالعهٔ آفلاین"${act('click', 'toggleOfflineBook', book.id)} data-stop id="dl-btn-${book.id}"
-                    class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center shadow-md z-20 ${offline ? 'bg-brand-500 text-white' : 'bg-white/90 text-gray-500'}"
-                    title="${offline ? 'حذف آفلاین' : 'دانلود'}">
-                    <i class="fas ${offline ? 'fa-check' : 'fa-download'} text-[9px]"></i>
-                </button>` : offline ? `<span class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center shadow-md z-20 bg-brand-500 text-white" title="آفلاین"><i class="fas fa-check text-[9px]"></i></span>` : ''}
-            </div>
-            <h3 class="book-title font-bold text-[10px] text-gray-800 line-clamp-2 mt-1 leading-tight transition-all duration-200">${escHtml(book.title)}</h3>
-            <p class="text-[9px] text-gray-400 truncate">${escHtml(book.author||'')}</p>
-        </div>`;
-    };
+    _renderLibGrid();
 
     // کارت کتاب در قفسهٔ خانه (جلد ۳:۴ با سایه، عنوان دو خطی، یک خط اطلاعات)
     const renderHomeCard = (book, i) => {
-        const saved=parseInt(localStorage.getItem('book_'+book.id+'_page')||'0');
-        const progress=saved&&book.page_count?Math.round((saved/book.page_count)*100):0;
+        const progress=_bookProgress(book);
         const offline = isBookOffline(book.id);
         const unavailable = isOffline && !offline;
         const meta = offline ? 'دانلود شده' : (book.page_count ? toFa(book.page_count)+' صفحه' : (book.author||''));
@@ -92,10 +179,6 @@ function renderLibrary() {
             <p class="hx-bk-m">${escHtml(meta)}</p>
         </div>`;
     };
-
-    // مرتب‌سازی بر اساس ترتیب ادمین
-    const sortedBooks = [...allBooks].sort((a, b2) => (a.sort_order ?? 9999) - (b2.sort_order ?? 9999));
-    grid.innerHTML = sortedBooks.map((b, i) => renderCard(b, i, false)).join('');
 
     // در خانه: کتاب‌ها بر اساس ترتیب ادمین (sort_order)؛ همان ۸ کتاب اول
     const titleEl = document.getElementById('home-books-title');
@@ -224,7 +307,7 @@ async function toggleOfflineBook(bookId) {
         showToast('کتاب از حافظه حذف شد');
     } else {
         const btn = document.getElementById('dl-btn-' + bookId);
-        if (btn) { btn.innerHTML = '<i class="fas fa-spinner fa-spin text-[9px]"></i>'; btn.disabled = true; }
+        document.querySelectorAll('[id="dl-btn-' + bookId + '"]').forEach(b => { b.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; b.disabled = true; });
         try {
             const pageCount = await downloadBookForOffline(bookId, (pct, msg) => {
                 if (btn) btn.title = msg;
@@ -239,16 +322,11 @@ async function toggleOfflineBook(bookId) {
 }
 
 function updateDlBtn(bookId, downloaded) {
-    // همان شناسه هم در قفسهٔ خانه و هم در شبکهٔ کتابخانه هست؛ هر دو به‌روز شوند
+    // همان شناسه هم در قفسهٔ خانه و هم در شبکهٔ کتابخانه هست (هر دو .hx-dl)؛ هر دو به‌روز شوند
     document.querySelectorAll('[id="dl-btn-' + bookId + '"]').forEach(btn => {
         btn.disabled = false;
-        if (btn.classList.contains('hx-dl')) {
-            btn.className = 'hx-dl' + (downloaded ? ' on' : '');
-            btn.innerHTML = `<i class="fas ${downloaded ? 'fa-check' : 'fa-download'}"></i>`;
-        } else {
-            btn.className = `absolute top-1.5 right-1.5 w-7 h-7 rounded-full flex items-center justify-center shadow-lg z-20 ${downloaded ? 'bg-brand-500 text-white' : 'bg-white/90 text-gray-600'}`;
-            btn.innerHTML = `<i class="fas ${downloaded ? 'fa-check' : 'fa-download'} text-[10px]"></i>`;
-        }
+        btn.className = 'hx-dl' + (downloaded ? ' on' : '');
+        btn.innerHTML = `<i class="fas ${downloaded ? 'fa-check' : 'fa-download'}"></i>`;
         btn.title = downloaded ? 'حذف از حافظه آفلاین' : 'دانلود برای آفلاین';
         btn.setAttribute('aria-label', downloaded ? 'حذف از حافظهٔ آفلاین' : 'دانلود برای مطالعهٔ آفلاین');
     });
@@ -272,7 +350,7 @@ function openToc() {
         if (readerWasOpen) reader.classList.add('open');
     }, 'toc');
 }
-function closeToc() { document.getElementById('toc-overlay').classList.remove('open'); }
+function closeToc() { document.getElementById('toc-overlay').classList.remove('open'); _libRefresh(); }
 // رفتن از فهرست به متن. ورق زدن، اسلایدر و پرش به صفحه وقتی متن باز است
 // entry تازه نمی‌سازند — وگرنه بعد از چند ورق، back چند بار روی همان متن می‌ماند.
 function openReader() {
@@ -296,6 +374,7 @@ function closeReader() {
     _flushSavePage();
     document.getElementById('reader-overlay').classList.remove('open');
     if (typeof renderContinueReading === 'function') { try { renderContinueReading(); } catch(e) {} }
+    _libRefresh();
 }
 function _flushSavePage() {
     if (_savePageTimer) {
@@ -316,39 +395,54 @@ function buildTOC() {
         const pages=seasons[season];
         const sid='toc-season-'+seasonIndex;
         // همهٔ سرفصل‌ها بسته شروع می‌شوند؛ کاربر خودش باز می‌کند
-        const isOpen = false;
-        html+=`<div class="mb-2">
-            <button${act('click', 'toggleTocSeason', sid)} class="w-full flex items-center gap-2 mb-1 px-2 py-2 rounded-xl hover:bg-gray-100 transition text-right">
-                <i class="fas fa-chevron-${isOpen?'up':'down'} text-brand-500 text-xs toc-chevron" id="${sid}-chevron"></i>
-                <i class="fas fa-folder text-brand-500 text-xs"></i>
-                <span class="text-xs font-bold text-gray-600 flex-1">${season}</span>
-                <span class="text-[10px] bg-gray-100 text-gray-400 px-2 py-0.5 rounded-full">${toFa(pages.length)}</span>
+        html+=`<section class="tc-sea" id="${sid}-box">
+            <button type="button" id="${sid}-btn"${act('click', 'toggleTocSeason', sid)} class="tc-sea-h" aria-expanded="false" aria-controls="${sid}">
+                <span class="tc-sea-ic"><i class="fas fa-folder"></i></span>
+                <span class="tc-sea-t">${escHtml(toFa(season))}</span>
+                <i class="tc-n">${toFa(pages.length)} صفحه</i>
+                <i class="fas fa-chevron-down tc-chev" id="${sid}-chevron" aria-hidden="true"></i>
             </button>
-            <div id="${sid}" class="${isOpen?'':'hidden'}">`;
-        pages.forEach(p=>{ html+=`<button${act('click', 'goToPage', p.originalIndex)} class="w-full text-right px-4 py-3 bg-white hover:bg-brand-50 rounded-xl text-sm text-gray-700 transition mb-1 border border-gray-100 truncate shadow-sm"><span class="text-gray-300 text-xs ml-2">${toFa(p.originalIndex+1)}.</span> ${escHtml(toFa(p.name))}</button>`; });
-        html+=`</div></div>`;
+            <div id="${sid}" class="tc-pages hidden">`;
+        pages.forEach(p=>{ html+=`<button type="button"${act('click', 'goToPage', p.originalIndex)} class="tc-pg" data-idx="${p.originalIndex}"><span class="tc-pg-n">${toFa(p.originalIndex+1)}</span><span class="tc-pg-t">${escHtml(toFa(p.name))}</span></button>`; });
+        html+=`</div></section>`;
         seasonIndex++;
     });
     container.innerHTML=html;
+    const sub=document.getElementById('toc-sub');
+    if(sub) sub.textContent=toFa(seasonIndex)+' فصل · '+toFa(bookData.length)+' صفحه';
+    _syncTocCurrent();
+}
+
+// صفحه/فصل جاری در فهرست نشان داده شود (هنگام باز شدن فهرست و بعد از ساخت آن)
+function _syncTocCurrent() {
+    const c=document.getElementById('main-toc-container'); if(!c) return;
+    c.querySelectorAll('.tc-pg.on').forEach(el=>{ el.classList.remove('on'); el.removeAttribute('aria-current'); });
+    c.querySelectorAll('.tc-sea.cur').forEach(el=>el.classList.remove('cur'));
+    const cur=c.querySelector('.tc-pg[data-idx="'+currentIndex+'"]');
+    if(cur){ cur.classList.add('on'); cur.setAttribute('aria-current','true'); const box=cur.closest('.tc-sea'); if(box) box.classList.add('cur'); }
 }
 
 function toggleTocSeason(sid) {
     const el = document.getElementById(sid);
-    const chevron = document.getElementById(sid+'-chevron');
+    const btn = document.getElementById(sid+'-btn');
     if (!el) return;
-    const isHidden = el.classList.contains('hidden');
-    el.classList.toggle('hidden', !isHidden);
-    if (chevron) {
-        chevron.classList.toggle('fa-chevron-down', !isHidden);
-        chevron.classList.toggle('fa-chevron-up', isHidden);
-    }
+    const open = el.classList.contains('hidden');
+    el.classList.toggle('hidden', !open);
+    if (btn) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); const box = btn.parentElement; if (box) box.classList.toggle('open', open); }
 }
 
 function updateTocProgressUI() {
     if(!bookData.length) return;
     const pct=Math.round(((currentIndex+1)/bookData.length)*100);
     const bar=document.getElementById('toc-progress-bar'), text=document.getElementById('toc-progress-text'), info=document.getElementById('toc-page-info');
-    if(bar) bar.style.width=pct+'%'; if(text) text.textContent=toFa(pct)+'٪'; if(info) info.textContent='صفحه '+toFa(currentIndex+1)+' از '+toFa(bookData.length);
+    if(bar) bar.style.width=pct+'%'; if(text) text.textContent=toFa(pct)+'٪'; if(info) info.textContent='صفحهٔ '+toFa(currentIndex+1)+' از '+toFa(bookData.length);
+    // جلد کوچک + برچسب («شروع مطالعه» تا وقتی صفحه‌ای ذخیره نشده)
+    const book=allBooks.find(b=>b.id==currentBookId);
+    const cov=document.getElementById('toc-cover');
+    if(cov){ if(book&&book.cover){ cov.src=safeUrl(book.cover); cov.classList.remove('hidden'); } else { cov.removeAttribute('src'); cov.classList.add('hidden'); } }
+    const lab=document.getElementById('toc-cont-label');
+    if(lab){ let started=false; try{ started=localStorage.getItem('book_'+currentBookId+'_page')!==null; }catch(e){} lab.innerHTML='<i class="fas fa-book-open"></i> '+(started?'در حال مطالعه':'شروع مطالعه'); }
+    _syncTocCurrent();
 }
 
 function resumeReading() { if(bookData.length) goToPage(currentIndex); }
@@ -359,18 +453,16 @@ function switchTab(tab) {
         const btn = document.getElementById('tab-btn-' + t);
         const content = document.getElementById('tab-content-' + t);
         if(!btn || !content) return;
+        btn.classList.toggle('on', t === tab);
+        btn.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+        content.classList.toggle('hidden', t !== tab);
         if (t === tab) {
-            btn.classList.add('bg-white', 'shadow-sm', 'text-brand-600');
-            btn.classList.remove('text-gray-500');
-            content.classList.remove('hidden');
             if (t === 'bookmarks') buildBookmarksTab();
             if (t === 'notes') buildNotesTab();
-        } else {
-            btn.classList.remove('bg-white', 'shadow-sm', 'text-brand-600');
-            btn.classList.add('text-gray-500');
-            content.classList.add('hidden');
         }
     });
+    const sc = document.querySelector('#toc-overlay .tc-scroll');
+    if (sc) sc.scrollTop = 0;
 }
 
 function goToPage(index) {
@@ -379,17 +471,17 @@ function goToPage(index) {
     let htmlText=page.text;
     if(!htmlText.includes('<p>')&&!htmlText.includes('<br>')) htmlText=htmlText.replace(/\n/g,'<br><br>');
     htmlText=htmlText.replace(/\[(\d+)\]/g,'<sup class="text-brand-600 font-bold mx-0.5">[$1]</sup>');
-    let finalHTML=`<h2 class="font-black mb-8 pb-4 border-b-2 border-brand-100">${escHtml(page.name)}</h2>`+htmlText;
-    if(notes[currentIndex]) finalHTML+=`<div class="mt-12 pt-6 border-t border-dashed border-gray-300 bg-gray-50 p-4 rounded-2xl"><h3 class="text-sm font-bold text-gray-500 mb-2"><i class="fas fa-pen-alt ml-1"></i> یادداشت:</h3><p class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">${notes[currentIndex]}</p></div>`;
+    let finalHTML=`<h2 class="rd-title font-black">${escHtml(page.name)}</h2>`+htmlText;
+    if(notes[currentIndex]) finalHTML+=`<div class="rd-note"><h3><i class="fas fa-pen-alt"></i> یادداشت شما</h3><p>${escHtml(notes[currentIndex])}</p></div>`;
     const tc=document.getElementById('text-content');
     if(tc){tc.innerHTML=finalHTML;tc.style.fontSize=fontSize+'px';convertDOMNumbers(tc);applySearchHighlight();applyHighlightsToPage();}
     document.getElementById('header-title').textContent=toFa(page.name);
     document.getElementById('chapter-title').textContent=page.season||'';
-    document.getElementById('page-counter').textContent=toFa(currentIndex+1)+' / '+toFa(bookData.length);
-    const slider=document.getElementById('page-slider'); if(slider) slider.value=currentIndex;
+    document.getElementById('page-counter').textContent='صفحهٔ '+toFa(currentIndex+1)+' از '+toFa(bookData.length);
+    const slider=document.getElementById('page-slider');
+    if(slider){ slider.value=currentIndex; slider.style.setProperty('--pct', (bookData.length>1 ? currentIndex/(bookData.length-1)*100 : 0)+'%'); }
     const cc=document.getElementById('content-container'); if(cc) cc.scrollTop=0;
-    const bmi=document.getElementById('menu-bookmark-icon');
-    if(bmi) bmi.className=bookmarks.includes(currentIndex)?'fas fa-bookmark ml-3 w-4 text-center text-brand-600':'far fa-bookmark ml-3 w-4 text-center';
+    _syncBookmarkIcon();
     if(currentBookId) _scheduleSavePage(currentBookId, currentIndex);
     openReader();
 }
@@ -432,42 +524,45 @@ function setupSwipe(){
 // ====================================================
 function loadBookUserData(){if(!currentBookId)return;bookmarks=JSON.parse(localStorage.getItem('book_'+currentBookId+'_bookmarks')||'[]');notes=JSON.parse(localStorage.getItem('book_'+currentBookId+'_notes')||'{}');}
 function saveBookUserData(){if(!currentBookId)return;localStorage.setItem('book_'+currentBookId+'_bookmarks',JSON.stringify(bookmarks));localStorage.setItem('book_'+currentBookId+'_notes',JSON.stringify(notes));}
-function toggleBookmark(){const idx=bookmarks.indexOf(currentIndex);if(idx>-1){bookmarks.splice(idx,1);showToast('نشان حذف شد');}else{bookmarks.push(currentIndex);showToast('نشان‌گذاری شد');}saveBookUserData();const bmi=document.getElementById('menu-bookmark-icon');if(bmi)bmi.className=bookmarks.includes(currentIndex)?'fas fa-bookmark ml-3 w-4 text-center text-brand-600':'far fa-bookmark ml-3 w-4 text-center';document.getElementById('page-action-menu').classList.add('hidden');}
+function _syncBookmarkIcon(){const bmi=document.getElementById('menu-bookmark-icon');if(bmi)bmi.className=bookmarks.includes(currentIndex)?'fas fa-bookmark rd-on':'far fa-bookmark';}
+function toggleBookmark(){const idx=bookmarks.indexOf(currentIndex);if(idx>-1){bookmarks.splice(idx,1);showToast('نشان حذف شد');}else{bookmarks.push(currentIndex);showToast('نشان‌گذاری شد');}saveBookUserData();_syncBookmarkIcon();buildBookmarksTab();document.getElementById('page-action-menu').classList.add('hidden');}
+
+function _tabCount(id,n){const t=document.getElementById('tab-btn-'+id);if(!t)return;const base=id==='bookmarks'?'نشان‌ها':'یادداشت‌ها';t.innerHTML=base+(n?'<i class="tc-tabn">'+toFa(n)+'</i>':'');}
 
 function buildBookmarksTab(){
     const c=document.getElementById('bookmarks-container');if(!c)return;
-    if(!bookmarks.length){
-        c.innerHTML='<div class="text-center py-12"><i class="far fa-bookmark text-4xl text-gray-200 mb-3"></i><p class="text-gray-400 text-sm">هنوز نشانی اضافه نشده</p></div>';
+    const list=bookmarks.slice().sort((a,b)=>a-b).filter(idx=>bookData[idx]);
+    _tabCount('bookmarks',list.length);
+    if(!list.length){
+        c.innerHTML='<div class="tc-empty"><span class="tc-empty-ic"><i class="far fa-bookmark"></i></span><b>هنوز نشانی اضافه نشده</b><p>هنگام مطالعه از منوی ⋮ بالای صفحه، «نشان‌گذاری» را بزنید تا اینجا نگه داشته شود.</p></div>';
         return;
     }
-    c.innerHTML=bookmarks.sort((a,b)=>a-b).map(idx=>{
-        const p=bookData[idx];if(!p)return'';
-        return`<button${act('click', 'goToPage', idx)} class="w-full text-right px-4 py-3 bg-white hover:bg-brand-50 rounded-xl text-sm text-gray-700 transition mb-1 border border-gray-100 flex items-center shadow-sm"><i class="fas fa-bookmark text-brand-500 ml-3 text-xs"></i><span class="truncate">${escHtml(toFa(p.name))}</span><span class="text-xs text-gray-300 mr-auto">صفحه ${toFa(idx+1)}</span></button>`;
+    c.innerHTML=list.map(idx=>{
+        const p=bookData[idx];
+        return`<button type="button"${act('click', 'goToPage', idx)} class="tc-item"><span class="tc-item-ic"><i class="fas fa-bookmark"></i></span><span class="tc-item-t"><b>${escHtml(toFa(p.name))}</b><small>${escHtml(toFa(p.season||''))}</small></span><i class="tc-n">صفحهٔ ${toFa(idx+1)}</i></button>`;
     }).join('');
 }
 
 function buildNotesTab() {
     const c = document.getElementById('notes-container'); if(!c) return;
-    const noteKeys = Object.keys(notes).map(Number).sort((a,b) => a-b);
+    const noteKeys = Object.keys(notes).map(Number).sort((a,b) => a-b).filter(idx => bookData[idx]);
+    _tabCount('notes',noteKeys.length);
     if(!noteKeys.length){
-        c.innerHTML='<div class="text-center py-12"><i class="far fa-sticky-note text-4xl text-gray-200 mb-3"></i><p class="text-gray-400 text-sm">هنوز یادداشتی اضافه نشده</p></div>';
+        c.innerHTML='<div class="tc-empty"><span class="tc-empty-ic"><i class="far fa-sticky-note"></i></span><b>هنوز یادداشتی اضافه نشده</b><p>هنگام مطالعه از منوی ⋮ بالای صفحه، «درج یادداشت» را بزنید یا متنی را انتخاب و ذخیره کنید.</p></div>';
         return;
     }
     c.innerHTML = noteKeys.map(idx => {
-        const p = bookData[idx]; if(!p) return '';
-        const noteText = notes[idx].length > 40 ? notes[idx].substring(0, 40) + '...' : notes[idx];
-        return `<button${act('click', 'goToPage', idx)} class="w-full text-right px-4 py-3 bg-white hover:bg-brand-50 rounded-xl text-sm text-gray-700 transition mb-1 border border-gray-100 flex flex-col shadow-sm">
-                    <div class="flex items-center w-full mb-2">
-                        <i class="fas fa-pen-alt text-brand-500 ml-2 text-xs"></i>
-                        <span class="font-bold truncate">${escHtml(toFa(p.name))}</span>
-                        <span class="text-[10px] text-gray-300 mr-auto">صفحه ${toFa(idx+1)}</span>
-                    </div>
-                    <p class="text-xs text-gray-500 leading-relaxed text-right line-clamp-2">${escHtml(toFa(noteText))}</p>
+        const p = bookData[idx];
+        const noteText = notes[idx].length > 90 ? notes[idx].substring(0, 90) + '...' : notes[idx];
+        return `<button type="button"${act('click', 'goToPage', idx)} class="tc-item tc-note">
+                    <span class="tc-item-ic"><i class="fas fa-pen-alt"></i></span>
+                    <span class="tc-item-t"><b>${escHtml(toFa(p.name))}</b><small>${escHtml(toFa(noteText))}</small></span>
+                    <i class="tc-n">صفحهٔ ${toFa(idx+1)}</i>
                 </button>`;
     }).join('');
 }
 
-function openNoteModal(){document.getElementById('page-action-menu').classList.add('hidden');document.getElementById('note-textarea').value=notes[currentIndex]||'';document.getElementById('note-modal').classList.remove('hidden');document.getElementById('note-modal').classList.add('flex');}
+function openNoteModal(){document.getElementById('page-action-menu').classList.add('hidden');document.getElementById('note-textarea').value=notes[currentIndex]||'';const ns=document.getElementById('note-modal-sub');if(ns&&bookData[currentIndex])ns.textContent=toFa(bookData[currentIndex].name)+' · صفحهٔ '+toFa(currentIndex+1);document.getElementById('note-modal').classList.remove('hidden');document.getElementById('note-modal').classList.add('flex');}
 function closeNoteModal(){document.getElementById('note-modal').classList.add('hidden');document.getElementById('note-modal').classList.remove('flex');}
 function saveNote(){const v=document.getElementById('note-textarea').value.trim();if(v)notes[currentIndex]=v;else delete notes[currentIndex];saveBookUserData();closeNoteModal();goToPage(currentIndex);showToast('یادداشت ذخیره شد');}
 
@@ -491,9 +586,22 @@ function saveSelectionToNote() {
 function goToPageFromSearch(idx){goToPage(idx);closeSearch();openReader();}
 // جلد کتاب نیامد: تصویر پنهان و جلد جایگزین (برادر بعدی) نمایش داده شود
 function bookCoverImgErr(img){img.style.display='none';img.nextElementSibling.style.display='flex';}
-function openSearch(){document.getElementById('search-modal').classList.remove('hidden');document.getElementById('search-modal').classList.add('flex');document.getElementById('search-input').focus();}
+// جستجوی داخل کتاب: از فهرست (کتاب‌خوان بسته) با تم برنامه، از کتاب‌خوان با تم خود کتاب‌خوان باز می‌شود (.sm-app)
+function openSearch(){
+    const m=document.getElementById('search-modal');
+    const rd=document.getElementById('reader-overlay');
+    m.classList.toggle('sm-app',!(rd&&rd.classList.contains('open')));
+    m.classList.remove('hidden');m.classList.add('flex');
+    document.getElementById('search-input').focus();
+}
 function closeSearch(){document.getElementById('search-modal').classList.add('hidden');document.getElementById('search-modal').classList.remove('flex');}
-function performSearch(){const q=document.getElementById('search-input').value.trim().toLowerCase();if(!q)return;const results=bookData.filter(p=>p.name.toLowerCase().includes(q)||p.text.toLowerCase().includes(q));const c=document.getElementById('search-results');if(!results.length){c.innerHTML='<div class="text-center py-12 text-gray-400"><p>نتیجه‌ای یافت نشد</p></div>';return;}c.innerHTML=results.map(p=>{const s=p.text.replace(/<[^>]*>/g,'').substring(0,100);return`<button${act('click', 'goToPageFromSearch', p.index)} class="w-full text-right p-4 bg-white rounded-xl border border-gray-100 hover:bg-brand-50 transition shadow-sm"><h4 class="font-bold text-sm text-gray-800 mb-1">${escHtml(toFa(p.name))}</h4><p class="text-xs text-gray-400 line-clamp-2">${escHtml(toFa(s))}...</p></button>`;}).join('');}
+function performSearch(){
+    const q=document.getElementById('search-input').value.trim().toLowerCase();if(!q)return;
+    const results=bookData.filter(p=>p.name.toLowerCase().includes(q)||p.text.toLowerCase().includes(q));
+    const c=document.getElementById('search-results');
+    if(!results.length){c.innerHTML='<div class="rd-empty"><span class="rd-empty-ic"><i class="fas fa-search"></i></span><b>نتیجه‌ای یافت نشد</b><p>عبارت دیگری را امتحان کنید.</p></div>';return;}
+    c.innerHTML='<p class="rd-res-n">'+toFa(results.length)+' صفحه پیدا شد</p>'+results.map(p=>{const s=p.text.replace(/<[^>]*>/g,'').substring(0,120);return`<button type="button"${act('click', 'goToPageFromSearch', p.index)} class="rd-res"><span class="rd-res-h"><b>${escHtml(toFa(p.name))}</b><i class="tc-n">صفحهٔ ${toFa(p.index+1)}</i></span><span class="rd-res-s">${escHtml(toFa(s))}...</span></button>`;}).join('');
+}
 
 // ====================================================
 // تنظیمات خواندن
@@ -524,8 +632,8 @@ function loadSettings() {
         const el = document.getElementById(id);
         if (el) el.style.fontSize = fontSize + 'px';
     });
-    document.getElementById('font-size-display').textContent = fontSize + 'px';
-    document.getElementById('line-height-display').textContent = lineHeight.toFixed(1);
+    document.getElementById('font-size-display').textContent = toFa(fontSize) + 'px';
+    document.getElementById('line-height-display').textContent = toFa(lineHeight.toFixed(1));
     applySiteSettings();
 }
 
@@ -653,18 +761,18 @@ function closeSettings() {
 function setTheme(t) { currentTheme = t; localStorage.setItem('reader_theme', t); applyTheme(); }
 
 function applyTheme() {
-    ['reader-overlay', 'toc-overlay', 'screen-lectures', 'screen-news', 'screen-statements'].forEach(id => {
+    // فهرست کتاب (toc-overlay) تم برنامه (روشن/تاریک سراسری) را دنبال می‌کند، نه تم خواندن
+    ['reader-overlay', 'screen-lectures', 'screen-news', 'screen-statements'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         el.classList.remove('theme-light', 'theme-sepia', 'theme-dark');
         el.classList.add('theme-' + currentTheme);
     });
+    // توکن‌های کتاب‌خوان و برگه‌هایش (app.css: body[data-rtheme])
+    document.body.setAttribute('data-rtheme', currentTheme);
     ['light', 'sepia', 'dark'].forEach(t => {
         const b = document.getElementById('theme-btn-' + t);
-        if (b) {
-            b.classList.toggle('border-brand-500', t === currentTheme);
-            b.classList.toggle('border-transparent', t !== currentTheme);
-        }
+        if (b) { b.classList.toggle('on', t === currentTheme); b.setAttribute('aria-pressed', t === currentTheme ? 'true' : 'false'); }
     });
 }
 
@@ -682,13 +790,8 @@ function applyFont() {
     ['vazir', 'shabnam', 'tahoma'].forEach(f => {
         const b = document.getElementById('font-btn-' + f);
         if (!b) return;
-        if (f === currentFont) {
-            b.classList.add('bg-brand-50', 'shadow-sm', 'font-bold', 'text-brand-600', 'border', 'border-brand-200');
-            b.classList.remove('text-gray-500', 'bg-white');
-        } else {
-            b.classList.remove('bg-brand-50', 'shadow-sm', 'font-bold', 'text-brand-600', 'border', 'border-brand-200');
-            b.classList.add('text-gray-500', 'bg-white');
-        }
+        b.classList.toggle('on', f === currentFont);
+        b.setAttribute('aria-pressed', f === currentFont ? 'true' : 'false');
     });
 }
 
@@ -701,25 +804,21 @@ function changeFontSize(d) {
         const el = document.getElementById(id);
         if (el) el.style.fontSize = fontSize + 'px';
     });
-    document.getElementById('font-size-display').textContent = fontSize + 'px';
+    document.getElementById('font-size-display').textContent = toFa(fontSize) + 'px';
 }
 
 function changeLineHeight(d) {
     lineHeight = Math.max(1.0, Math.min(4.0, lineHeight + d));
     localStorage.setItem('reader_lineHeight', lineHeight);
     document.documentElement.style.setProperty('--line-height', lineHeight);
-    document.getElementById('line-height-display').textContent = lineHeight.toFixed(1);
+    document.getElementById('line-height-display').textContent = toFa(lineHeight.toFixed(1));
 }
 
 function updateTitleColorUI(c) {
     document.querySelectorAll('[data-title-color]').forEach(btn => {
-        if (btn.dataset.titleColor === c) {
-            btn.style.boxShadow = '0 0 0 3px white, 0 0 0 5px #64748b';
-            btn.style.transform = 'scale(1.18)';
-        } else {
-            btn.style.boxShadow = '';
-            btn.style.transform = '';
-        }
+        const on = btn.dataset.titleColor === c;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 }
 
@@ -734,8 +833,8 @@ function applyTitleFont() {
     document.documentElement.style.setProperty('--title-font', v);
     document.querySelectorAll('[data-title-font]').forEach(b => {
         const on = b.dataset.titleFont === titleFont;
-        b.className = b.className.replace(/\s*(bg-white shadow-sm font-bold text-brand-600|text-gray-500)/g, '')
-                    + (on ? ' bg-white shadow-sm font-bold text-brand-600' : ' text-gray-500');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 }
 function setTitleFont(f) {
@@ -762,13 +861,9 @@ function setTitleColor(c) {
 
 function updateTextColorUI(c) {
     document.querySelectorAll('[data-text-color]').forEach(btn => {
-        if (btn.dataset.textColor === c) {
-            btn.style.boxShadow = '0 0 0 3px white, 0 0 0 5px #64748b';
-            btn.style.transform = 'scale(1.18)';
-        } else {
-            btn.style.boxShadow = '';
-            btn.style.transform = '';
-        }
+        const on = btn.dataset.textColor === c;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 }
 
@@ -1321,17 +1416,8 @@ function setShareSize(mode) {
     const sqBtn = document.getElementById('share-size-square');
     const stBtn = document.getElementById('share-size-story');
     if (sqBtn && stBtn) {
-        if (_shareStoryMode) {
-            sqBtn.classList.remove('bg-white', 'shadow-sm', 'text-gray-800');
-            sqBtn.classList.add('text-gray-500');
-            stBtn.classList.add('bg-white', 'shadow-sm', 'text-gray-800');
-            stBtn.classList.remove('text-gray-500');
-        } else {
-            stBtn.classList.remove('bg-white', 'shadow-sm', 'text-gray-800');
-            stBtn.classList.add('text-gray-500');
-            sqBtn.classList.add('bg-white', 'shadow-sm', 'text-gray-800');
-            sqBtn.classList.remove('text-gray-500');
-        }
+        sqBtn.classList.toggle('on', !_shareStoryMode);
+        stBtn.classList.toggle('on', _shareStoryMode);
     }
     _renderShareCanvas();
 }
@@ -1544,7 +1630,7 @@ function showHighlightToolbar(x, y, isMobile = false) {
         // موبایل: bottom bar ثابت پایین صفحه — تداخل با native menu نداره
         tb.style.left = '50%';
         tb.style.top = '';
-        tb.style.bottom = '72px';
+        tb.style.bottom = 'calc(92px + var(--safe-bottom))';
         tb.style.transform = 'translateX(-50%)';
     } else {
         // دسکتاپ: بالای selection

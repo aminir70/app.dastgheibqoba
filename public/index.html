@@ -20,10 +20,10 @@
     <link href="/vendor/fonts/shabnam/font-face-local.css" rel="stylesheet">
     <link rel="stylesheet" href="/vendor/fa/all.app.min.css?v=6b01eab3">
 
-    <link rel="stylesheet" href="/css/tailwind.dist.css?v=bc500be4">
-    <link rel="stylesheet" href="/css/app.css?v=23c36c01">
+    <link rel="stylesheet" href="/css/tailwind.dist.css?v=480406fa">
+    <link rel="stylesheet" href="/css/app.css?v=0a39e52e">
     <!-- چیدمان دسکتاپ: فقط از ۶۴۰px به بالا بارگذاری/اعمال می‌شود؛ موبایل از آن اثر نمی‌گیرد -->
-    <link rel="stylesheet" href="/css/desktop.css?v=c9bcdf1f" media="(min-width: 640px)">
+    <link rel="stylesheet" href="/css/desktop.css?v=2f596385" media="(min-width: 640px)">
 </head>
 <body class="font-vazir antialiased text-gray-800">
 
@@ -313,31 +313,30 @@
         <!-- ============================================== -->
         <!-- 2. کتابخانه (Library) -->
         <!-- ============================================== -->
-        <div id="screen-library" class="screen flex-col bg-gray-50 h-full">
-            <header class="shrink-0 pt-3 pb-3 px-6 bg-white/80 backdrop-blur-md sticky top-0 z-10 border-b border-gray-100 shadow-sm flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <button aria-label="بازگشت" data-click="handleBackButton" class="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition">
-                        <i class="fas fa-arrow-right"></i>
-                    </button>
-                    <div>
-                        <h1 class="font-black text-xl text-gray-800">کتابخانه</h1>
-                        <p class="text-[10px] text-gray-400 mt-0.5" id="lib-count">در حال بارگذاری...</p>
-                    </div>
+        <div id="screen-library" class="screen flex-col h-full">
+            <div class="hx-top lb-head">
+                <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                <div class="lb-ttl">
+                    <h1>کتابخانه</h1>
+                    <p id="lib-count">در حال بارگذاری...</p>
                 </div>
-                <button aria-label="جستجو" data-click="openGlobalSearch" class="w-9 h-9 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center hover:bg-gray-100 transition active:scale-95"><i class="fas fa-search"></i></button>
-            </header>
+                <button type="button" aria-label="جستجو در کتاب‌ها" data-click="openGlobalSearch" class="hx-iconbtn"><i class="fas fa-search"></i></button>
+            </div>
 
-            <div class="flex-1 overflow-y-auto px-3 pb-20 pt-4">
+            <div class="lb-scroll flex-1 overflow-y-auto">
                 <div id="library-slider-wrap" class="relative w-full overflow-hidden mb-3 rounded-2xl" style="display:none;">
                     <div id="library-slider-track" class="flex transition-transform duration-500 ease-out" style="height:100%;"></div>
                     <div id="library-slider-dots" class="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-10 pointer-events-none"></div>
                 </div>
                 <div id="library-banner-top" class="mb-2"></div>
-                <div id="books-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-3"></div>
-                <div id="lib-empty" class="hidden flex-col items-center justify-center py-32 opacity-60">
-                    <i class="fas fa-book-open text-6xl text-gray-300 mb-4"></i>
-                    <p class="text-gray-500 text-sm font-bold">کتابخانه خالی است</p>
+                <div id="lib-filters" class="hx-tabs lb-tabs hidden" role="tablist" aria-label="فیلتر کتاب‌ها"></div>
+                <div id="books-grid" class="lb-grid"></div>
+                <div id="lib-empty" class="hidden lb-empty">
+                    <span class="lb-empty-ic"><i class="fas fa-book-open"></i></span>
+                    <b>کتابخانه خالی است</b>
+                    <p>هنوز کتابی اضافه نشده است.</p>
                 </div>
+                <div id="lib-error" class="hidden"></div>
             </div>
         </div>
 
@@ -959,298 +958,264 @@
 <!-- OVERLAYS (TOC & READER) -->
 <!-- ============================================== -->
 
-<!-- TOC OVERLAY -->
-<div id="toc-overlay" class="theme-light">
-    <header class="shrink-0 pt-3 pb-2 px-6 bg-white border-b border-gray-100 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-3 min-w-0">
-                <button aria-label="بازگشت" data-click="handleBackButton" class="w-10 h-10 bg-gray-50 text-gray-500 rounded-2xl flex items-center justify-center shrink-0">
-                    <i class="fas fa-arrow-right"></i>
+<!-- TOC OVERLAY — طراحی تازه (tc-)؛ توکن‌ها و کلاس‌های hx- از app.css -->
+<div id="toc-overlay">
+    <div class="hx-top tc-head">
+        <div class="tc-head-in">
+            <div class="tc-row">
+                <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                <div class="tc-ttl">
+                    <small>فهرست کتاب</small>
+                    <h1 id="toc-book-title">کتاب</h1>
+                </div>
+                <button type="button" aria-label="جستجو در این کتاب" data-click="openSearch" class="hx-iconbtn"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="hx-tabs tc-tabs" role="tablist" aria-label="بخش‌های کتاب">
+                <button type="button" role="tab" aria-selected="true" data-click="switchTab" data-args='["toc"]' id="tab-btn-toc" class="hx-tab on">فهرست</button>
+                <button type="button" role="tab" aria-selected="false" data-click="switchTab" data-args='["bookmarks"]' id="tab-btn-bookmarks" class="hx-tab">نشان‌ها</button>
+                <button type="button" role="tab" aria-selected="false" data-click="switchTab" data-args='["notes"]' id="tab-btn-notes" class="hx-tab">یادداشت‌ها</button>
+            </div>
+        </div>
+    </div>
+    <div class="tc-scroll flex-1 overflow-y-auto">
+        <div class="tc-wrap">
+            <div id="tab-content-toc">
+                <button type="button" class="hx-cont tc-cont" data-click="resumeReading" aria-label="ادامهٔ مطالعه">
+                    <span class="hx-cont-cover"><img id="toc-cover" alt="" class="hidden" data-error="uiHideSelf"></span>
+                    <span class="hx-cont-t">
+                        <small id="toc-cont-label"><i class="fas fa-book-open"></i> در حال مطالعه</small>
+                        <b id="book-main-title">...</b>
+                        <span class="hx-bar"><i id="toc-progress-bar" style="width:0%"></i></span>
+                        <span class="hx-cont-meta"><span id="toc-page-info">صفحهٔ ۱</span><span id="toc-progress-text">۰٪</span></span>
+                    </span>
+                    <span class="hx-cont-go" aria-hidden="true"><i class="fas fa-play"></i></span>
                 </button>
-                <h1 class="font-black text-lg text-gray-800 truncate" id="toc-book-title">کتاب</h1>
+                <div class="hx-sh tc-sh"><h2>فصول کتاب<small id="toc-sub"></small></h2></div>
+                <div id="main-toc-container" class="tc-card"></div>
             </div>
-            <button aria-label="جستجو در این کتاب" data-click="openSearch" class="w-10 h-10 bg-gray-50 text-gray-500 rounded-2xl flex items-center justify-center shrink-0 active:scale-95 transition"><i class="fas fa-search"></i></button>
-        </div>
-        <div class="flex space-x-reverse space-x-2 bg-gray-100 p-1 rounded-xl mb-2">
-            <button data-click="switchTab" data-args='["toc"]' id="tab-btn-toc" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-brand-600">فهرست</button>
-            <button data-click="switchTab" data-args='["bookmarks"]' id="tab-btn-bookmarks" class="flex-1 py-2 text-xs font-bold rounded-lg text-gray-500">نشان‌ها</button>
-            <button data-click="switchTab" data-args='["notes"]' id="tab-btn-notes" class="flex-1 py-2 text-xs font-bold rounded-lg text-gray-500">یادداشت‌ها</button>
-        </div>
-    </header>
-    <div class="flex-1 overflow-y-auto px-6 pb-10 pt-4">
-        <div id="tab-content-toc">
-            <div class="bg-gradient-to-br from-brand-900 to-brand-800 rounded-[2rem] p-4 text-white shadow-lg mb-4 cursor-pointer" data-click="resumeReading">
-                <div class="flex items-center justify-between mb-3">
-                    <div class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center">
-                        <i class="fas fa-book text-base text-white/80"></i>
-                    </div>
-                    <span class="bg-white/20 text-xs font-bold px-3 py-1 rounded-full">در حال مطالعه</span>
-                </div>
-                <h2 id="book-main-title" class="text-base font-bold mb-2 line-clamp-1">...</h2>
-                <div class="flex justify-between text-xs text-brand-100 mb-2 font-medium">
-                    <span id="toc-progress-text">0٪</span>
-                    <span id="toc-page-info">صفحه 1</span>
-                </div>
-                <div class="w-full bg-black/20 rounded-full h-1.5 overflow-hidden">
-                    <div id="toc-progress-bar" class="bg-brand-400 h-full rounded-full transition-all duration-700" style="width:0%"></div>
-                </div>
+            <div id="tab-content-bookmarks" class="hidden">
+                <div id="bookmarks-container" class="tc-list"></div>
             </div>
-            <h3 class="text-sm font-bold text-gray-500 mb-3 px-1"><i class="fas fa-list-ul ml-1"></i> فصول کتاب</h3>
-            <div id="main-toc-container" class="space-y-3"></div>
-        </div>
-        <div id="tab-content-bookmarks" class="hidden">
-            <div id="bookmarks-container" class="space-y-3"></div>
-        </div>
-        <div id="tab-content-notes" class="hidden">
-            <div id="notes-container" class="space-y-3"></div>
+            <div id="tab-content-notes" class="hidden">
+                <div id="notes-container" class="tc-list"></div>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- READER OVERLAY -->
+<!-- READER OVERLAY — چرخهٔ تم‌های خود کتاب‌خوان (body[data-rtheme]) روی توکن‌های --hx-* در app.css (rd-) -->
 <div id="reader-overlay" class="theme-light">
-    <header id="reader-header" class="fixed top-0 inset-x-0 h-16 glass border-b border-gray-200/50 flex items-center justify-between px-4 z-[210] fade-transform">
-        <div class="flex items-center flex-1 min-w-0">
-            <button aria-label="بازگشت" data-click="handleBackButton" class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-100/50 text-gray-600 ml-3 shrink-0">
-                <i class="fas fa-arrow-right"></i>
-            </button>
-            <div class="truncate pr-1">
-                <h1 id="chapter-title" class="text-[10px] font-bold text-brand-600 uppercase tracking-wider mb-0.5 truncate">فصل</h1>
-                <h2 id="header-title" class="font-bold text-sm text-gray-800 truncate">نام صفحه</h2>
-            </div>
+    <header id="reader-header" class="rd-head fade-transform">
+        <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="rd-ib rd-back"><i class="fas fa-arrow-right"></i></button>
+        <div class="rd-ttl">
+            <span id="chapter-title" class="rd-chap">فصل</span>
+            <b id="header-title" class="rd-pgt">نام صفحه</b>
         </div>
-        <div class="flex items-center space-x-reverse space-x-1 shrink-0 relative">
-            <button aria-label="جستجو" data-click="openSearch" class="w-10 h-10 flex items-center justify-center rounded-full text-gray-500"><i class="fas fa-search"></i></button>
-            <button aria-label="تنظیمات نمایش" data-click="openSettings" class="w-10 h-10 flex items-center justify-center rounded-full text-gray-500"><i class="fas fa-font"></i></button>
-            <button aria-label="منوی بیشتر" data-click="togglePageMenu" class="w-10 h-10 flex items-center justify-center rounded-full text-gray-500"><i class="fas fa-ellipsis-v"></i></button>
-            <div id="page-action-menu" class="hidden absolute top-12 left-0 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-50">
-                <button data-click="toggleBookmark" class="w-full text-right px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 flex items-center border-b border-gray-100">
-                    <i id="menu-bookmark-icon" class="far fa-bookmark ml-3 w-4 text-center"></i> نشان‌گذاری
+        <div class="rd-acts">
+            <button type="button" aria-label="جستجو در کتاب" data-click="openSearch" class="rd-ib"><i class="fas fa-search"></i></button>
+            <button type="button" aria-label="تنظیمات نمایش" data-click="openSettings" class="rd-ib"><i class="fas fa-font"></i></button>
+            <button type="button" aria-label="منوی بیشتر" aria-haspopup="menu" data-click="togglePageMenu" class="rd-ib"><i class="fas fa-ellipsis-v"></i></button>
+            <div id="page-action-menu" class="hidden rd-menu" role="menu">
+                <button type="button" role="menuitem" data-click="toggleBookmark" class="rd-mi">
+                    <i id="menu-bookmark-icon" class="far fa-bookmark"></i> نشان‌گذاری
                 </button>
-                <button data-click="openNoteModal" class="w-full text-right px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 flex items-center border-b border-gray-100">
-                    <i class="fas fa-pen-alt ml-3 w-4 text-center"></i> درج یادداشت
+                <button type="button" role="menuitem" data-click="openNoteModal" class="rd-mi">
+                    <i class="fas fa-pen-alt"></i> درج یادداشت
                 </button>
-                <button data-click="copyPageText" class="w-full text-right px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 flex items-center">
-                    <i class="far fa-copy ml-3 w-4 text-center"></i> کپی متن
+                <button type="button" role="menuitem" data-click="copyPageText" class="rd-mi">
+                    <i class="far fa-copy"></i> کپی متن
                 </button>
             </div>
         </div>
     </header>
-    <main id="content-container" class="flex-1 overflow-y-auto overflow-x-hidden pt-20 pb-28">
-        <div class="max-w-xl mx-auto px-6 sm:px-10">
-            <div id="text-content" class="reader-text text-lg text-gray-800 pb-10"></div>
+    <main id="content-container" class="rd-main flex-1 overflow-y-auto overflow-x-hidden">
+        <div class="rd-col">
+            <div id="text-content" class="reader-text text-lg pb-10"></div>
         </div>
     </main>
-    <footer id="reader-footer" class="fixed bottom-0 inset-x-0 glass border-t border-gray-100/60 z-[210] fade-transform" style="padding-bottom:var(--safe-bottom);">
-        <div class="h-16 flex items-center gap-4 px-6">
-            <button aria-label="صفحهٔ بعد" data-click="nextPage" class="w-10 h-10 flex items-center justify-center rounded-full text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-all active:scale-90">
-                <i class="fas fa-chevron-right"></i>
-            </button>
-            <div class="flex-1 flex flex-col items-center gap-2.5">
-                <span id="page-counter" class="text-[11px] font-bold text-gray-400 tracking-widest" dir="ltr">1 / 100</span>
-                <input type="range" id="page-slider" min="0" max="100" value="0" class="w-full h-[3px] bg-gray-200 rounded-full appearance-none cursor-pointer accent-brand-600 outline-none">
+    <footer id="reader-footer" class="rd-foot fade-transform">
+        <div class="rd-foot-in">
+            <button type="button" aria-label="صفحهٔ قبل" data-click="nextPage" class="rd-nav"><i class="fas fa-chevron-right"></i></button>
+            <div class="rd-seek">
+                <span id="page-counter" class="rd-count">صفحهٔ ۱ از ۱۰۰</span>
+                <input type="range" id="page-slider" min="0" max="100" value="0" aria-label="رفتن به صفحه" class="rd-range">
             </div>
-            <button aria-label="صفحهٔ قبل" data-click="prevPage" class="w-10 h-10 flex items-center justify-center rounded-full text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-all active:scale-90">
-                <i class="fas fa-chevron-left"></i>
-            </button>
+            <button type="button" aria-label="صفحهٔ بعد" data-click="prevPage" class="rd-nav"><i class="fas fa-chevron-left"></i></button>
         </div>
     </footer>
 </div>
 
 <!-- MODALS -->
-<div id="note-modal" class="fixed inset-y-0 inset-x-0 z-[250] hidden flex-col bg-black/50 backdrop-blur-sm justify-end shadow-2xl">
-    <div class="bg-white rounded-t-[2rem] p-6 shadow-2xl">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="font-bold text-gray-800">درج یادداشت</h3>
-            <button aria-label="بستن" data-click="closeNoteModal" class="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full text-gray-500"><i class="fas fa-times"></i></button>
+<div id="note-modal" class="rd-modal hidden">
+    <div class="rd-card">
+        <div class="rd-sheet-h">
+            <div><h3>درج یادداشت</h3><p id="note-modal-sub" class="rd-sub"></p></div>
+            <button type="button" aria-label="بستن" data-click="closeNoteModal" class="rd-x"><i class="fas fa-times"></i></button>
         </div>
-        <textarea id="note-textarea" rows="4" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 mb-4 text-gray-800 outline-none focus:border-brand-500 transition" placeholder="یادداشت..."></textarea>
-        <button data-click="saveNote" class="w-full bg-brand-600 text-white font-bold py-3 rounded-xl">ذخیره</button>
+        <textarea id="note-textarea" rows="4" class="rd-ta" placeholder="یادداشت خود را بنویسید..."></textarea>
+        <button type="button" data-click="saveNote" class="rd-btn">ذخیره یادداشت</button>
     </div>
 </div>
 
-<div id="search-modal" class="fixed inset-y-0 inset-x-0 z-[240] hidden flex-col bg-gray-50 shadow-2xl">
-    <div class="h-16 bg-white border-b border-gray-200 flex items-center px-4 shrink-0">
-        <button aria-label="بازگشت" data-click="closeSearch" class="w-10 h-10 flex items-center justify-center text-gray-500"><i class="fas fa-arrow-right"></i></button>
-        <input type="text" id="search-input" placeholder="جستجو..." class="flex-1 border-none bg-transparent outline-none px-4 text-gray-800 font-medium">
-        <button aria-label="جستجو" data-click="performSearch" class="w-10 h-10 flex items-center justify-center text-brand-600 bg-brand-50 rounded-full"><i class="fas fa-search"></i></button>
+<div id="search-modal" class="rd-search hidden">
+    <div class="rd-sh-head">
+        <button type="button" aria-label="بازگشت" data-click="closeSearch" class="rd-ib rd-back"><i class="fas fa-arrow-right"></i></button>
+        <div class="rd-field">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="text" id="search-input" placeholder="جستجو در متن کتاب..." aria-label="عبارت جستجو" enterkeyhint="search" autocomplete="off">
+        </div>
+        <button type="button" aria-label="جستجو" data-click="performSearch" class="rd-go"><i class="fas fa-search"></i></button>
     </div>
-    <div id="search-results" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    <div id="search-results" class="rd-results"></div>
 </div>
 
 <!-- SETTINGS MODAL -->
 <div id="settings-overlay" data-click="closeSettings" class="fixed inset-y-0 inset-x-0 bg-black/30 backdrop-blur-sm z-[230] hidden opacity-0 transition-opacity"></div>
-<div id="settings-modal" class="fixed bottom-0 left-0 right-0 bg-white rounded-t-[2.5rem] shadow-2xl z-[235] transform translate-y-full transition-transform max-w-md mx-auto" style="padding-bottom:var(--safe-bottom);">
-    <div class="p-6 pb-2 max-h-[80vh] overflow-y-auto">
-        <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
-        <div class="mb-6">
-            <span class="text-sm font-bold text-gray-800 block mb-3">نوع قلم</span>
-            <div class="flex bg-gray-50 p-1 rounded-xl">
-                <button data-click="setFont" data-args='["vazir"]' id="font-btn-vazir" class="flex-1 py-2 text-sm rounded-lg font-vazir bg-white shadow-sm font-bold text-brand-600">وزیر</button>
-                <button data-click="setFont" data-args='["shabnam"]' id="font-btn-shabnam" data-pvfont="font-shabnam" class="flex-1 py-2 text-sm rounded-lg text-gray-500">شبنم</button>
-                <button data-click="setFont" data-args='["tahoma"]' id="font-btn-tahoma" class="flex-1 py-2 text-sm rounded-lg font-tahoma text-gray-500">تاهوما</button>
+<div id="settings-modal" class="rd-sheet" role="dialog" aria-label="تنظیمات نمایش">
+    <div class="rd-grab"></div>
+    <div class="rd-sheet-h">
+        <h3>تنظیمات نمایش</h3>
+        <button type="button" aria-label="بستن" data-click="closeSettings" class="rd-x"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="rd-sheet-b">
+        <section class="rd-sec">
+            <span class="rd-lab">نوع قلم</span>
+            <div class="hx-tabs">
+                <button type="button" data-click="setFont" data-args='["vazir"]' id="font-btn-vazir" class="hx-tab font-vazir on">وزیر</button>
+                <button type="button" data-click="setFont" data-args='["shabnam"]' id="font-btn-shabnam" data-pvfont="font-shabnam" class="hx-tab">شبنم</button>
+                <button type="button" data-click="setFont" data-args='["tahoma"]' id="font-btn-tahoma" class="hx-tab font-tahoma">تاهوما</button>
             </div>
-        </div>
-        <div class="mb-6">
-            <div class="flex justify-between items-center mb-3">
-                <span class="text-sm font-bold text-gray-800">اندازه متن</span>
-                <span id="font-size-display" class="text-xs font-bold bg-gray-100 text-gray-600 px-3 py-1 rounded-full">16px</span>
+        </section>
+        <section class="rd-sec rd-row">
+            <span class="rd-lab">اندازهٔ متن</span>
+            <div class="rd-step">
+                <button type="button" aria-label="بزرگ‌تر کردن متن" data-click="changeFontSize" data-args='[1]'><i class="fas fa-plus"></i></button>
+                <span id="font-size-display" class="rd-val">۱۶px</span>
+                <button type="button" aria-label="کوچک‌تر کردن متن" data-click="changeFontSize" data-args='[-1]'><i class="fas fa-minus"></i></button>
             </div>
-            <div class="flex items-center bg-gray-50 p-1.5 rounded-2xl">
-                <button aria-label="بزرگ‌تر کردن متن" data-click="changeFontSize" data-args='[1]' class="flex-1 py-2 flex justify-center bg-white rounded-xl shadow-sm text-gray-700 hover:bg-gray-100"><i class="fas fa-plus"></i></button>
-                <div class="w-2"></div>
-                <button aria-label="کوچک‌تر کردن متن" data-click="changeFontSize" data-args='[-1]' class="flex-1 py-2 flex justify-center bg-white rounded-xl shadow-sm text-gray-700 hover:bg-gray-100"><i class="fas fa-minus"></i></button>
+        </section>
+        <section class="rd-sec rd-row">
+            <span class="rd-lab">فاصلهٔ خطوط</span>
+            <div class="rd-step">
+                <button type="button" aria-label="افزایش فاصلهٔ خطوط" data-click="changeLineHeight" data-args='[0.2]'><i class="fas fa-plus"></i></button>
+                <span id="line-height-display" class="rd-val">۲.۲</span>
+                <button type="button" aria-label="کاهش فاصلهٔ خطوط" data-click="changeLineHeight" data-args='[-0.2]'><i class="fas fa-minus"></i></button>
             </div>
-        </div>
-        <div class="mb-6">
-            <div class="flex justify-between items-center mb-3">
-                <span class="text-sm font-bold text-gray-800">فاصله خطوط</span>
-                <span id="line-height-display" class="text-xs font-bold bg-gray-100 text-gray-600 px-3 py-1 rounded-full">2.2</span>
+        </section>
+        <section class="rd-sec">
+            <span class="rd-lab">قلم تیترها</span>
+            <div class="hx-tabs">
+                <button type="button" data-title-font="inherit" data-click="setTitleFont" data-args='["inherit"]' class="hx-tab">مثل متن</button>
+                <button type="button" data-title-font="vazir" data-click="setTitleFont" data-args='["vazir"]' class="hx-tab font-vazir">وزیر</button>
+                <button type="button" data-title-font="shabnam" data-click="setTitleFont" data-args='["shabnam"]' data-pvfont="font-shabnam" class="hx-tab">شبنم</button>
+                <button type="button" data-title-font="tahoma" data-click="setTitleFont" data-args='["tahoma"]' class="hx-tab font-tahoma">تاهوما</button>
             </div>
-            <div class="flex items-center bg-gray-50 p-1.5 rounded-2xl">
-                <button aria-label="افزایش فاصلهٔ خطوط" data-click="changeLineHeight" data-args='[0.2]' class="flex-1 py-2 flex justify-center bg-white rounded-xl shadow-sm text-gray-700 hover:bg-gray-100"><i class="fas fa-plus"></i></button>
-                <div class="w-2"></div>
-                <button aria-label="کاهش فاصلهٔ خطوط" data-click="changeLineHeight" data-args='[-0.2]' class="flex-1 py-2 flex justify-center bg-white rounded-xl shadow-sm text-gray-700 hover:bg-gray-100"><i class="fas fa-minus"></i></button>
+        </section>
+        <section class="rd-sec rd-row">
+            <span class="rd-lab">اندازهٔ تیترها</span>
+            <div class="rd-step">
+                <button type="button" aria-label="بزرگ‌تر کردن عنوان" data-click="changeTitleSize" data-args='[1]'><i class="fas fa-plus"></i></button>
+                <span id="title-size-display" class="rd-val">۱۸px</span>
+                <button type="button" aria-label="کوچک‌تر کردن عنوان" data-click="changeTitleSize" data-args='[-1]'><i class="fas fa-minus"></i></button>
             </div>
-        </div>
-        <div class="mb-6">
-            <span class="text-sm font-bold text-gray-800 block mb-3">قلم تیترها</span>
-            <div class="flex bg-gray-50 p-1 rounded-xl">
-                <button data-title-font="inherit" data-click="setTitleFont" data-args='["inherit"]' class="flex-1 py-2 text-sm rounded-lg text-gray-500">مثل متن</button>
-                <button data-title-font="vazir"   data-click="setTitleFont" data-args='["vazir"]'   class="flex-1 py-2 text-sm rounded-lg font-vazir text-gray-500">وزیر</button>
-                <button data-title-font="shabnam" data-click="setTitleFont" data-args='["shabnam"]' data-pvfont="font-shabnam" class="flex-1 py-2 text-sm rounded-lg text-gray-500">شبنم</button>
-                <button data-title-font="tahoma"  data-click="setTitleFont" data-args='["tahoma"]'  class="flex-1 py-2 text-sm rounded-lg font-tahoma text-gray-500">تاهوما</button>
+        </section>
+        <section class="rd-sec">
+            <span class="rd-lab">رنگ تیترها</span>
+            <div class="rd-sws">
+                <button type="button" aria-label="رنگ پیش‌فرض" data-title-color="inherit" data-click="setTitleColor" data-args='["inherit"]' class="rd-sw" style="background:#475569"></button>
+                <button type="button" aria-label="سبزآبی" data-title-color="#0d9488" data-click="setTitleColor" data-args='["#0d9488"]' class="rd-sw" style="background:#0d9488"></button>
+                <button type="button" aria-label="آبی" data-title-color="#2563eb" data-click="setTitleColor" data-args='["#2563eb"]' class="rd-sw" style="background:#2563eb"></button>
+                <button type="button" aria-label="قرمز" data-title-color="#e11d48" data-click="setTitleColor" data-args='["#e11d48"]' class="rd-sw" style="background:#e11d48"></button>
+                <button type="button" aria-label="سرمه‌ای" data-title-color="#1e3a8a" data-click="setTitleColor" data-args='["#1e3a8a"]' class="rd-sw" style="background:#1e3a8a"></button>
+                <button type="button" aria-label="نارنجی" data-title-color="#f97316" data-click="setTitleColor" data-args='["#f97316"]' class="rd-sw" style="background:#f97316"></button>
+                <button type="button" aria-label="بنفش" data-title-color="#a855f7" data-click="setTitleColor" data-args='["#a855f7"]' class="rd-sw" style="background:#a855f7"></button>
+                <button type="button" aria-label="آسمانی" data-title-color="#0ea5e9" data-click="setTitleColor" data-args='["#0ea5e9"]' class="rd-sw" style="background:#0ea5e9"></button>
+                <button type="button" aria-label="سفید" data-title-color="#ffffff" data-click="setTitleColor" data-args='["#ffffff"]' class="rd-sw rd-sw-l" style="background:#ffffff"></button>
+                <button type="button" aria-label="کرم" data-title-color="#fef3c7" data-click="setTitleColor" data-args='["#fef3c7"]' class="rd-sw rd-sw-l" style="background:#fef3c7"></button>
             </div>
-        </div>
-        <div class="mb-6">
-            <div class="flex justify-between items-center mb-3">
-                <span class="text-sm font-bold text-gray-800">اندازه تیترها</span>
-                <span id="title-size-display" class="text-xs font-bold bg-gray-100 text-gray-600 px-3 py-1 rounded-full">۱۸px</span>
+        </section>
+        <section class="rd-sec">
+            <span class="rd-lab">رنگ متن</span>
+            <div class="rd-sws">
+                <button type="button" aria-label="رنگ پیش‌فرض" data-text-color="inherit" data-click="setTextColor" data-args='["inherit"]' class="rd-sw" style="background:#475569"></button>
+                <button type="button" aria-label="خاکستری تیره" data-text-color="#334155" data-click="setTextColor" data-args='["#334155"]' class="rd-sw" style="background:#334155"></button>
+                <button type="button" aria-label="سبزآبی" data-text-color="#0d9488" data-click="setTextColor" data-args='["#0d9488"]' class="rd-sw" style="background:#0d9488"></button>
+                <button type="button" aria-label="آبی" data-text-color="#1d4ed8" data-click="setTextColor" data-args='["#1d4ed8"]' class="rd-sw" style="background:#1d4ed8"></button>
+                <button type="button" aria-label="قهوه‌ای" data-text-color="#92400e" data-click="setTextColor" data-args='["#92400e"]' class="rd-sw" style="background:#92400e"></button>
+                <button type="button" aria-label="نارنجی" data-text-color="#f97316" data-click="setTextColor" data-args='["#f97316"]' class="rd-sw" style="background:#f97316"></button>
+                <button type="button" aria-label="بنفش" data-text-color="#a855f7" data-click="setTextColor" data-args='["#a855f7"]' class="rd-sw" style="background:#a855f7"></button>
+                <button type="button" aria-label="آسمانی" data-text-color="#0ea5e9" data-click="setTextColor" data-args='["#0ea5e9"]' class="rd-sw" style="background:#0ea5e9"></button>
+                <button type="button" aria-label="سفید" data-text-color="#ffffff" data-click="setTextColor" data-args='["#ffffff"]' class="rd-sw rd-sw-l" style="background:#ffffff"></button>
+                <button type="button" aria-label="کرم" data-text-color="#fef3c7" data-click="setTextColor" data-args='["#fef3c7"]' class="rd-sw rd-sw-l" style="background:#fef3c7"></button>
             </div>
-            <div class="flex items-center bg-gray-50 p-1.5 rounded-2xl">
-                <button aria-label="بزرگ‌تر کردن عنوان" data-click="changeTitleSize" data-args='[1]' class="flex-1 py-2 flex justify-center bg-white rounded-xl shadow-sm text-gray-700 hover:bg-gray-100"><i class="fas fa-plus"></i></button>
-                <div class="w-2"></div>
-                <button aria-label="کوچک‌تر کردن عنوان" data-click="changeTitleSize" data-args='[-1]' class="flex-1 py-2 flex justify-center bg-white rounded-xl shadow-sm text-gray-700 hover:bg-gray-100"><i class="fas fa-minus"></i></button>
+        </section>
+        <section class="rd-sec">
+            <span class="rd-lab">تم</span>
+            <div class="rd-themes">
+                <button type="button" data-click="setTheme" data-args='["light"]' id="theme-btn-light" class="rd-th rd-th-light on"><i class="fas fa-sun"></i>روز</button>
+                <button type="button" data-click="setTheme" data-args='["sepia"]' id="theme-btn-sepia" class="rd-th rd-th-sepia"><i class="fas fa-book-open"></i>مطالعه</button>
+                <button type="button" data-click="setTheme" data-args='["dark"]' id="theme-btn-dark" class="rd-th rd-th-dark"><i class="fas fa-moon"></i>شب</button>
             </div>
-        </div>
-        <div class="mb-6">
-            <span class="text-sm font-bold text-gray-800 block mb-3">رنگ تیترها</span>
-            <div class="flex flex-wrap gap-3">
-                <button data-title-color="inherit" data-click="setTitleColor" data-args='["inherit"]' class="color-swatch w-10 h-10 rounded-full bg-gray-800 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-title-color="#0d9488" data-click="setTitleColor" data-args='["#0d9488"]' class="color-swatch w-10 h-10 rounded-full bg-teal-600 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-title-color="#2563eb" data-click="setTitleColor" data-args='["#2563eb"]' class="color-swatch w-10 h-10 rounded-full bg-blue-600 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-title-color="#e11d48" data-click="setTitleColor" data-args='["#e11d48"]' class="color-swatch w-10 h-10 rounded-full bg-rose-600 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-title-color="#1e3a8a" data-click="setTitleColor" data-args='["#1e3a8a"]' class="color-swatch w-10 h-10 rounded-full bg-blue-900 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-title-color="#f97316" data-click="setTitleColor" data-args='["#f97316"]' class="color-swatch w-10 h-10 rounded-full bg-orange-500 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-title-color="#a855f7" data-click="setTitleColor" data-args='["#a855f7"]' class="color-swatch w-10 h-10 rounded-full bg-purple-500 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-title-color="#0ea5e9" data-click="setTitleColor" data-args='["#0ea5e9"]' class="color-swatch w-10 h-10 rounded-full bg-sky-500 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-title-color="#ffffff" data-click="setTitleColor" data-args='["#ffffff"]' class="color-swatch w-10 h-10 rounded-full shadow-sm border-2 border-gray-300 transition-transform" style="background:#ffffff"></button>
-                <button data-title-color="#fef3c7" data-click="setTitleColor" data-args='["#fef3c7"]' class="color-swatch w-10 h-10 rounded-full shadow-sm border-2 border-gray-300 transition-transform" style="background:#fef3c7"></button>
-            </div>
-        </div>
-        <div class="mb-6">
-            <span class="text-sm font-bold text-gray-800 block mb-3">رنگ متن</span>
-            <div class="flex flex-wrap gap-3">
-                <button data-text-color="inherit" data-click="setTextColor" data-args='["inherit"]' class="color-swatch w-10 h-10 rounded-full bg-gray-800 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-text-color="#334155" data-click="setTextColor" data-args='["#334155"]' class="color-swatch w-10 h-10 rounded-full bg-slate-700 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-text-color="#0d9488" data-click="setTextColor" data-args='["#0d9488"]' class="color-swatch w-10 h-10 rounded-full bg-teal-600 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-text-color="#1d4ed8" data-click="setTextColor" data-args='["#1d4ed8"]' class="color-swatch w-10 h-10 rounded-full bg-blue-700 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-text-color="#92400e" data-click="setTextColor" data-args='["#92400e"]' class="color-swatch w-10 h-10 rounded-full bg-amber-800 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-text-color="#f97316" data-click="setTextColor" data-args='["#f97316"]' class="color-swatch w-10 h-10 rounded-full bg-orange-500 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-text-color="#a855f7" data-click="setTextColor" data-args='["#a855f7"]' class="color-swatch w-10 h-10 rounded-full bg-purple-500 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-text-color="#0ea5e9" data-click="setTextColor" data-args='["#0ea5e9"]' class="color-swatch w-10 h-10 rounded-full bg-sky-500 shadow-sm border-2 border-white transition-transform"></button>
-                <button data-text-color="#ffffff" data-click="setTextColor" data-args='["#ffffff"]' class="color-swatch w-10 h-10 rounded-full shadow-sm border-2 border-gray-300 transition-transform" style="background:#ffffff"></button>
-                <button data-text-color="#fef3c7" data-click="setTextColor" data-args='["#fef3c7"]' class="color-swatch w-10 h-10 rounded-full shadow-sm border-2 border-gray-300 transition-transform" style="background:#fef3c7"></button>
-            </div>
-        </div>
-        <div class="mb-4">
-            <span class="text-sm font-bold text-gray-800 block mb-3">تم</span>
-            <div class="grid grid-cols-3 gap-3">
-                <button data-click="setTheme" data-args='["light"]' id="theme-btn-light" class="py-3 rounded-xl border-2 border-brand-500 bg-white text-gray-800 font-bold text-sm shadow-sm"><i class="fas fa-sun text-yellow-500 mb-1 block text-lg"></i>روز</button>
-                <button data-click="setTheme" data-args='["sepia"]' id="theme-btn-sepia" class="py-3 rounded-xl border-2 border-transparent bg-[#f4ecd8] text-[#5c4b37] font-bold text-sm shadow-sm"><i class="fas fa-book-open text-amber-700 mb-1 block text-lg"></i>مطالعه</button>
-                <button data-click="setTheme" data-args='["dark"]' id="theme-btn-dark" class="py-3 rounded-xl border-2 border-transparent bg-gray-900 text-white font-bold text-sm shadow-sm"><i class="fas fa-moon text-blue-300 mb-1 block text-lg"></i>شب</button>
-            </div>
-        </div>
+        </section>
     </div>
 </div>
 
 <!-- HIGHLIGHT TOOLBAR -->
-<div id="highlight-toolbar" data-touchstart="saveSelectionForMobile" class="fixed z-[260] bg-gray-900 text-white rounded-2xl shadow-2xl px-3 py-2 flex items-center gap-2 hidden" style="transform:translateX(-50%);direction:ltr;">
-    <button aria-label="ذخیره در یادداشت" data-click="saveSelectionToNote" class="w-7 h-7 bg-amber-500 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-white" title="ذخیره در یادداشت"><i class="fas fa-sticky-note text-xs"></i></button>
-    <button aria-label="کپی" data-click="copySelectedText" class="w-7 h-7 bg-sky-500 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-white" title="کپی متن"><i class="fas fa-copy text-xs"></i></button>
-    <button aria-label="اشتراک‌گذاری" data-click="shareSelectedText" class="w-7 h-7 bg-teal-500 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-white" title="انتشار متنی"><i class="fas fa-share-alt text-xs"></i></button>
-    <button aria-label="اشتراک به‌صورت تصویر" data-click="shareSelectedTextAsImage" class="w-7 h-7 bg-purple-500 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-white" title="انتشار به صورت عکس"><i class="fas fa-image text-xs"></i></button>
-    <div class="w-px h-5 bg-white/20"></div>
-    <button data-click="applyHighlight" data-args='["#fde68a"]' class="w-7 h-7 bg-yellow-300 rounded-full border-2 border-white shadow-sm" title="زرد"></button>
-    <button data-click="applyHighlight" data-args='["#bbf7d0"]' class="w-7 h-7 bg-green-300 rounded-full border-2 border-white shadow-sm" title="سبز"></button>
-    <button data-click="applyHighlight" data-args='["#bfdbfe"]' class="w-7 h-7 bg-blue-300 rounded-full border-2 border-white shadow-sm" title="آبی"></button>
-    <button data-click="applyHighlight" data-args='["#fecaca"]' class="w-7 h-7 bg-red-300 rounded-full border-2 border-white shadow-sm" title="قرمز"></button>
-    <button aria-label="حذف هایلایت" data-click="removeHighlight" class="w-7 h-7 bg-gray-200 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-gray-700" title="حذف"><i class="fas fa-times text-xs"></i></button>
+<div id="highlight-toolbar" data-touchstart="saveSelectionForMobile" class="rd-tb hidden" role="toolbar" aria-label="ابزار متن انتخاب‌شده" style="transform:translateX(-50%);direction:ltr;">
+    <button type="button" aria-label="ذخیره در یادداشت" data-click="saveSelectionToNote" class="rd-tb-a" title="ذخیره در یادداشت"><i class="fas fa-sticky-note"></i></button>
+    <button type="button" aria-label="کپی" data-click="copySelectedText" class="rd-tb-a" title="کپی متن"><i class="fas fa-copy"></i></button>
+    <button type="button" aria-label="اشتراک‌گذاری" data-click="shareSelectedText" class="rd-tb-a" title="انتشار متنی"><i class="fas fa-share-alt"></i></button>
+    <button type="button" aria-label="اشتراک به‌صورت تصویر" data-click="shareSelectedTextAsImage" class="rd-tb-a" title="انتشار به صورت عکس"><i class="fas fa-image"></i></button>
+    <span class="rd-tb-sep"></span>
+    <button type="button" aria-label="هایلایت زرد" data-click="applyHighlight" data-args='["#fde68a"]' class="rd-tb-c" style="background:#fde68a" title="زرد"></button>
+    <button type="button" aria-label="هایلایت سبز" data-click="applyHighlight" data-args='["#bbf7d0"]' class="rd-tb-c" style="background:#bbf7d0" title="سبز"></button>
+    <button type="button" aria-label="هایلایت آبی" data-click="applyHighlight" data-args='["#bfdbfe"]' class="rd-tb-c" style="background:#bfdbfe" title="آبی"></button>
+    <button type="button" aria-label="هایلایت قرمز" data-click="applyHighlight" data-args='["#fecaca"]' class="rd-tb-c" style="background:#fecaca" title="قرمز"></button>
+    <button type="button" aria-label="حذف هایلایت" data-click="removeHighlight" class="rd-tb-c rd-tb-x" title="حذف"><i class="fas fa-times"></i></button>
 </div>
 
 <!-- SHARE AS IMAGE MODAL -->
 <div id="share-image-modal" class="fixed inset-0 z-[350] bg-black/80 flex items-end justify-center hidden" style="backdrop-filter:blur(4px)">
-    <div class="bg-white rounded-t-3xl w-full max-w-md overflow-y-auto" style="max-height:92vh;padding-bottom:max(env(safe-area-inset-bottom),16px)">
-        <div class="flex items-center justify-between px-5 pt-5 pb-3">
-            <h3 class="font-bold text-gray-800 text-base">انتشار به صورت عکس</h3>
-            <button aria-label="بستن" data-click="closeShareImageModal" class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-500"><i class="fas fa-times text-sm"></i></button>
+    <div class="rd-card rd-share">
+        <div class="rd-sheet-h">
+            <h3>انتشار به صورت عکس</h3>
+            <button type="button" aria-label="بستن" data-click="closeShareImageModal" class="rd-x"><i class="fas fa-times"></i></button>
         </div>
-        <!-- Size toggle -->
-        <div class="px-5 pb-3">
-            <span class="text-xs text-gray-400 font-bold block mb-2">اندازه:</span>
-            <div class="flex bg-gray-100 p-1 rounded-xl gap-1">
-                <button id="share-size-square" data-click="setShareSize" data-args='["square"]' class="flex-1 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-gray-800 flex items-center justify-center gap-1">
-                    <i class="fas fa-square text-gray-500"></i> مربع (۱:۱)
-                </button>
-                <button id="share-size-story" data-click="setShareSize" data-args='["story"]' class="flex-1 py-2 text-xs font-bold rounded-lg text-gray-500 flex items-center justify-center gap-1">
-                    <i class="fas fa-mobile-alt text-gray-400"></i> استوری (۹:۱۶)
-                </button>
+        <div class="rd-sec">
+            <span class="rd-lab">اندازه</span>
+            <div class="hx-tabs">
+                <button type="button" id="share-size-square" data-click="setShareSize" data-args='["square"]' class="hx-tab on"><i class="fas fa-square"></i> مربع (۱:۱)</button>
+                <button type="button" id="share-size-story" data-click="setShareSize" data-args='["story"]' class="hx-tab"><i class="fas fa-mobile-alt"></i> استوری (۹:۱۶)</button>
             </div>
         </div>
-        <!-- Preview canvas -->
-        <div class="px-5">
+        <div class="rd-sec">
             <canvas id="share-canvas" class="w-full rounded-2xl shadow-lg" style="display:block"></canvas>
         </div>
-        <!-- Color spectrum picker -->
-        <div class="px-5 pt-4 pb-1" id="share-bg-color-section">
-            <span class="text-xs text-gray-400 font-bold block mb-2">رنگ پس‌زمینه:</span>
-            <!-- طیف رنگی -->
+        <div class="rd-sec" id="share-bg-color-section">
+            <span class="rd-lab">رنگ پس‌زمینه</span>
             <div class="relative h-9 rounded-full overflow-hidden shadow-inner" style="background:linear-gradient(to right,hsl(0,70%,18%),hsl(40,70%,18%),hsl(80,70%,18%),hsl(120,70%,18%),hsl(160,70%,18%),hsl(200,70%,18%),hsl(240,70%,18%),hsl(280,70%,18%),hsl(320,70%,18%),hsl(360,70%,18%))">
-                <input type="range" id="share-hue-slider" min="0" max="359" value="220"
+                <input type="range" id="share-hue-slider" min="0" max="359" value="220" aria-label="رنگ پس‌زمینه"
                     data-input="onShareHueChange" data-args='[{"$":"value"}]'
                     style="-webkit-user-select:none;user-select:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0">
-                <!-- نشانگر موقعیت -->
                 <div id="share-hue-indicator" class="absolute top-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 border-white shadow-lg pointer-events-none" style="left:calc(220/359*100%);background:hsl(220,60%,30%)"></div>
             </div>
         </div>
-        <!-- Background image picker -->
-        <div class="px-5 pt-3 pb-1">
-            <span class="text-xs text-gray-400 font-bold block mb-2">پس‌زمینه تصویری:</span>
+        <div class="rd-sec">
+            <span class="rd-lab">پس‌زمینهٔ تصویری</span>
             <div class="flex items-center gap-3">
-                <button data-click="uiClick" data-args='["share-bg-input"]' class="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-xl text-sm font-bold text-gray-700 active:scale-95 transition-transform">
-                    <i class="fas fa-image text-purple-500"></i> انتخاب از گالری
-                </button>
-                <button id="share-bg-clear-btn" data-click="clearShareBgImage" class="hidden px-4 py-2 bg-red-50 rounded-xl text-sm font-bold text-red-500 active:scale-95 transition-transform">
-                    <i class="fas fa-times"></i> حذف تصویر
-                </button>
+                <button type="button" data-click="uiClick" data-args='["share-bg-input"]' class="rd-chipbtn"><i class="fas fa-image"></i> انتخاب از گالری</button>
+                <button type="button" id="share-bg-clear-btn" data-click="clearShareBgImage" class="hidden rd-chipbtn rd-danger"><i class="fas fa-times"></i> حذف تصویر</button>
             </div>
             <input type="file" id="share-bg-input" accept="image/*" class="hidden" data-change="onShareBgImagePick" data-args='[{"$":"el"}]'>
         </div>
-        <!-- Custom text at bottom -->
-        <div class="px-5 pt-3 pb-1">
-            <span class="text-xs text-gray-400 font-bold block mb-2">متن دلخواه (پایین تصویر):</span>
-            <input type="text" id="share-custom-text" placeholder="مثلاً: @username یا نام صفحه..." dir="rtl"
-                class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-800 placeholder-gray-400 outline-none focus:border-teal-400"
+        <div class="rd-sec">
+            <span class="rd-lab">متن دلخواه (پایین تصویر)</span>
+            <input type="text" id="share-custom-text" placeholder="مثلاً: @username یا نام صفحه..." dir="rtl" class="rd-in"
                 data-input="onShareCustomTextChange" data-args='[{"$":"value"}]'>
         </div>
-        <!-- Action buttons -->
-        <div class="flex gap-3 px-5 pt-4 pb-4">
-            <button data-click="downloadShareImage" class="flex-1 flex items-center justify-center gap-2 py-3 bg-brand-600 text-white rounded-2xl font-bold text-sm shadow active:scale-95 transition-transform">
-                <i class="fas fa-download"></i> دانلود
-            </button>
-            <button data-click="shareShareImage" class="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-100 text-gray-700 rounded-2xl font-bold text-sm active:scale-95 transition-transform">
-                <i class="fas fa-share-alt"></i> اشتراک‌گذاری
-            </button>
+        <div class="rd-actions">
+            <button type="button" data-click="downloadShareImage" class="rd-btn"><i class="fas fa-download"></i> دانلود</button>
+            <button type="button" data-click="shareShareImage" class="rd-btn rd-ghost"><i class="fas fa-share-alt"></i> اشتراک‌گذاری</button>
         </div>
     </div>
 </div>
@@ -1346,14 +1311,14 @@
 
 <script src="/js/dist/utils.min.js?v=3c8e73c1"></script>
 <script src="/js/dist/offline.min.js?v=0ea6c6e0"></script>
-<script src="/js/dist/books.min.js?v=bd76e36b"></script>
+<script src="/js/dist/books.min.js?v=aaeced69"></script>
 <script src="/js/dist/lectures.min.js?v=10b700e5"></script>
 <script src="/js/dist/media.min.js?v=33f1d187"></script>
 <script src="/js/dist/news.min.js?v=16f2f1bf"></script>
 <script src="/js/dist/home.min.js?v=b11405a6"></script>
 <script src="/js/dist/nowplaying.min.js?v=9720268d"></script>
 <script src="/js/dist/aichat.min.js?v=4665e37b"></script>
-<script src="/js/dist/app.min.js?v=e6f35f2d"></script>
+<script src="/js/dist/app.min.js?v=827733ca"></script>
 
 <!-- PWA Install Modal -->
 <div id="pwa-install-modal" class="hidden fixed inset-0 z-[9999] flex items-end justify-center p-4" style="background:rgba(0,0,0,0.5)" data-click="closePwaModal">

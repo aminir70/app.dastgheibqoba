@@ -449,6 +449,17 @@ showWPSingleView(postId)   // نمایش پست منفرد
 
 ---
 
+## کتابخانه، فهرست کتاب و کتاب‌خوان (طراحی تازه)
+
+همان سیستم طراحی خانه. **توکن‌های `--hx-*` سراسری‌اند** (`:root` و `body.global-dark` در ابتدای بلوک خانهٔ `app.css`)، نه فقط `#screen-home`.
+کلاس‌ها: `lb-` کتابخانه (`#screen-library`)، `tc-` فهرست کتاب (`#toc-overlay`)، `rd-` کتاب‌خوان و برگه‌هایش؛ اجزای مشترک `hx-iconbtn/hx-tabs/hx-tab/hx-cont/hx-bar/hx-pill/hx-dl`. دسکتاپ فقط در `desktop.css`.
+
+- **کتابخانه:** کارت `_libCard` (جلد ۳:۴، نوار پیشرفت و درصد *زیر* جلد، دکمهٔ `.hx-dl` گوشهٔ جلد؛ `updateDlBtn` برای خانه و کتابخانه یکی است). فیلتر «همه | در حال مطالعه | دانلودشده» (`setLibFilter`، فقط در حافظه؛ از `book_<id>_last_read` و `isBookOffline`؛ بخش خالی و نوارِ تک‌بخشی پنهان). `_renderLibGrid()` شبکه را می‌سازد و با `_libRefresh()` بعد از `closeToc/closeReader` و رفتن به کتابخانه تازه می‌شود. خطای دریافت فهرست بدون کش → `loadErrorHtml(['reloadBooks'])` (`window._booksErr`).
+- **فهرست کتاب:** از تم برنامه (روشن/تاریک سراسری) پیروی می‌کند، نه تم خواندن (دیگر در `applyTheme` نیست). کارت «در حال مطالعه» با کلاس‌های `hx-cont`؛ فصل‌ها `.tc-sea` (aria-expanded)، فصل/صفحهٔ جاری `.cur/.on` با `_syncTocCurrent`.
+- **کتاب‌خوان:** `applyTheme` اتریبیوت `body[data-rtheme]` (light|sepia|dark) را می‌گذارد؛ فقط توکن‌های `#reader-overlay`، `#settings-modal`، `#note-modal`، `#search-modal`، `#share-image-modal` را عوض می‌کند (متن با `--text-color/--title-color` کاربر همان است). جستجوی داخل کتاب وقتی از فهرست باز شود `.sm-app` می‌گیرد و تم برنامه را دارد. ارتفاع‌ها: `--rd-head-h` و `--rd-foot-h` (با `--np-h` سازگار). برگهٔ تنظیمات با `style.transform` باز/بسته می‌شود؛ حالت انتخاب دکمه‌ها کلاس `.on` است (نه کلاس‌های Tailwind).
+
+---
+
 ## فناوری‌های Frontend
 
 ```

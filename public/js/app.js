@@ -154,7 +154,7 @@ function navToScreen(name, opts) {
         if (name === 'auth') updateAuthScreenUI();
         if (name === 'qa') { updateQAUserUI(); if (qaUser) renderQATickets(); else showQAAuth(); }
         if (name === 'media') initMedia();
-        if (name === 'library') loadSectionContent('library');
+        if (name === 'library') { loadSectionContent('library'); try { _libRefresh(); } catch(e) {} }
     });
 }
 
@@ -180,10 +180,12 @@ async function init() {
                 if (!r.ok) throw new Error('Books fetch failed: ' + r.status);
                 allBooks = await r.json();
                 if(!Array.isArray(allBooks)) throw new Error('Invalid books response');
+                window._booksErr = false;
                 // کش لیست کتاب‌ها برای استفاده آفلاین
                 try { localStorage.setItem('cached_books_list', JSON.stringify(allBooks)); } catch(e2) {}
             } catch(e) {
                 console.warn('Books err:', e);
+                window._booksErr = true;   // اگر کش هم نباشد، کتابخانه «خطا + تلاش دوباره» نشان می‌دهد
                 // بارگذاری از کش localStorage
                 try {
                     const cached = localStorage.getItem('cached_books_list');
