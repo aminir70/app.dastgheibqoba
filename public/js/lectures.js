@@ -515,6 +515,7 @@ function _paLoad(uid, idx) {
     const ne = document.getElementById('post-cur-num-' + uid); if (ne) ne.textContent = toFa(idx + 1) + ' از ' + toFa(tracks.length);
     _paItemState(uid, idx, true);
     window._paCur[uid] = idx;
+    _paCvTrack(uid, tr);
     if (!a._paSetup) {
         a._paSetup = true;
         a.addEventListener('timeupdate', () => _paProg(uid, a));
@@ -589,23 +590,77 @@ function _paCtrl(uid, src, duration) {
     return h;
 }
 // opts: {cover: نشانی تصویر شاخص مطلب، title: عنوان مطلب}؛ بدون تصویر → جای‌نگهدار پالتی _mdPh('audio')
+// ---- جلد پلیر صوت مطلب ----
+// ترتیب: جلد داخل خود فایل MP3 (ID3، از /api/audio-cover) ← جلد خود تراک/تب صوت صفحه ← تصویر شاخص مطلب ← جای‌نگهدار.
+// وضعیت هر پلیر در window._paCv[uid] = {fb, chain, i}؛ آدرس جاری در window._paCover[uid] (نوار «در حال پخش» هم همین را می‌خواند).
+function _paRawUrl(v) {
+    v = String(v == null ? '' : v).trim().replace(/[\u0000-\u0020]/g, '');
+    return v && safeUrl(v) ? v : '';
+}
+function _paIdCover(src) {
+    const s = String(src || '').replace(/&amp;/g, '&').trim();
+    return /^https?:\/\//i.test(s) ? '/api/audio-cover?u=' + encodeURIComponent(s) : '';
+}
+function _paCoverInner(url, uid) {
+    if (!url) return _mdPh('audio');
+    return `<img src="${safeUrl(url)}" alt="" data-pa-cv="${escHtml(uid)}" data-pa-src="${escHtml(url)}"${act('error', '_paCoverErr', act.el)}>`;
+}
+function _paUniq(a) { return a.filter((u, i) => u && a.indexOf(u) === i); }
+function _paCvApply(uid) {
+    const st = (window._paCv || {})[uid]; if (!st) return;
+    const url = st.chain[st.i] || '';
+    (window._paCover = window._paCover || {})[uid] = url;
+    const el = document.getElementById('post-cover-' + uid);
+    if (el) el.innerHTML = _paCoverInner(url, uid);
+    if (typeof npRefresh === 'function') npRefresh();
+}
+// زنجیرهٔ جلد برای یک تراک
+function _paCvTrack(uid, tr, noApply) {
+    const st = (window._paCv || {})[uid]; if (!st) return;
+    const own = _paRawUrl(tr && (tr.cover || tr.thumb));
+    st.chain = _paUniq([_paIdCover(tr && tr.src), /\/wp-includes\/images\/media\//i.test(own) ? '' : own].concat(st.fb));
+    st.i = 0;
+    if (!noApply) _paCvApply(uid);
+}
+// آدرس جاری شکست خورد (img یا نوار در حال پخش): برو سراغ بعدی
+function _paCvFail(uid, url) {
+    const st = (window._paCv || {})[uid];
+    if (!st || st.chain[st.i] !== url) return;
+    st.i++;
+    _paCvApply(uid);
+}
+function _paCoverErr(img) { _paCvFail(img.dataset.paCv, img.dataset.paSrc); }
+// جلد صفحه دیرتر از متن می‌رسد (تب صوت): در همان پلیر بدون ساخت دوبارهٔ پنل
+function _paApplyLateCover(root, pageCover) {
+    const pc = _paRawUrl(pageCover); if (!pc || !root) return;
+    root.querySelectorAll('[data-pa-cover]').forEach(el => {
+        const uid = el.id.replace('post-cover-', '');
+        const st = (window._paCv || {})[uid];
+        if (!st || st.fb.includes(pc)) return;
+        st.fb.unshift(pc);
+        if (!st.chain.includes(pc)) st.chain.splice(st.chain.length ? 1 : 0, 0, pc);
+        if (st.i >= 1) { st.i = st.chain.indexOf(pc); _paCvApply(uid); }
+    });
+}
+
 function _buildAudioHtml(tracks, opts) {
     if (!tracks || tracks.length === 0) return '';
     opts = opts || {};
     const multi = tracks.length > 1;
     const uid = 'pa' + (Date.now() % 999999);
-    const cu = opts.cover ? safeUrl(opts.cover) : '';
-    if (!window._paCover) window._paCover = {};
-    window._paCover[uid] = cu;   // نوار «در حال پخش» همین جلد را نشان می‌دهد
-    const coverHtml = cu ? `<img src="${cu}" alt="" loading="lazy"${act('error', '_mdImgErr', act.el, 'audio')}>` : _mdPh('audio');
-    const head = (titleHtml, subHtml, tools) => `<div class="md-ap-head"><div class="md-ap-cover">${coverHtml}</div><div class="md-ap-info">${titleHtml}${subHtml}${tools || ''}</div></div>`;
+    if (!window._paCv) window._paCv = {};
+    window._paCv[uid] = { fb: _paUniq([_paRawUrl(opts.pageCover), _paRawUrl(opts.cover)]), chain: [], i: 0 };
+    _paCvTrack(uid, tracks[0], true);
+    (window._paCover = window._paCover || {})[uid] = window._paCv[uid].chain[0] || '';   // نوار «در حال پخش»
+    const coverHtml = `<div class="md-ap-cover" id="post-cover-${uid}" data-pa-cover>${_paCoverInner(window._paCv[uid].chain[0] || '', uid)}</div>`;
+    const head = (titleHtml, subHtml, tools) => `<div class="md-ap-head">${coverHtml}<div class="md-ap-info">${titleHtml}${subHtml}${tools || ''}</div></div>`;
     let h = '';
     if (!multi) {
         const tr = tracks[0];
         const dl = `<div class="md-ap-tools"><a href="${safeUrl(tr.src)}" target="_blank" rel="noopener" download class="md-round" aria-label="دانلود فایل صوتی" title="دانلود"><i class="fas fa-download"></i></a></div>`;
         h += `<div class="md-ap lc-ap">${head(`<h3>${tr.title || 'فایل صوتی'}</h3>`, '<p>فایل صوتی</p>', dl)}${_paCtrl(uid, tr.src, tr.duration)}</div>`;
     } else {
-        const tracksEnc = encodeURIComponent(JSON.stringify(tracks.map(t => ({ src: t.src, title: t.title || '', duration: t.duration || '' }))));
+        const tracksEnc = encodeURIComponent(JSON.stringify(tracks.map(t => ({ src: t.src, title: t.title || '', duration: t.duration || '', cover: t.thumb || '' }))));
         h += `<div data-pa-uid="${uid}" data-pa-tracks="${tracksEnc}" class="lc-multi">`;
         // پلیر مشترک (تا انتخاب قطعه پنهان)
         h += `<div id="post-player-wrap-${uid}" class="hidden md-ap lc-ap">${head(`<h3 id="post-cur-title-${uid}"></h3>`, `<p id="post-cur-num-${uid}"></p>`)}${_paCtrl(uid, '', '')}</div>`;
@@ -701,7 +756,7 @@ async function showWPSingleView(postId) {
     const fixSingleTitle = (m) => { if (m.audioTracks.length === 1 && !m.audioTracks[0].title) m.audioTracks[0].title = escHtml(titleText); };
     const partsOf = (m, text) => {
         fixSingleTitle(m);
-        return { text: text, audio: _buildAudioHtml(m.audioTracks, { cover: _wpThumb(post), title: titleText }), video: _wpVideoHtml(m), n: { audio: m.audioTracks.length, video: m.iframes.length + m.videos.length } };
+        return { text: text, audio: _buildAudioHtml(m.audioTracks, { cover: _wpThumb(post), pageCover: m.pageCover, title: titleText }), video: _wpVideoHtml(m), n: { audio: m.audioTracks.length, video: m.iframes.length + m.videos.length } };
     };
     const mediaSig = (m) => `${m.audioTracks.length}|${m.iframes.length}|${m.videos.length}`;
     const after = (root) => { _paInitAll(root); _fixContentLinks(root); convertDOMNumbers(root); };
@@ -730,6 +785,7 @@ async function showWPSingleView(postId) {
         _wpMountPanes(_spc, tabs, partsOf(media, null), { pending: false });
         after(_spc);
     } else {
+        _paApplyLateCover(_spc, media.pageCover);
         _wpPendingDone(_spc);
     }
 }

@@ -48,10 +48,10 @@ function closeAIChat() {
 function _aicWelcome() {
     const box = document.getElementById('aic-messages');
     if (!box || box.children.length) return;
-    box.innerHTML = `<div class="flex flex-col items-center justify-center py-10 gap-3 text-center">
-        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg"><i class="fas fa-robot text-white text-2xl"></i></div>
-        <h3 class="font-black text-sm text-gray-800">دستیار هوشمند</h3>
-        <p class="text-xs text-gray-400 leading-relaxed max-w-[260px]">سوال خود را بپرسید؛ پاسخ بر اساس منابع معتبر بارگذاری‌شده داده می‌شود.</p>
+    box.innerHTML = `<div class="ai-welcome">
+        <span class="ai-welcome-ic"><i class="fas fa-robot"></i></span>
+        <h2>دستیار هوشمند</h2>
+        <p>سوال فقهی خود را بپرسید؛ پاسخ بر اساس رسالهٔ آیت‌الله دستغیب و منابع بارگذاری‌شده داده می‌شود.</p>
     </div>`;
 }
 
@@ -61,22 +61,25 @@ function _aicEsc(s) {
 }
 function _aicClearWelcome() {
     const box = document.getElementById('aic-messages');
-    if (box && box.querySelector('.fa-robot') && box.children.length === 1 && !box.querySelector('.aic-msg')) box.innerHTML = '';
+    if (box && box.querySelector('.ai-welcome') && !box.querySelector('.aic-msg')) box.innerHTML = '';
 }
 function _aicAddUserMsg(text) {
     _aicClearWelcome();
     const box = document.getElementById('aic-messages');
     const el = document.createElement('div');
-    el.className = 'aic-msg self-end max-w-[85%] bg-violet-600 text-white rounded-2xl rounded-tl-md px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm';
-    el.textContent = text;
+    el.className = 'aic-msg ai-msg me';
+    const b = document.createElement('div');
+    b.className = 'ai-bub ai-txt';
+    b.textContent = text;
+    el.appendChild(b);
     box.appendChild(el);
     box.scrollTop = box.scrollHeight;
 }
 function _aicAddBotMsg() {
     const box = document.getElementById('aic-messages');
     const wrap = document.createElement('div');
-    wrap.className = 'aic-msg self-start max-w-[85%] flex flex-col gap-1';
-    wrap.innerHTML = `<div class="bg-white border border-gray-100 rounded-2xl rounded-tr-md px-4 py-2.5 text-sm text-gray-800 leading-relaxed whitespace-pre-wrap break-words shadow-sm aic-body"><span class="aic-dots inline-flex gap-1"><span class="w-1.5 h-1.5 bg-gray-300 rounded-full animate-bounce"></span><span class="w-1.5 h-1.5 bg-gray-300 rounded-full animate-bounce" style="animation-delay:.15s"></span><span class="w-1.5 h-1.5 bg-gray-300 rounded-full animate-bounce" style="animation-delay:.3s"></span></span></div>`;
+    wrap.className = 'aic-msg ai-msg ad';
+    wrap.innerHTML = `<div class="ai-bub ai-txt aic-body"><span class="ai-typing" role="status" aria-label="در حال نوشتن"><i></i><i></i><i></i></span></div>`;
     box.appendChild(wrap);
     box.scrollTop = box.scrollHeight;
     return wrap;
@@ -94,7 +97,7 @@ function _aicSetBotHtml(wrap, text) {
     if (!body) return;
     body.innerHTML = _aicEsc(text).replace(
         /\((مسأله|مساله)\s*([0-9۰-۹٠-٩]{1,5})\)/g,
-        (m, kind, num) => `<button type="button"${act('click', 'aicOpenRuling', _aicToLatinDigits(num))} class="text-violet-600 font-bold underline decoration-dotted underline-offset-2">(${kind} ${num})</button>`
+        (m, kind, num) => `<button type="button"${act('click', 'aicOpenRuling', _aicToLatinDigits(num))} class="ai-cite">(${kind} ${num})</button>`
     );
     const box = document.getElementById('aic-messages');
     if (box) box.scrollTop = box.scrollHeight;
@@ -167,12 +170,12 @@ function _aicAddSources(wrap, sources) {
     });
     if (!labels.length) return;
     const el = document.createElement('div');
-    el.className = 'text-[10px] text-gray-400 px-2 mt-1 flex flex-wrap gap-1 items-center';
-    el.innerHTML = '<i class="fas fa-book-open text-[9px]"></i>' +
+    el.className = 'ai-src';
+    el.innerHTML = '<i class="fas fa-book-open" aria-hidden="true"></i>' +
         labels.map(l => {
             const n = _aicToLatinDigits((String(l).match(/[0-9۰-۹٠-٩]{1,5}/) || [''])[0]);
-            const cls = 'bg-violet-50 text-violet-500 rounded-full px-2 py-0.5';
-            return n ? `<button type="button"${act('click', 'aicOpenRuling', n)} class="${cls} hover:bg-violet-100">${_aicEsc(l)}</button>`
+            const cls = 'ai-chip';
+            return n ? `<button type="button"${act('click', 'aicOpenRuling', n)} class="${cls}">${_aicEsc(l)}</button>`
                      : `<span class="${cls}">${_aicEsc(l)}</span>`;
         }).join('');
     wrap.appendChild(el);
@@ -181,8 +184,9 @@ function _aicError(wrap, msg) {
     if (wrap) {
         const body = wrap.querySelector('.aic-body');
         if (body) {
-            body.classList.add('bg-rose-50','border-rose-100','text-rose-600');
-            body.textContent = msg;
+            body.classList.add('ai-err');
+            body.innerHTML = '<i class="fas fa-exclamation-circle" aria-hidden="true"></i><span></span>';
+            body.lastChild.textContent = msg;
             return;
         }
     }
@@ -251,7 +255,7 @@ async function aicSend() {
             }
         }
         if (full && !gotSources) { full = _aicApplyCitations(full, []); _aicSetBotHtml(wrap, full); }
-        if (!full && !wrap.querySelector('.text-rose-600')) _aicSetBotText(wrap, 'پاسخی دریافت نشد.');
+        if (!full && !wrap.querySelector('.ai-err')) _aicSetBotText(wrap, 'پاسخی دریافت نشد.');
     } catch(e) {
         _aicError(wrap, 'ارتباط با دستیار برقرار نشد. لطفاً دوباره تلاش کنید.');
     } finally {
@@ -278,22 +282,22 @@ async function aicToggleHistory() {
     if (isOpen) { panel.classList.add('hidden'); panel.classList.remove('flex'); return; }
     panel.classList.remove('hidden'); panel.classList.add('flex');
     const list = document.getElementById('aic-history-list');
-    list.innerHTML = '<div class="text-center py-8 text-gray-400 text-xs">در حال بارگذاری…</div>';
+    list.innerHTML = '<div class="ai-empty">در حال بارگذاری…</div>';
     try {
         const res = await fetch(AIC_BASE + '/conversations', { headers: _aicHeaders() });
         const convs = await res.json();
         if (!Array.isArray(convs) || !convs.length) {
-            list.innerHTML = '<div class="text-center py-8 text-gray-400 text-xs">هنوز گفتگویی ندارید</div>';
+            list.innerHTML = '<div class="ai-empty"><i class="fas fa-comments"></i>هنوز گفتگویی ندارید</div>';
             return;
         }
         list.innerHTML = convs.map(c => `
-            <div class="flex items-center gap-2 bg-gray-50 hover:bg-violet-50 border border-gray-100 rounded-xl p-3 cursor-pointer transition ${c.id === _aicConvId ? 'ring-2 ring-violet-300' : ''}"${act('click', 'aicOpenConversation', c.id)}>
-                <i class="fas fa-comment-dots text-violet-400 text-sm shrink-0"></i>
-                <span class="flex-1 text-xs font-bold text-gray-700 truncate">${_aicEsc(c.title || 'گفتگو')}</span>
-                <button${act('click', 'aicDeleteConversation', c.id)} data-stop class="w-7 h-7 bg-white rounded-full text-rose-400 hover:bg-rose-50 flex items-center justify-center shrink-0 border border-gray-100"><i class="fas fa-trash text-[10px]"></i></button>
+            <div class="ai-hi${c.id === _aicConvId ? ' cur' : ''}" role="button" tabindex="0"${act('click', 'aicOpenConversation', c.id)}>
+                <i class="fas fa-comment-dots ai-hi-ic" aria-hidden="true"></i>
+                <span class="ai-hi-t">${_aicEsc(c.title || 'گفتگو')}</span>
+                <button type="button" aria-label="حذف گفتگو"${act('click', 'aicDeleteConversation', c.id)} data-stop class="qa-ico qa-ico-del"><i class="fas fa-trash"></i></button>
             </div>`).join('');
     } catch(e) {
-        list.innerHTML = '<div class="text-center py-8 text-gray-400 text-xs">خطا در بارگذاری</div>';
+        list.innerHTML = '<div class="ai-empty err"><i class="fas fa-exclamation-circle"></i>خطا در بارگذاری فهرست گفتگوها</div>';
     }
 }
 
@@ -301,7 +305,7 @@ async function aicOpenConversation(cid) {
     const panel = document.getElementById('aic-history');
     if (panel) { panel.classList.add('hidden'); panel.classList.remove('flex'); }
     const box = document.getElementById('aic-messages');
-    box.innerHTML = '<div class="text-center py-8 text-gray-400 text-xs">در حال بارگذاری…</div>';
+    box.innerHTML = '<div class="ai-empty">در حال بارگذاری…</div>';
     try {
         const res = await fetch(`${AIC_BASE}/conversations/${cid}/messages`, { headers: _aicHeaders() });
         const msgs = await res.json();
@@ -317,7 +321,7 @@ async function aicOpenConversation(cid) {
         });
         box.scrollTop = box.scrollHeight;
     } catch(e) {
-        box.innerHTML = '<div class="text-center py-8 text-gray-400 text-xs">خطا در بارگذاری گفتگو</div>';
+        box.innerHTML = '<div class="ai-empty err"><i class="fas fa-exclamation-circle"></i>خطا در بارگذاری گفتگو</div>';
     }
 }
 

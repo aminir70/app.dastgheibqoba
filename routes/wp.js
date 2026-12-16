@@ -7,6 +7,78 @@ const { proxyLimiter } = require('../lib/limits');
 const { PROXY_ALLOWED_HOSTS, _proxyFetch, _proxyHostAllowed } = require('../lib/proxy-fetch');
 const { PAGE_MEDIA_EMPTY_TTL_MS, PAGE_MEDIA_TTL_MS, WP_SITE_HOST, _extractPaneMedia, _fetchSitePage, _httpsReq, _mdePaneHtml, _pageMediaCache, _wpCacheGet, _wpCacheSet } = require('../lib/wp-site');
 const { wpMirror } = require('../lib/services');
+const { parseHeader, extractCover, MAX_TAG } = require('../lib/id3-cover');
+
+// === جلد داخل فایل MP3 (ID3) ===
+// فقط فایل‌های همین سایت (SSRF): https، میزبان WP_SITE_HOST یا www.؛ ریدایرکت فقط به همین میزبان‌ها.
+function _audioCoverHostOk(u) {
+    const h = u.hostname.toLowerCase();
+    return u.protocol === 'https:' && (h === WP_SITE_HOST || h === 'www.' + WP_SITE_HOST) && !u.username && !u.password && !u.port;
+}
+// «want» بایت نخست فایل را با Range می‌گیرد؛ اگر سرور Range را نادیده گرفت (200) فقط همان‌قدر خوانده و اتصال بسته می‌شود.
+function _fetchHead(urlStr, want, redirectsLeft, cb0) {
+    let called = false;
+    const cb = (e, v) => { if (!called) { called = true; cb0(e, v); } };
+    let u;
+    try { u = new URL(urlStr); } catch (e) { return cb(new Error('bad url')); }
+    if (!_audioCoverHostOk(u)) return cb(new Error('host not allowed'));
+    const pr = _httpsReq(u, {
+        headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Accept': 'audio/mpeg,audio/*;q=0.9,*/*;q=0.5', 'Accept-Encoding': 'identity',
+            'Range': 'bytes=0-' + (want - 1),
+        },
+        timeout: 15000
+    }, (r) => {
+        if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location) {
+            r.resume();
+            if (redirectsLeft <= 0) return cb(new Error('too many redirects'));
+            let next; try { next = new URL(r.headers.location, u); } catch (e) { return cb(new Error('bad redirect')); }
+            return _fetchHead(next.toString(), want, redirectsLeft - 1, cb);
+        }
+        if (r.statusCode !== 200 && r.statusCode !== 206) { r.resume(); return cb(new Error('status ' + r.statusCode)); }
+        const chunks = []; let size = 0, done = false;
+        const finish = () => { if (done) return; done = true; cb(null, Buffer.concat(chunks).subarray(0, want)); };
+        r.on('data', c => {
+            if (done) return;
+            chunks.push(c); size += c.length;
+            if (size >= want) { finish(); pr.destroy(); }
+        });
+        r.on('end', finish);
+        r.on('error', e => { if (!done) { done = true; cb(e); } });
+        r.on('close', finish);
+    });
+    pr.on('timeout', () => pr.destroy(new Error('timeout')));
+    pr.on('error', e => cb(e));
+    pr.end();
+}
+const _fetchHeadP = (u, n) => new Promise((ok, no) => _fetchHead(u, n, 3, (e, v) => e ? no(e) : ok(v)));
+
+const _covCache = new Map();      // url → {t, neg, mime, data}  (ترتیب درج = LRU)
+const _covInflight = new Map();   // url → Promise
+const COV_MAX_ENTRIES = 100, COV_MAX_BYTES = 30 * 1024 * 1024;
+const COV_POS_TTL = 24 * 3600e3, COV_NEG_TTL = 6 * 3600e3;
+let _covBytes = 0;
+function _covGet(key) {
+    const e = _covCache.get(key);
+    if (!e) return null;
+    if (Date.now() - e.t > (e.neg ? COV_NEG_TTL : COV_POS_TTL)) { _covDrop(key); return null; }
+    _covCache.delete(key); _covCache.set(key, e);   // تازه‌ترین
+    return e;
+}
+function _covDrop(key) { const e = _covCache.get(key); if (e) { _covBytes -= e.data ? e.data.length : 0; _covCache.delete(key); } }
+function _covPut(key, e) {
+    _covDrop(key);
+    e.t = Date.now(); _covCache.set(key, e); _covBytes += e.data ? e.data.length : 0;
+    while (_covCache.size > COV_MAX_ENTRIES || _covBytes > COV_MAX_BYTES) _covDrop(_covCache.keys().next().value);
+}
+async function _loadAudioCover(url) {
+    const head = parseHeader(await _fetchHeadP(url, 10));
+    if (!head) return { neg: true };
+    const buf = await _fetchHeadP(url, Math.min(10 + head.size, MAX_TAG));
+    const pic = extractCover(buf);
+    return pic ? { mime: pic.mime, data: pic.data } : { neg: true };
+}
 
 function mountProxy(app) {
 app.get('/api/proxy', proxyLimiter, (req, res) => {
@@ -130,6 +202,28 @@ app.get('/api/wp', (req, res) => {
         res.status(504).json({error:'timeout'});
     });
     pr.end();
+});
+app.get('/api/audio-cover', async (req, res) => {
+    const raw = req.query.u;
+    if (typeof raw !== 'string' || !raw || raw.length > 1024) return res.status(400).json({ error: 'invalid url' });
+    let u; try { u = new URL(raw); } catch (e) { return res.status(400).json({ error: 'invalid url' }); }
+    if (!_audioCoverHostOk(u)) return res.status(400).json({ error: 'invalid url' });
+    const key = u.toString();
+    const send = (e) => {
+        if (!e || e.neg || !e.data) { res.setHeader('Cache-Control', 'public, max-age=3600'); return res.status(404).json({ error: 'no cover' }); }
+        res.setHeader('Content-Type', e.mime);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=604800');
+        res.end(e.data);
+    };
+    const hit = _covGet(key);
+    if (hit) return send(hit);
+    let p = _covInflight.get(key);
+    if (!p) {
+        p = _loadAudioCover(key).then(e => { _covPut(key, e); return e; }).finally(() => _covInflight.delete(key));
+        _covInflight.set(key, p);
+    }
+    try { send(await p); } catch (e) { res.status(502).json({ error: 'fetch failed' }); }
 });
 app.get('/api/wp-post-media/:id', (req, res) => {
     const id = String(req.params.id || '');

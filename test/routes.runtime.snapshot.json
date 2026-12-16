@@ -33,6 +33,7 @@
  {"type":"route","methods":["get"],"path":"/api/admin/search-index/status","handlers":["adminAuth","<anonymous>"]},
  {"type":"route","methods":["post"],"path":"/api/admin/search-index/rebuild","handlers":["adminAuth","<anonymous>"]},
  {"type":"route","methods":["get"],"path":"/api/wp","handlers":["<anonymous>"]},
+ {"type":"route","methods":["get"],"path":"/api/audio-cover","handlers":["<anonymous>"]},
  {"type":"route","methods":["get"],"path":"/api/wp-post-media/:id","handlers":["<anonymous>"]},
  {"type":"route","methods":["get"],"path":"/api/banners","handlers":["<anonymous>"]},
  {"type":"route","methods":["get"],"path":"/api/nav-items","handlers":["<anonymous>"]},

@@ -284,6 +284,11 @@ function fetchPageMedia(postId) {
 // فقط چیزی که در متن مطلب پیدا نشده از تب‌ها اضافه می‌شود (مطالب قدیمی دست نمی‌خورند)
 function mergePageMedia(media, pm) {
     if (!pm || !pm.found) return media;
+    // جلد تب صوت صفحه (جایگزین دوم؛ جلد اصلی ID3 خود فایل است) و جلد هر تراک
+    if (pm.cover && !media.pageCover) media.pageCover = String(pm.cover);
+    const _cvBySrc = {};
+    (pm.audio || []).forEach(t => { if (t && t.cover) _cvBySrc[String(t.src).replace(/&amp;/g, '&')] = String(t.cover); });
+    (media.audioTracks || []).forEach(t => { if (!t.thumb) t.thumb = _cvBySrc[String(t.src).replace(/&amp;/g, '&')] || ''; });
     if (!media.iframes.length && !media.videos.length) {
         media.iframes = (pm.aparat || []).map(h => `https://www.aparat.com/video/video/embed/videohash/${encodeURIComponent(h)}/vt/frame`)
             .concat((pm.iframes || []).map(u => safeUrl(u)).filter(Boolean));
@@ -291,7 +296,7 @@ function mergePageMedia(media, pm) {
     }
     if (!media.audioTracks.length && pm.audio && pm.audio.length) {
         media.audioTracks = pm.audio
-            .map(t => ({ src: safeUrl(t.src), title: escHtml(t.title || ''), duration: escHtml(t.duration || ''), thumb: '' }))
+            .map(t => ({ src: safeUrl(t.src), title: escHtml(t.title || ''), duration: escHtml(t.duration || ''), thumb: t.cover ? String(t.cover) : '' }))
             .filter(t => t.src);
         media.audios = media.audioTracks.map(t => t.src);
     }

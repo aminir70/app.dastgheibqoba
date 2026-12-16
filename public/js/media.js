@@ -831,7 +831,7 @@ function _renderReels(items, title, startId) {
                 <div class="relative w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/40 shadow-lg"><i class="fas fa-play text-white text-xl mr-[-2px]"></i></div>
             </div>
             <div class="absolute bottom-0 inset-x-0 p-4 pb-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none">
-                <h3 class="text-white font-bold text-sm leading-snug line-clamp-2">${escHtml(v.title || '')}</h3>
+                ${v.title ? `<h3 class="text-white font-bold text-sm leading-snug line-clamp-2">${escHtml(v.title)}</h3>` : ''}
                 ${dateStr}
             </div>
         </div>`;

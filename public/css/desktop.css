@@ -572,15 +572,24 @@ body.global-dark #screen-media > .md-head { background: rgba(15, 23, 42, .92) !i
    ===================================================================== */
 :is(#screen-qa, #screen-auth) { background: var(--hx-paper) !important; }
 /* سربرگ‌ها: یک ردیف، مثل رسانه */
-#screen-qa > .qa-head, #qa-conversation > .qa-head, #qa-auth > .qa-head, #screen-auth > .pf-head {
+#screen-qa > .qa-head, #qa-conversation > .qa-head, #qa-auth > .qa-head, #screen-auth > .pf-head, #ai-chat-screen > .ai-head {
     display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 12px;
     min-height: 76px; padding: 14px var(--gut-narrow) !important;
     background: rgba(246, 243, 236, .9) !important; border-bottom: 1px solid #e8e2d6 !important;
     -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
 }
-body.global-dark :is(#screen-qa > .qa-head, #qa-conversation > .qa-head, #qa-auth > .qa-head, #screen-auth > .pf-head) { background: rgba(15, 23, 42, .92) !important; border-bottom-color: var(--d-border) !important; }
-:is(.qa-head, .pf-head)::before { display: none; }
+body.global-dark :is(#screen-qa > .qa-head, #qa-conversation > .qa-head, #qa-auth > .qa-head, #screen-auth > .pf-head, #ai-chat-screen > .ai-head) { background: rgba(15, 23, 42, .92) !important; border-bottom-color: var(--d-border) !important; }
+:is(.qa-head, .pf-head, .ai-head)::before { display: none; }
 .qa-head .md-bar > :not(.md-ttl):not(:first-child) { order: 3; }
+/* دستیار هوشمند: ستون گفتگو وسط‌چین (حداکثر ۸۲۰px) */
+#ai-chat-screen > .ai-head { padding-inline: max(var(--gut-narrow), calc((100% - 820px) / 2)) !important; }
+.ai-head .md-bar > .hx-iconbtn:not(:first-child) { order: 3; }
+.ai-msgs { padding: 24px max(32px, calc((100% - 820px) / 2)) 28px; }
+.ai-comp { padding-inline: max(24px, calc((100% - 820px) / 2)); border-radius: 0; }
+.ai-bub { max-width: 78%; }
+.ai-src { max-width: 78%; }
+.ai-hist-h, .ai-hist-list { padding-inline: max(24px, calc((100% - 820px) / 2)); }
+.ai-sheet { max-width: 680px; margin-inline: auto; max-height: 70%; }
 #screen-qa .qa-pill:hover { background: var(--hx-btn) !important; color: #fff !important; box-shadow: var(--d-shadow-hover); }
 .qa-scroll { padding: 28px var(--gut-narrow) 64px; gap: 18px; }
 .pf-scroll { padding: 36px max(32px, calc((100% - 560px) / 2)) 64px; }

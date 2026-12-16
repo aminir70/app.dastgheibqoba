@@ -20,10 +20,10 @@
     <link href="/vendor/fonts/shabnam/font-face-local.css" rel="stylesheet">
     <link rel="stylesheet" href="/vendor/fa/all.app.min.css?v=6b01eab3">
 
-    <link rel="stylesheet" href="/css/tailwind.dist.css?v=f71bb252">
-    <link rel="stylesheet" href="/css/app.css?v=b878f7cd">
+    <link rel="stylesheet" href="/css/tailwind.dist.css?v=e1ccfbce">
+    <link rel="stylesheet" href="/css/app.css?v=e957a11b">
     <!-- چیدمان دسکتاپ: فقط از ۶۴۰px به بالا بارگذاری/اعمال می‌شود؛ موبایل از آن اثر نمی‌گیرد -->
-    <link rel="stylesheet" href="/css/desktop.css?v=cee834d3" media="(min-width: 640px)">
+    <link rel="stylesheet" href="/css/desktop.css?v=eb1edfd9" media="(min-width: 640px)">
 </head>
 <body class="font-vazir antialiased text-gray-800">
 
@@ -41,7 +41,7 @@
 <!-- نوار «در حال پخش» سراسری: فقط وقتی صوتی بارگذاری شده و پلیر کاملش دیده نمی‌شود (nowplaying.js) -->
 <div id="np-bar" class="hidden" role="region" aria-label="پخش‌کنندهٔ صوت" dir="rtl">
     <button type="button" id="np-open" class="np-info" data-click="npOpen" aria-label="بازگشت به پخش‌کنندهٔ صوت">
-        <span class="np-cover"><img id="np-cover-img" alt="" data-error="uiHideSelf"><i id="np-cover-icon" class="fas fa-headphones np-cover-icon"></i></span>
+        <span class="np-cover"><img id="np-cover-img" alt="" data-error="npCoverErr" data-args-error='[{"$":"el"}]'><i id="np-cover-icon" class="fas fa-headphones np-cover-icon"></i></span>
         <span class="np-text"><span id="np-title" class="np-title"></span><span id="np-time" class="np-time"></span></span>
     </button>
     <span class="np-ctrl" dir="ltr">
@@ -1351,16 +1351,16 @@
   <div id="global-search-results" class="gs-results flex-1 overflow-y-auto" aria-live="polite"></div>
 </div>
 
-<script src="/js/dist/utils.min.js?v=3c8e73c1"></script>
+<script src="/js/dist/utils.min.js?v=557fba37"></script>
 <script src="/js/dist/offline.min.js?v=0ea6c6e0"></script>
 <script src="/js/dist/books.min.js?v=e494d6c5"></script>
-<script src="/js/dist/lectures.min.js?v=0b856c77"></script>
-<script src="/js/dist/media.min.js?v=b485cd3f"></script>
-<script src="/js/dist/news.min.js?v=a04fc07a"></script>
+<script src="/js/dist/lectures.min.js?v=0c7994eb"></script>
+<script src="/js/dist/media.min.js?v=c6ff46c2"></script>
+<script src="/js/dist/news.min.js?v=51d20c47"></script>
 <script src="/js/dist/home.min.js?v=0ee800c9"></script>
-<script src="/js/dist/nowplaying.min.js?v=6089be3e"></script>
-<script src="/js/dist/aichat.min.js?v=4665e37b"></script>
-<script src="/js/dist/app.min.js?v=4cd2b9ef"></script>
+<script src="/js/dist/nowplaying.min.js?v=664be9b6"></script>
+<script src="/js/dist/aichat.min.js?v=994cb319"></script>
+<script src="/js/dist/app.min.js?v=25179d2d"></script>
 
 <!-- PWA Install Modal -->
 <div id="pwa-install-modal" class="hidden fixed inset-0 z-[9999] flex items-end justify-center p-4" style="background:rgba(0,0,0,0.5)" data-click="closePwaModal">
@@ -1450,44 +1450,48 @@
 </div>
 
 <!-- صفحه‌ی دستیار هوشمند (چت‌بات RAG) -->
-<div id="ai-chat-screen" class="fixed inset-0 bg-gray-50 z-[330] flex-col hidden" dir="rtl">
+<div id="ai-chat-screen" class="ai-screen fixed inset-0 z-[330] flex-col hidden" dir="rtl" role="dialog" aria-label="دستیار هوشمند">
   <!-- هدر -->
-  <div class="flex items-center gap-2 px-4 py-3 bg-white border-b border-gray-100 shadow-sm shrink-0">
-    <button aria-label="بازگشت" data-click="closeAIChat" class="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-full text-gray-600 hover:bg-gray-200 transition shrink-0"><i class="fas fa-arrow-right text-sm"></i></button>
-    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shrink-0"><i class="fas fa-robot text-white text-sm"></i></div>
-    <div class="flex-1 min-w-0">
-      <h2 class="font-black text-sm text-gray-800 truncate">دستیار رساله آیت‌الله دستغیب</h2>
-      <p id="aic-status" class="text-[10px] text-emerald-500 font-bold">آنلاین</p>
+  <header class="hx-top md-head ai-head shrink-0">
+    <div class="md-bar">
+      <button type="button" aria-label="بازگشت" data-click="closeAIChat" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+      <span class="ai-av" aria-hidden="true"><i class="fas fa-robot"></i></span>
+      <div class="md-ttl">
+        <h1>دستیار هوشمند</h1>
+        <p><span id="aic-status" class="ai-online">آنلاین</span><span class="ai-sub"> · رسالهٔ آیت‌الله دستغیب</span></p>
+      </div>
+      <button type="button" aria-label="گفتگوی جدید" title="گفتگوی جدید" data-click="aicNewConversation" class="hx-iconbtn"><i class="fas fa-plus"></i></button>
+      <button type="button" aria-label="تاریخچهٔ گفتگوها" title="تاریخچه" data-click="aicToggleHistory" class="hx-iconbtn"><i class="fas fa-history"></i></button>
     </div>
-    <button aria-label="گفتگوی جدید" data-click="aicNewConversation" title="گفتگوی جدید" class="w-9 h-9 flex items-center justify-center bg-violet-50 rounded-full text-violet-600 hover:bg-violet-100 transition shrink-0"><i class="fas fa-plus text-sm"></i></button>
-    <button aria-label="تاریخچهٔ گفتگوها" data-click="aicToggleHistory" title="تاریخچه" class="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-full text-gray-600 hover:bg-gray-200 transition shrink-0"><i class="fas fa-history text-sm"></i></button>
-  </div>
-  <!-- پیام‌ها -->
-  <div id="aic-messages" class="flex-1 overflow-y-auto p-4 flex flex-col gap-3"></div>
-  <!-- ورودی -->
-  <div class="shrink-0 bg-white border-t border-gray-100 px-3 pt-3 pb-2">
-    <div class="flex items-end gap-2">
-      <textarea id="aic-input" rows="1" placeholder="سوال خود را بنویسید…" class="flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:border-violet-400 resize-none leading-relaxed" style="max-height:120px" data-input="aicAutoGrow" data-args-input='[{"$":"el"}]' data-keydown="aicKeydown" data-args-keydown='[{"$":"event"}]'></textarea>
-      <button aria-label="ارسال" id="aic-send-btn" data-click="aicSend" class="w-11 h-11 bg-violet-600 hover:bg-violet-700 text-white rounded-full flex items-center justify-center shadow-md transition active:scale-95 shrink-0"><i class="fas fa-paper-plane text-sm"></i></button>
+  </header>
+  <div class="ai-main relative flex-1 flex flex-col min-h-0">
+    <!-- پیام‌ها -->
+    <div id="aic-messages" class="ai-msgs flex-1 overflow-y-auto" aria-live="polite"></div>
+    <!-- ورودی -->
+    <div class="ai-comp qa-comp">
+      <div class="qa-comp-row ai-comp-row">
+        <textarea id="aic-input" rows="1" placeholder="سوال خود را بنویسید…" aria-label="متن سوال" class="qa-input ai-in" data-input="aicAutoGrow" data-args-input='[{"$":"el"}]' data-keydown="aicKeydown" data-args-keydown='[{"$":"event"}]'></textarea>
+        <button type="button" aria-label="ارسال" id="aic-send-btn" data-click="aicSend" class="qa-round qa-send"><i class="fas fa-paper-plane"></i></button>
+      </div>
+      <p class="qa-note ai-note">پاسخ‌ها توسط هوش مصنوعی و بر اساس رساله تهیه می‌شود و ممکن است خطا داشته باشد. برای عمل، به رساله یا دفتر مرجع مراجعه کنید.</p>
     </div>
-    <p class="text-[10px] text-gray-400 text-center mt-2 leading-relaxed px-2">پاسخ‌ها توسط هوش مصنوعی و بر اساس رساله تهیه می‌شود و ممکن است خطا داشته باشد. برای عمل، به رساله یا دفتر مرجع مراجعه کنید.</p>
-  </div>
-  <!-- پنل تاریخچه -->
-  <div id="aic-history" class="hidden absolute inset-0 top-[61px] bg-white z-10 flex-col">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 shrink-0">
-      <h3 class="font-bold text-sm text-gray-800">گفتگوهای قبلی</h3>
-      <button aria-label="تاریخچهٔ گفتگوها" data-click="aicToggleHistory" class="w-8 h-8 bg-gray-100 rounded-full text-gray-500 flex items-center justify-center"><i class="fas fa-times text-xs"></i></button>
+    <!-- پنل تاریخچه -->
+    <div id="aic-history" class="ai-hist hidden absolute inset-0 z-10 flex-col">
+      <div class="ai-hist-h">
+        <h2>گفتگوهای قبلی</h2>
+        <button type="button" aria-label="بستن تاریخچه" data-click="aicToggleHistory" class="qa-round"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="aic-history-list" class="ai-hist-list flex-1 overflow-y-auto"></div>
     </div>
-    <div id="aic-history-list" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
   </div>
   <!-- نمایش متن کامل یک مسأله (با کلیک روی ارجاع) -->
-  <div id="aic-ruling" class="hidden absolute inset-0 z-30 flex items-end" style="background:rgba(0,0,0,.45)" data-click="aicCloseRuling" data-args='[{"$":"event"}]'>
-    <div class="bg-white w-full rounded-t-3xl flex flex-col" style="max-height:78%" data-click="uiNop" data-stop>
-      <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 shrink-0">
-        <h3 id="aic-ruling-title" class="font-black text-sm text-gray-800 truncate">مسأله</h3>
-        <button aria-label="بستن" data-click="aicCloseRuling" class="w-8 h-8 bg-gray-100 rounded-full text-gray-500 flex items-center justify-center shrink-0"><i class="fas fa-times text-xs"></i></button>
+  <div id="aic-ruling" class="ai-sheet-bg hidden absolute inset-0 z-30 flex items-end" data-click="aicCloseRuling" data-args='[{"$":"event"}]'>
+    <div class="ai-sheet flex flex-col" data-click="uiNop" data-stop role="document">
+      <div class="ai-sheet-h">
+        <h3 id="aic-ruling-title">مسأله</h3>
+        <button type="button" aria-label="بستن" data-click="aicCloseRuling" class="qa-round"><i class="fas fa-times"></i></button>
       </div>
-      <div id="aic-ruling-body" class="flex-1 overflow-y-auto p-4 text-sm leading-loose text-gray-700 whitespace-pre-wrap" style="padding-bottom:max(env(safe-area-inset-bottom),16px)"></div>
+      <div id="aic-ruling-body" class="ai-sheet-b flex-1 overflow-y-auto"></div>
     </div>
   </div>
 </div>

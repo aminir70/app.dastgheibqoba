@@ -270,6 +270,25 @@ async function loadHomeShortcuts() {
             ${live ? '<span class="hx-q-live">زنده</span>' : ''}
         </button>`;
     }).join('');
+    _hxRowFade(container);
+}
+
+// ردیف افقیِ موبایل: وقتی ادامه دارد (و به انتها نرسیده) کلاس hx-fade می‌گیرد تا لبهٔ انتهایی محو شود.
+// scrollLeft در RTL کروم صفر یا منفی است؛ با قدر مطلق هر دو حالت درست می‌شود.
+function _hxRowFade(el) {
+    if (!el) return;
+    const upd = () => {
+        const sw = el.scrollWidth, cw = el.clientWidth;
+        el.classList.toggle('hx-fade', sw > cw + 4 && Math.abs(el.scrollLeft) + cw < sw - 4);
+    };
+    if (!el._hxFade) {
+        el._hxFade = true;
+        el.addEventListener('scroll', upd, { passive: true });
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(upd).observe(el);
+        else window.addEventListener('resize', upd);
+    }
+    upd();
+    requestAnimationFrame(upd);
 }
 
 // صفت‌های رویداد آیکن خانه (رشتهٔ خالی = بدون کنش)
@@ -321,6 +340,7 @@ async function loadHomeLinkShortcuts() {
         </button>`;
     }).join('');
     if (wrap) wrap.classList.toggle('hidden', links.length === 0);
+    _hxRowFade(container);
 }
 
 function openLinkShortcut(url) {
@@ -524,10 +544,10 @@ async function loadHomeStories() {
             // بدون تصویر شاخص (یا اگر تصویر نیامد) پس‌زمینهٔ تیره با آیکن زیر تصویر می‌ماند
             const ph = `<span class="hx-st-ph"><i class="fas ${isPhoto ? 'fa-image' : 'fa-video'}"></i></span>`;
             const t = ph + (thumb ? `<img src="${thumb}" alt="" loading="lazy" data-error="uiHideSelf">` : '');
-            const ttl = escHtml(v.title || (isPhoto ? 'تصویر' : ''));
-            return `<button type="button" id="hx-story-${escHtml(String(v._key))}"${act('click', 'openHomeStory', v._key)} class="hx-st${seen.has(v._key) ? ' seen' : ''}" aria-label="استوری: ${ttl}">
+            const ttl = escHtml(v.title || '');   // بدون عنوان: زیر دایره چیزی نمایش داده نمی‌شود
+            return `<button type="button" id="hx-story-${escHtml(String(v._key))}"${act('click', 'openHomeStory', v._key)} class="hx-st${seen.has(v._key) ? ' seen' : ''}" aria-label="${ttl ? 'استوری: ' + ttl : 'استوری'}">
                 <span class="hx-ring"><span class="hx-st-in">${t}</span></span>
-                <span class="hx-st-t">${ttl}</span>
+                <span class="hx-st-t${ttl ? '' : ' empty'}">${ttl}</span>
             </button>`;
         }).join('') + (items.length > 1 ? `<button type="button"${act('click', 'openHomeStoriesAll')} class="hx-st hx-st-all" aria-label="مشاهدهٔ همهٔ استوری‌ها">
                 <span class="hx-ring"><span class="hx-st-in"><i class="fas fa-play"></i></span></span>

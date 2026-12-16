@@ -140,6 +140,13 @@ function _npOnPlay(el) {
     lecSync(el);
     _npRender(true);
 }
+// جلد نوار نیامد: صوت مطلب به جلد بعدیِ زنجیره می‌رود (همان پلیر)، بقیه آیکن را نشان می‌دهند
+function npCoverErr(img) {
+    const c = _np.cur;
+    if (c && c.uid && typeof _paCvFail === 'function' && (window._paCv || {})[c.uid]) { _paCvFail(c.uid, img.getAttribute('src')); return; }
+    img.style.display = 'none';
+    const ic = document.getElementById('np-cover-icon'); if (ic) ic.style.display = '';
+}
 function npRefresh() { if (_np.cur) _npRender(true); }
 
 // عنصر از DOM حذف شد → همان صوت روی Audio یتیم با موقعیت فعلی ادامه می‌یابد

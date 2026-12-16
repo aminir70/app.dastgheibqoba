@@ -17,6 +17,7 @@
     "/api/admin/wp-mirror/status",
     "/api/admin/search-index/status",
     "/api/wp",
+    "/api/audio-cover",
     "/api/wp-post-media/:id",
     "/api/banners",
     "/api/nav-items",
