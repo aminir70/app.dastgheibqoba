@@ -10,41 +10,42 @@
 <link href="/vendor/quill/quill.snow.css" rel="stylesheet">
 <script src="/vendor/quill/quill.min.js"></script>
 <script src="/js/actions.js?v=acfaf941"></script>
-<link rel="stylesheet" href="/css/admin.css?v=b319acfe">
+<link rel="stylesheet" href="/css/admin.css?v=ef0a861f">
 <script src="/vendor/Sortable.min.js"></script>
 <script src="/vendor/jalaali.js"></script>
 </head>
-<body class="text-gray-800 h-screen flex overflow-hidden bg-slate-50">
+<body class="adm text-gray-800 h-screen flex overflow-hidden bg-slate-50">
 <script src="/js/admin/boot.js?v=99620ac6"></script>
 
 <!-- Mobile Header -->
 <header id="admin-mobile-header">
-  <button class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-slate-700 transition flex-shrink-0" data-click="openMobileMenu"><i class="fas fa-bars text-lg"></i></button>
-  <span id="mobile-tab-title" class="flex-1 text-sm font-bold text-center">مدیریت کتاب‌ها</span>
-  <button class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-rose-700 text-rose-400 transition flex-shrink-0" data-click="logoutAdmin"><i class="fas fa-sign-out-alt"></i></button>
+  <button class="adm-iconbtn" aria-label="منو" data-click="openMobileMenu"><i class="fas fa-bars"></i></button>
+  <span id="mobile-tab-title" class="flex-1 text-sm font-black text-center">مدیریت کتاب‌ها</span>
+  <button class="adm-iconbtn rose" aria-label="خروج" data-click="logoutAdmin"><i class="fas fa-sign-out-alt"></i></button>
 </header>
 
 <!-- Sidebar Overlay -->
 <div id="sidebar-overlay" class="hidden" data-click="closeMobileMenu"></div>
 
 <!-- Login -->
-<div id="login-screen" class="fixed inset-0 bg-gray-900/95 z-50 flex items-center justify-center">
-  <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-sm text-center">
-    <div class="w-20 h-20 bg-teal-50 text-teal-600 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl"><i class="fas fa-lock"></i></div>
-    <h2 class="text-2xl font-black mb-6">ورود مدیریت</h2>
+<div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center">
+  <div class="adm-login">
+    <div class="adm-login-ic"><i class="fas fa-lock"></i></div>
+    <h2>ورود مدیریت</h2>
+    <p class="adm-login-sub">برای ادامه وارد حساب مدیر شوید</p>
     <input type="text" id="admin-user" autocomplete="username" autocapitalize="none" spellcheck="false" class="w-full bg-gray-50 border border-gray-200 p-4 rounded-xl mb-3 text-center text-lg outline-none focus:border-teal-500" placeholder="نام کاربری" data-keypress="loginAdmin" data-key="Enter">
     <input type="password" id="admin-pass" autocomplete="current-password" class="w-full bg-gray-50 border border-gray-200 p-4 rounded-xl mb-4 text-center text-lg outline-none focus:border-teal-500" placeholder="رمز عبور" data-keypress="loginAdmin" data-key="Enter">
-    <button class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-4 rounded-xl shadow-lg transition" data-click="loginAdmin">ورود به پنل</button>
+    <button class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-4 rounded-xl transition" data-click="loginAdmin">ورود به پنل</button>
   </div>
 </div>
 
 <!-- Sidebar -->
-<aside id="sidebar" class="w-64 bg-slate-900 text-white flex flex-col hidden h-full shrink-0 z-20">
-  <div class="p-5 border-b border-slate-800 flex items-center gap-3">
-    <div class="w-10 h-10 bg-teal-600 rounded-xl flex items-center justify-center text-lg"><i class="fas fa-cog"></i></div>
-    <div class="min-w-0"><h1 class="text-sm font-black">مدیریت سیستم</h1><p class="text-[10px] text-slate-400">مرکز نشر آثار</p><p id="admin-whoami" class="text-[11px] text-teal-300 font-bold truncate"></p></div>
+<aside id="sidebar" class="adm-side w-64 flex flex-col hidden h-full shrink-0 z-20">
+  <div class="adm-brand">
+    <div class="adm-brand-ic"><i class="fas fa-cog"></i></div>
+    <div class="adm-brand-t min-w-0"><h1>مدیریت سیستم</h1><p class="adm-sub">مرکز نشر آثار</p><p id="admin-whoami" class="adm-who truncate"></p></div>
   </div>
-  <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+  <nav class="adm-nav">
     <button id="tab-btn-books" class="tab-active w-full flex items-center gap-3 p-3 rounded-xl text-sm font-bold transition" data-click="switchTab" data-args='["books"]'><i class="fas fa-book w-5"></i>مدیریت کتاب‌ها</button>
     <button id="tab-btn-slider" class="tab-inactive w-full flex items-center gap-3 p-3 rounded-xl text-sm font-bold transition" data-click="switchTab" data-args='["slider"]'><i class="fas fa-images w-5"></i>اسلایدر</button>
     <button id="tab-btn-banners" class="tab-inactive w-full flex items-center gap-3 p-3 rounded-xl text-sm font-bold transition" data-click="switchTab" data-args='["banners"]'><i class="fas fa-ad w-5"></i>بنرها</button>
@@ -60,7 +61,7 @@
     <button id="tab-btn-settings" class="tab-inactive w-full flex items-center gap-3 p-3 rounded-xl text-sm font-bold transition" data-click="switchTab" data-args='["settings"]'><i class="fas fa-palette w-5"></i>تنظیمات</button>
     <button id="tab-btn-pagecontent" class="tab-inactive w-full flex items-center gap-3 p-3 rounded-xl text-sm font-bold transition" data-click="switchTab" data-args='["pagecontent"]'><i class="fas fa-file-alt w-5"></i>صفحات محتوا</button>
   </nav>
-  <button class="m-3 p-3 text-rose-400 hover:bg-slate-800 rounded-xl font-bold flex items-center justify-center gap-2 text-sm" data-click="logoutAdmin"><i class="fas fa-sign-out-alt"></i>خروج</button>
+  <div class="adm-foot"><button class="adm-logout" data-click="logoutAdmin"><i class="fas fa-sign-out-alt"></i>خروج</button></div>
 </aside>
 
 <!-- Main -->

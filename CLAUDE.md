@@ -226,6 +226,16 @@ document.querySelector('[data-nav="X"]').classList.add('active');
   `.acat-cover`، `.acat-info`، `.acat-actions`، `.acat-items` (گالری عکس: `.acat-photos`) دارند و گروهِ دارای زیردسته `.has-subs`.
   دستهٔ بازشده کل ردیف را می‌گیرد (`cv-open` با `syncCatOpen`). رندرکنندهٔ دستهٔ تازه همین کلاس‌ها را بگذارد.
 
+- **ظاهر پنل (هم‌سیستم با اپ):** `<body class="adm">`؛ توکن‌های روشن `--hx-*` (کپی از `app.css`، فقط تم روشن) بالای `public/css/admin.css` و
+  بلوک «طراحی تازهٔ پنل» در انتهای همان فایل، همه زیر `body.adm`. کلاس‌های Tailwind در `admin.html` و قالب‌های JS **دست‌نخورده** می‌مانند و همان‌جا
+  بازنگاشت می‌شوند (کارت `.bg-white.rounded-2xl`، فیلد/انتخاب/متن‌چندخطی ← ظاهر `qa-input` با پس‌زمینهٔ chip و حلقهٔ فوکوس، `bg-teal-600` ← `--hx-btn`،
+  `text-gray-*` ← `--hx-ink2/--hx-muted`، `border-gray-*` ← `--hx-line`، نشان‌های amber/rose/blue/green ← رنگ‌های ملایم، جدول ← ردیف hx، تیتر `h2.text-lg.font-black`
+  با کاشی آیکن). پس رندرکنندهٔ تازه با همان کلاس‌های معمول خودکار هم‌ریخت می‌شود؛ رنگ خام تازه (hex) در JS نگذارید. نوار کناری روشن است
+  (`.adm-side` > `.adm-brand`، `.adm-nav > button` با `.tab-active`/`.tab-inactive` که `switchTab` عوض می‌کند — نام این دو کلاس را نگه دارید، `.adm-foot/.adm-logout`)؛
+  سربرگ موبایل شیشه‌ای با `.adm-iconbtn`؛ ورود `.adm-login`؛ `.settings-subnav` و `.cv-switch` قطعهٔ `hx-tabs` هستند (فعال = `.active` / `.cv-on`).
+  حباب پشتیبانی: کاربر راست (سفید)، ادمین چپ (سبزآبی ملایم) با وارونه‌کردن `justify-*` در CSS. `switchTab` کلاس `flex` تب‌ها را برمی‌دارد؛ فاصلهٔ کارت‌ها
+  با `margin-top` در CSS داده می‌شود (نه `gap`). Tailwind جدید لازم شد `node build.js`.
+
 > پیوست‌های تیکت زیر `public/ticket-files/` ذخیره می‌شوند ولی مسیر استاتیک
 > بسته است؛ دریافت فقط از `GET /api/ticket-files/:name?t=<امضا>` که هنگام
 > خواندن پیام‌ها (با احراز هویت) تولید می‌شود و ۶ ساعت اعتبار دارد.
