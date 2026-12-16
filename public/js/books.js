@@ -142,7 +142,6 @@ function renderLibrary() {
         homeContainer.innerHTML='';
         const fil = document.getElementById('lib-filters');
         if (fil) { fil.classList.add('hidden'); fil.innerHTML = ''; }
-        if (typeof renderContinueReading === 'function') { try { renderContinueReading(); } catch(e) {} }
         if (window._booksErr && errBox) {
             // دریافت فهرست شکست خورده و کشی هم نیست → خطا + تلاش دوباره (نه «کتابخانه خالی است»)
             empty.classList.add('hidden'); empty.classList.remove('flex');
@@ -187,7 +186,6 @@ function renderLibrary() {
     if (subEl) subEl.textContent = toFa(allBooks.length) + ' عنوان';
     const homeBooks = [...allBooks].sort((a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999));
     homeContainer.innerHTML = homeBooks.slice(0, 8).map((b, i) => renderHomeCard(b, i)).join('');
-    if (typeof renderContinueReading === 'function') { try { renderContinueReading(); } catch(e) {} }
 }
 
 // ====================================================
@@ -373,7 +371,6 @@ function openReader() {
 function closeReader() {
     _flushSavePage();
     document.getElementById('reader-overlay').classList.remove('open');
-    if (typeof renderContinueReading === 'function') { try { renderContinueReading(); } catch(e) {} }
     _libRefresh();
 }
 function _flushSavePage() {
@@ -491,7 +488,6 @@ function _scheduleSavePage(bookId, idx) {
     _savePageTimer = setTimeout(() => {
         try { localStorage.setItem('book_'+bookId+'_page', idx); localStorage.setItem('book_'+bookId+'_last_read', Date.now().toString()); } catch(e) {}
         _savePageTimer = null;
-        if (typeof renderContinueReading === 'function') { try { renderContinueReading(); } catch(e) {} }
     }, 400);
 }
 

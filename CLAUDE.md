@@ -40,7 +40,7 @@
     │   ├── media.js       # گالری، صوت، ویدیو + تقویم یکپارچه
     │   ├── news.js        # اخبار و news slider
     │   ├── nowplaying.js  # نوار «در حال پخش» سراسری (بالای اپ): کنترل صوتِ در حال پخش از هر صفحه
-    │   ├── home.js        # خانه: «ادامهٔ مطالعه»، ماژول تب‌دار «تازه‌ها»
+    │   ├── home.js        # خانه: ماژول تب‌دار «تازه‌ها»
     │   ├── utils.js       # توابع مشترک: toFa، تقویم جلالی، API helper
     │   ├── offline.js     # Service Worker registration
     │   ├── admin/         # اسکریپت‌های پنل ادمین (classic، بدون minify، بدون ماژول — به ترتیب بارگذاری)
@@ -148,10 +148,11 @@ document.querySelector('[data-nav="X"]').classList.add('active');
 | `GET /api/books/:id/pdf` | استریم PDF |
 | `GET /api/audio/categories` | دسته‌بندی صوت |
 | `GET /api/audio/categories/:id/tracks` | آهنگ‌های یک دسته |
-| `GET /api/audio/all-dates` | همه تاریخ‌های انتشار صوت (برای تقویم) |
+| `GET /api/audio/all-dates` | همه تاریخ‌های انتشار صوت (برای تقویم؛ با `category_id`) |
 | `GET /api/videos/categories` | دسته‌بندی ویدیو |
-| `GET /api/videos/all-dates` | همه تاریخ‌های انتشار ویدیو (برای تقویم) |
-| `GET /api/videos/latest?limit=` | «آخرین ویدیوها»ی خانه — ویدیوهای استوری (`vertical=1`، تیک «ویدیوی عمودی (استوری)») را برنمی‌گرداند؛ `?stories=1` (تا ۱۰۰) برعکس فقط همان‌ها را، از هر دسته — منبع نوار «استوری» خانه (`loadHomeStories`) و ریلز آن |
+| `GET /api/videos/all-dates` | همه تاریخ‌های انتشار ویدیو (برای تقویم؛ با `category_id`) |
+| `GET /api/videos/latest?limit=` | «آخرین ویدیوها»ی خانه — ویدیوهای استوری (`vertical=1`، تیک «ویدیوی عمودی (استوری)») را برنمی‌گرداند؛ `?stories=1` (تا ۱۰۰) برعکس فقط همان‌ها را، از هر دسته — ویدیوهای نوار «استوری» خانه (`loadHomeStories`، کنار تصاویر گالری) و ریلز آن |
+| `GET /api/gallery/latest?limit=` | آخرین تصاویر گالری (`id,title,image,created_at,…`؛ حداکثر ۲۰) — تصویرهای نوار «استوری» خانه |
 | `GET /api/gallery/categories` | دسته‌بندی گالری |
 | `GET /api/wp?path=...` | پروکسی WordPress REST API |
 | `GET /api/lectures/categories` · `posts?cat=ID` · `latest?n=10` · `all-dates` | سخنرانی‌ها از نسخهٔ محلی (شکل فشرده `{id,date,title,thumb}`)؛ تا آماده نشده 503 |
@@ -435,8 +436,8 @@ showWPSingleView(postId)   // نمایش پست منفرد
 ## صفحهٔ اصلی (خانه)
 
 ترتیب بخش‌ها در `#home-scroll-content` (کلاس‌های `hx-` در `app.css`؛ دسکتاپ فقط `desktop.css`): بالا (`#home-top`: لوگو/نام، تم، زنگوله `#bell-btn`،
-دکمهٔ جستجو؛ خط تاریخ حذف شده) ← استوری ← پخش زنده ← اسلایدر ← `after_slider` ← «ادامهٔ مطالعه» ← کتابخانه ← `after_books` ← **تازه‌ها ← `after_fresh`**
-← دسترسی سریع ← `after_shortcuts` ← «شبکه‌های اجتماعی» (انتها). دسکتاپ ≥۱۱۰۰: شبکهٔ ۱۲ ستونی (اسلایدر ۸ ستون؛ ادامهٔ مطالعه + دسترسی سریع در ۴ ستون کنارش، هر دو در یک خانه؛
+دکمهٔ جستجو؛ خط تاریخ حذف شده) ← استوری ← پخش زنده ← اسلایدر ← `after_slider` ← کتابخانه ← `after_books` ← **تازه‌ها ← `after_fresh`**
+← دسترسی سریع ← `after_shortcuts` ← «شبکه‌های اجتماعی» (انتها). دسکتاپ ≥۱۱۰۰: شبکهٔ ۱۲ ستونی (اسلایدر ۸ ستون؛ دسترسی سریع تنها در ۴ ستون کنارش؛
 `#home-top` در دسکتاپ پنهان است) — ردیف هر بخش در `desktop.css` صریح است (۴ اسلایدر/کنارش، ۵ after_slider، ۶ کتابخانه، ۷ after_books، ۸ تازه‌ها، ۹ after_fresh،
 ۱۰ after_shortcuts، ۱۱ شبکه‌های اجتماعی)، پس بخش تازه را آنجا هم جا بدهید.
   بنرهای دسکتاپ: هر بنر حداکثر نیم ردیف، بنر تنها وسط با سقف ۷۲۰px؛ اگر `after_fresh` و `after_shortcuts` هر دو بنر داشته باشند در ردیف ۹ کنار هم (دوستونه) می‌نشینند.
@@ -446,12 +447,16 @@ showWPSingleView(postId)   // نمایش پست منفرد
   پنل ادمین همان‌ها را «بعد از تازه‌ها» نشان می‌دهد. `display_section` اسلایدر هم `after_fresh` را می‌پذیرد (کلاینت خانه به آن توجه نمی‌کند؛ فقط برچسب ادمین).
   `desktop_section` فقط ذخیره می‌شود و کلاینت از آن استفاده نمی‌کند. فاصله‌های `gap_*`: `gap_lectures` → «تازه‌ها»؛ `gap_images/audio/videos` دیگر اثری ندارند.
 - **اسلایدر:** `loadSliders/_layoutSlider/goToSlide` (app.js)؛ مسیر ltr با نیم‌نگاه ۳۰px در موبایل؛ `#slider-viewport` باید `direction:ltr` بماند. در دسکتاپ بدون نیم‌نگاه و با فلش.
-- **استوری:** نشان «دیده‌شده» در `localStorage['home_story_seen']` (شناسهٔ ویدیوها، حداکثر ۳۰۰).
-- **ادامهٔ مطالعه (`renderContinueReading`، home.js):** آخرین کتاب دیتابیسی از کلیدهای `book_<id>_last_read` (زمان) و `book_<id>_page` (اندیس صفحه) در localStorage؛ کتاب‌خوان
-  هنگام باز شدن، ورق زدن (`_scheduleSavePage/_flushSavePage`) هر دو را می‌نویسد. PDFها و کتاب‌های حذف‌شده نادیده‌اند؛ بدون سابقه کارت پنهان است. کلیک = `openBook(id)` (صفحهٔ ذخیره‌شده).
-- **تازه‌ها (home.js):** حالت در `_fresh` (`posts|audio|video|image` → `{s:'idle|loading|ok|err', items}`). منبع‌ها فقط با `freshBegin(kinds)` / `freshSet(kind, items|null)` پر می‌شوند
+- **استوری (`loadHomeStories`، app.js):** یک نوار برای ویدیوهای استوری (`/api/videos/latest?stories=1&limit=100`) **و** آخرین تصاویر گالری (`/api/gallery/latest?limit=20`)،
+  مخلوط و جدیدترین اول (مرتب‌سازی کلاینت روی `created_at`؛ بدون آن ترتیب سرور می‌ماند). هر آیتم `_kind` (`video|photo`) و `_key` دارد: ویدیو = شناسهٔ عددی، تصویر = `'p'+id`
+  (چون شناسهٔ ویدیو و تصویر می‌تواند یکی باشد). نشان «دیده‌شده» در `localStorage['home_story_seen']` (کلیدها: عدد برای ویدیو — سازگار با قدیم — و `'p<id>'` برای تصویر؛ حداکثر ۳۰۰).
+  باز کردن هر استوری نمای ریلز را با همین فهرست مخلوط از همان آیتم شروع می‌کند (`_renderReels(items, title, startKey)`؛ تطبیق با `_key`)؛ اسلاید تصویر (`.reels-photo`، `data-kind="photo"`) تمام‌صفحه با `object-fit: contain` روی
+  پس‌زمینهٔ سیاه و عنوان/تاریخ پایین است، بدون دکمهٔ پخش و ایفریم (`_reelsMount` از آن می‌گذرد). «مشاهده همه» از جدیدترین. «ادامهٔ مطالعه» دیگر در خانه نیست (فقط در کتابخانه: فیلتر «در حال مطالعه» و پیشرفت روی کارت‌ها، و کارت `hx-cont` فهرست کتاب).
+- **ردیف افقی موبایل:** «دسترسی سریع» (`.hx-qa`) و «شبکه‌های اجتماعی» (`.hx-links-row`) زیر ۶۴۰px هر کدام یک ردیف قابل‌اسکرول (`overflow-x:auto`، scroll-snap، بدون نوار اسکرول، کاشی با عرض ثابت ۸۴/۷۴px، حاشیهٔ ۱۸px)؛
+  فقط داخل `@media (max-width: 639.98px)` در `app.css`؛ دسکتاپ شبکه/چندخطی است (`desktop.css`).
+- **تازه‌ها (home.js):** حالت در `_fresh` (`posts|audio|video` → `{s:'idle|loading|ok|err', items}`؛ تصاویر دیگر تب نیستند، در نوار استوری‌اند). منبع‌ها فقط با `freshBegin(kinds)` / `freshSet(kind, items|null)` پر می‌شوند
   (`fetchLatestLectures` برای مطالب، `loadHomeLatestMedia` برای بقیه)؛ `renderFresh` تب‌های دارای داده را می‌سازد، اسکلت/خطای `loadErrorHtml(['freshReload'])` را نشان می‌دهد و اگر همه خالی بود بخش را پنهان می‌کند.
-  تب آخر در `localStorage['home_fresh_tab']`؛ پیش‌فرض «مطالب» یا اولین تب پر. ردیف صوت/ویدیو/تصویر با `openHomeAudio/openHomeVideo/openHomeImage(idx)`، مطلب با `openHomePost(id)`؛
+  تب آخر در `localStorage['home_fresh_tab']`؛ پیش‌فرض «مطالب» یا اولین تب پر. ردیف صوت/ویدیو با `openHomeAudio/openHomeVideo(idx)`، مطلب با `openHomePost(id)`؛
   دکمهٔ پخش صوت همان `openHomeAudio` است (پلیر تکی؛ نوار «در حال پخش» پس از بازگشت). ردیف‌های اضافه فقط با CSS (موبایل ۴، دسکتاپ ۶) پنهان می‌شوند.
 - **تاریخ روز در خانه حذف شده** (`renderHomeDateLine` و تنظیم `hijri_offset` از اپ، پنل، سرور و تست‌ها برداشته شد؛ ردیف قدیمی در `settings` اگر باشد بی‌اثر است).
 - **شبکه‌های اجتماعی (`/api/link-shortcuts`، `loadHomeLinkShortcuts`):** یک بخش واحد با همهٔ لینک‌ها به ترتیب ادمین (کارت آیکن + برچسب؛ تصویر آپلودی و آیکن FA هر دو)؛ بدون لینک پنهان.
@@ -480,6 +485,7 @@ showWPSingleView(postId)   // نمایش پست منفرد
 - **اسکلت بارگذاری:** `setMediaLoading` → `#media-loading.md-skel` + کلاس `md-loading` روی `#screen-media`. قاعدهٔ `:is(#screen-media,#audio-single-screen) .hidden{display:none!important}` چون JS هم‌زمان `hidden` و `flex` می‌گذارد.
 - **پلیر صوت:** `#audio-player-card.md-ap`؛ پرشدگی نوار با متغیر `--p` (`onAudioTimeUpdate/seekAudio`)؛ شناسه‌ها (`#audio-player-title`، `#audio-play-btn`، `#audio-progress` …) را که nowplaying.js به آن‌ها وابسته است نگه دارید.
 - **ویدیو:** نمای پخش = `.md-sh` + `.md-vp` (۲۰px) + کارت `.md-vmeta` (تاریخ، اشتراک `shareCurrentVideo`، ♡) + «ویدیوهای بعدی» (`_renderVideoRelated`).
+- **بازگشت زیرهدرها:** دکمهٔ بازگشت بالای صفحه (`.md-head`) همان `handleBackButton` (جای قبلی) است؛ بازگشت هر `.md-sh` (فهرست/پخش ویدیو، پلی‌لیست صوت، فهرست زیردسته‌ها، عکس‌های آلبوم) **یک سطح بالا** می‌رود: `mediaUpVideo/mediaUpAudio/mediaUpGallery` (media.js). داخل ویدیو → فهرست دستهٔ همان ویدیو (`_vpCur.category_id`)؛ داخل دسته → دستهٔ بالاتر یا ریشهٔ تب (دسته‌ای که زیردسته دارد و «آیتم‌های همین دسته» را نشان می‌دهد به فهرست زیردسته‌هایش می‌رود)؛ پلی‌لیست موقت (آخرین صوت‌ها/تقویم/علاقه‌مندی) → دستهٔ همان قطعه (`category_id`) یا ریشه. در ریشهٔ تب دکمه نیست (`*-cats-header` پنهان). اگر بالای `_backStack` دقیقاً همان سطح بالاتر است (`restore === backToVideoCategories|backToVideoList|backToAudioCategories|backToGalleryCategories` و پشتهٔ دسته‌ها با درخت یکی است) فقط `handleBackButton()`؛ وگرنه (ورود از خانه/جستجو/تقویم/علاقه‌مندی/استوری، پشتهٔ کهنه) پشتهٔ `_videoNavStack|_audioNavStack|_galleryNavStack` از درخت دسته‌ها (`_catMap(kind)`: Map همهٔ دسته‌ها با `parent_id`، کش ۲ دقیقه) ساخته می‌شود و بدون entry تازه (`noBackPush`) بالا می‌رود؛ بک گوشی بعدش به «جای قبلی» می‌رود. صوتِ در حال پخش قطع نمی‌شود (`_audioBusy`). `_currentVideoCatId|_currentAudioCatId|_currentGalleryCatId` فقط وقتی فهرست یک دستهٔ واقعی است مقدار دارد (فهرست روزِ تقویم/لیست موقت = `null`). صفحهٔ پخش تکی صوت (`#audio-single-screen`، از «تازه‌ها») overlay جداست و بازگشتش همان بستن آن است.
 - **دسکتاپ:** هدر تک‌ردیفی (`.md-bar{display:contents}`)، شبکهٔ ۲–۳ ستونی، پلیر صوت چسبان کنار فهرست (≥۱۰۲۴).
 
 ## سخنرانی‌ها و اخبار (طراحی تازه)
@@ -487,9 +493,9 @@ showWPSingleView(postId)   // نمایش پست منفرد
 همان سیستم رسانه (`md-*` را دوباره به کار می‌برد؛ CSS تازه فقط با پیشوند `lc-`) برای `#screen-lectures`، `#screen-news` و `#screen-statements`؛ بلوک «سخنرانی · اخبار · بیانیه‌ها» در انتهای `app.css`، دسکتاپ فقط `desktop.css`.
 
 - **سربرگ:** `.hx-top.md-head.lc-head` (بازگشت، `#X-header-title`، زیرعنوان `#X-header-sub` با `_wpSetSub`، دکمه‌های `.lc-tool` جستجو/تقویم که در متن کامل پنهان‌اند). عنوان هدر در متن کامل عنوان مطلب است (اشتراک متن انتخابی از آن می‌خواند؛ حذفش نکنید). سربرگ بخش `#lectures-sh` (`.md-sh`: عنوان دسته، pill تعداد، چیپ ترتیب `lcToggleSort`) فقط در زیردسته/فهرست.
-- **سازنده‌های مشترک** (lectures.js، اخبار هم از همین‌ها): `_wpPostRow`، `_wpFeatRow` (کارت شاخص؛ اولین مطلب دارای تصویر در اخبار/بیانیه‌ها)، `_wpPostsHtml`، `_wpCatRow` (→ `_mdCatHtml`)، `_wpSkel`، `_wpTitle/_wpDate/_wpThumb`. بدون تصویر → `_mdPh('post')` (`fa-file-alt`)؛ هرگز آیکن صوت برای مطلب متنی. فهرست مطالب سخنرانی صفحه‌به‌صفحه (۳۰تایی، `lcShowMore`) و دارای ترتیب (`_lecSortAsc`) است.
+- **سازنده‌های مشترک** (lectures.js، اخبار هم از همین‌ها): `_wpPostRow`، `_wpFeatRow` (کارت شاخص؛ اولین مطلب دارای تصویر در اخبار/بیانیه‌ها)، `_wpPostsHtml`، `_wpCatRow` (→ `_mdCatHtml`)، `_wpSkel`، `_wpTitle/_wpDate/_wpThumb`. بدون تصویر → `_mdPh('post')` (`fa-file-alt`)؛ هرگز آیکن صوت برای مطلب متنی. جلد دسته‌های سخنرانی (بدون تصویر) آیکن خنثی `fa-layer-group` است (`_MD_IC.lecture`؛ مطلب صوت/ویدیو/متن را با هم دارد). فهرست مطالب سخنرانی صفحه‌به‌صفحه (۳۰تایی، `lcShowMore`) و دارای ترتیب (`_lecSortAsc`) است.
 - **متن کامل** (مشترک سه صفحه؛ `#<prefix>-single-image|title|date|cats|tabs|content`): `lc-hero`، `lc-title`، pillهای تاریخ/دسته (`_wpCatPills` از `_embed`)، بدنه `.wp-content.lc-content`. تب‌های متن | صوت | فیلم را `_wpMountPanes` از روی بخش‌های پر می‌سازد (فقط اگر ≥۲ بخش؛ `lcSetPane`؛ پنهان‌بودن تب صوت یعنی نوار «در حال پخش» دیده می‌شود). تب پیش‌فرض: متن اگر کافی باشد وگرنه صوت/فیلم؛ از جستجو (هایلایت) همیشه متن؛ برگشت از نوار پخش `window._wpPanePref='audio'`. صوت/ویدیوی دیرتر برسد فقط پنل‌های صوت/فیلم دوباره ساخته می‌شود (متن و هایلایت می‌ماند).
-- **پلیر صوت مطلب** (`_buildAudioHtml/_paCtrl`، برای سخنرانی و اخبار): ظاهر `.md-ap`؛ شناسه‌های `post-audio|prog|ct|dt|play-btn|play-icon-<uid>` و `post-item-btn|icon-<uid>-<i>` را `nowplaying.js` و `_paSyncUi` می‌شناسند (آیکن فقط `fas fa-play|fa-pause`؛ قطعهٔ فعال کلاس `on`). صوتِ داخل `#news|#statements-single-content` در `_npDescribe` نوع `news` می‌گیرد (با `uid` و probe همان `post-prog`).
+- **پلیر صوت مطلب** (`_buildAudioHtml/_paCtrl`، برای سخنرانی و اخبار): ظاهر `.md-ap`؛ شناسه‌های `post-audio|prog|ct|dt|play-btn|play-icon-<uid>` و `post-item-btn|icon-<uid>-<i>` را `nowplaying.js` و `_paSyncUi` می‌شناسند (آیکن فقط `fas fa-play|fa-pause`؛ قطعهٔ فعال کلاس `on`). `_buildAudioHtml(tracks, {cover, title})`: جلد مربعِ گرد (۱۰۴px) = تصویر شاخص مطلب (`_wpThumb(post)`) یا جای‌نگهدار `_mdPh('audio')`؛ همان نشانی در `window._paCover[uid]` می‌ماند و `_npMeta` آن را برای نوع `lecture`/`news` به‌عنوان جلد نوار «در حال پخش» می‌گیرد. تصویر داخل `.wp-content.lc-content` حاشیه/سایه‌ٔ عکس‌های متن را نمی‌گیرد (قاعدهٔ صریح در `app.css`). صوتِ داخل `#news|#statements-single-content` در `_npDescribe` نوع `news` می‌گیرد (با `uid` و probe همان `post-prog`).
 - **تم خواندن:** وقتی `.reading-mode` است توکن‌های `--hx-*` از `body[data-rtheme]` می‌آید (روز فقط اگر اپ تاریک نباشد)؛ قاعده‌های قدیمی `.reading-mode.theme-*` حذف شدند.
 - اسلایدر/بنر سخنرانی در متن کامل پنهان می‌شوند؛ اسکلت بارگذاری `#X-loading.md-skel`.
 
@@ -672,7 +678,7 @@ JWT_SECRET=...
 - `tailwind.config.js` فایل‌های `actions.js` و `dist/actions.min.js` را از content کنار می‌گذارد (فقط نام رویداد
   دارند، نه کلاس؛ وگرنه کلاس `.blur` ساخته می‌شود).
 - `public/sw.js`: بسته‌های JS پیش‌کش نمی‌شوند (network-first و بعد کش در اولین بارگذاری)؛ با تغییر پوستهٔ اپ
-  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v71).
+  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v72).
 
 **قاعده:** هیچ داده‌ای از API نباید بدون `escHtml` وارد `innerHTML` شود. sanitizer
 سمت سرور یک blacklist است و به‌تنهایی کافی نیست.

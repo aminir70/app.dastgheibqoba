@@ -104,7 +104,7 @@ function _npMeta(c) {
         const tr = (window._paTr || {})[c.uid], i = (window._paCur || {})[c.uid];
         if (tr && tr.length > 1 && i >= 0) { hasPrev = i > 0; hasNext = i < tr.length - 1; }
     }
-    return { title: c.title, sub: c.sub, cover: '', hasPrev: hasPrev, hasNext: hasNext, icon: c.kind === 'lecture' ? 'fa-microphone-alt' : c.kind === 'news' ? 'fa-file-alt' : 'fa-headphones' };
+    return { title: c.title, sub: c.sub, cover: (c.uid && (window._paCover || {})[c.uid]) || '', hasPrev: hasPrev, hasNext: hasNext, icon: c.kind === 'lecture' ? 'fa-microphone-alt' : c.kind === 'news' ? 'fa-file-alt' : 'fa-headphones' };
 }
 // عنصری که اگر دیده شود یعنی پلیر کامل همین صوت روی صفحه است
 function _npProbe(c) {

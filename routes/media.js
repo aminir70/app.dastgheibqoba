@@ -26,11 +26,11 @@ app.get('/api/videos/search',(req,res)=>{
 });
 app.get('/api/audio/all-dates',(req,res)=>{
     res.set('Cache-Control','public, max-age=300');
-    mainDb.all(`SELECT at.id,at.title,at.audio_url,at.publish_date,at.artist,COALESCE(NULLIF(at.cover,''),ac.cover) as cover FROM audio_tracks at LEFT JOIN audio_categories ac ON at.category_id=ac.id WHERE at.publish_date IS NOT NULL AND at.publish_date!='' ORDER BY at.publish_date DESC`,[],(err,rows)=>res.json(rows||[]));
+    mainDb.all(`SELECT at.id,at.category_id,at.title,at.audio_url,at.publish_date,at.artist,COALESCE(NULLIF(at.cover,''),ac.cover) as cover FROM audio_tracks at LEFT JOIN audio_categories ac ON at.category_id=ac.id WHERE at.publish_date IS NOT NULL AND at.publish_date!='' ORDER BY at.publish_date DESC`,[],(err,rows)=>res.json(rows||[]));
 });
 app.get('/api/videos/all-dates',(req,res)=>{
     res.set('Cache-Control','public, max-age=300');
-    mainDb.all(`SELECT vi.id,vi.title,vi.embed_url,vi.publish_date,COALESCE(NULLIF(vi.thumbnail,''),vc.cover) as thumbnail FROM video_items vi LEFT JOIN video_categories vc ON vi.category_id=vc.id WHERE vi.publish_date IS NOT NULL AND vi.publish_date!='' ORDER BY vi.publish_date DESC`,[],(err,rows)=>res.json(rows||[]));
+    mainDb.all(`SELECT vi.id,vi.category_id,vi.title,vi.embed_url,vi.publish_date,COALESCE(NULLIF(vi.thumbnail,''),vc.cover) as thumbnail FROM video_items vi LEFT JOIN video_categories vc ON vi.category_id=vc.id WHERE vi.publish_date IS NOT NULL AND vi.publish_date!='' ORDER BY vi.publish_date DESC`,[],(err,rows)=>res.json(rows||[]));
 });
 app.get('/api/audio/latest',(req,res)=>{
     const limit=Math.min(parseInt(req.query.limit||'5'),20);

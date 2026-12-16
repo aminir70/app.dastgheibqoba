@@ -319,7 +319,7 @@ async function renderWPSingle(post, screen) {
     const needPage = !media.audioTracks.length || (!media.iframes.length && !media.videos.length);
     const build = () => {
         if (media.audioTracks.length === 1 && !media.audioTracks[0].title) media.audioTracks[0].title = escHtml(titleText);
-        return { audio: _buildAudioHtml(media.audioTracks), video: _wpVideoHtml(media), n: { audio: media.audioTracks.length, video: media.iframes.length + media.videos.length } };
+        return { audio: _buildAudioHtml(media.audioTracks, { cover: _wpThumb(post), title: titleText }), video: _wpVideoHtml(media), n: { audio: media.audioTracks.length, video: media.iframes.length + media.videos.length } };
     };
     const after = () => {
         contentEl.style.fontSize = fontSize + 'px';

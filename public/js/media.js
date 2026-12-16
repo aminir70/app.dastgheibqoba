@@ -19,7 +19,7 @@ const _pidArg = (v) => v == null ? null : Number(v);
 // ====================================================
 // اجزای مشترک طراحی تازهٔ رسانه (کلاس‌های md- در app.css؛ دسکتاپ فقط desktop.css)
 // ====================================================
-const _MD_IC = { video: 'fa-video', audio: 'fa-headphones', photo: 'fa-images', lecture: 'fa-microphone-alt', post: 'fa-file-alt', book: 'fa-book' };
+const _MD_IC = { video: 'fa-video', audio: 'fa-headphones', photo: 'fa-images', lecture: 'fa-layer-group', post: 'fa-file-alt', book: 'fa-book' };
 // جای‌نگهدار هم‌رنگ پالت برای جلد/بندانگشتیِ بدون تصویر (یا خراب)
 function _mdPh(kind) { return '<span class="md-ph" aria-hidden="true"><i class="fas ' + (_MD_IC[kind] || 'fa-video') + '"></i></span>'; }
 // کنش error تصویر: تصویر را با جای‌نگهدار عوض می‌کند
@@ -452,7 +452,7 @@ async function performMediaSearch(q) {
             html += `<div class="md-label"><i class="fas fa-video"></i>فیلم<span class="md-n">${toFa(vItems.length)}</span></div><div class="md-items md-list">`;
             html += vItems.map(v => {
                 const thumb = v.thumbnail || v._catCover || '';
-                window._mfTmp['video_' + v.id] = {id:v.id,title:v.title,description:v.description||'',thumbnail:thumb,_catCover:v._catCover||'',embed_url:v.embed_url||''};
+                window._mfTmp['video_' + v.id] = {id:v.id,category_id:v.category_id,title:v.title,description:v.description||'',thumbnail:thumb,_catCover:v._catCover||'',embed_url:v.embed_url||''};
                 return _mdVideoItem(v, { sub: v.cat_name, noFav: true });
             }).join('');
             html += '</div>';
@@ -461,7 +461,7 @@ async function performMediaSearch(q) {
             html += `<div class="md-label"><i class="fas fa-headphones"></i>صوت<span class="md-n">${toFa(aItems.length)}</span></div><div class="md-items md-list md-sq">`;
             html += aItems.map(tr => {
                 const coverSrc = tr.cover || tr._catCover || '';
-                window._mfTmp['audio_' + tr.id] = {id:tr.id,title:tr.title,artist:tr.artist||'',cover:coverSrc,url:tr.url||''};
+                window._mfTmp['audio_' + tr.id] = {id:tr.id,category_id:tr.category_id,title:tr.title,artist:tr.artist||'',cover:coverSrc,url:tr.url||''};
                 return _mdAudioItem(tr, null, { click: 'openAudioTrackById', sub: tr.cat_name, noFav: true });
             }).join('');
             html += '</div>';
@@ -670,7 +670,7 @@ function _openVideoPlayer(item) {
     if (typeof trackView === 'function') trackView('media', 'video', item.id, item.title);
 
     // تاریخ، علاقه‌مندی و اشتراک‌گذاری زیر پخش‌کننده
-    window._mfTmp['video_' + item.id] = window._mfTmp['video_' + item.id] || {id: item.id, title: item.title, description: item.description || '', thumbnail: item.thumbnail || '', _catCover: item._catCover || '', embed_url: item.embed_url || ''};
+    window._mfTmp['video_' + item.id] = window._mfTmp['video_' + item.id] || {id: item.id, category_id: item.category_id, title: item.title, description: item.description || '', thumbnail: item.thumbnail || '', _catCover: item._catCover || '', embed_url: item.embed_url || ''};
     const dateEl = document.getElementById('video-player-date');
     if (dateEl) dateEl.textContent = item.publish_date ? toFa(item.publish_date) : '';
     const actEl = document.getElementById('video-player-actions');
@@ -700,7 +700,7 @@ function _renderVideoItems(pairs) {
     }
     list.innerHTML = items.map(({v}) => {
         const thumb = v.thumbnail || v._catCover || '';
-        window._mfTmp['video_' + v.id] = {id: v.id, title: v.title, description: v.description||'', thumbnail: thumb, _catCover: v._catCover||'', embed_url: v.embed_url||''};
+        window._mfTmp['video_' + v.id] = {id: v.id, category_id: v.category_id, title: v.title, description: v.description||'', thumbnail: thumb, _catCover: v._catCover||'', embed_url: v.embed_url||''};
         return _mdVideoItem(v);
     }).join('');
 }
@@ -797,14 +797,27 @@ function _renderReels(items, title, startId) {
     if (titleEl) titleEl.textContent = title || 'ریلز';
     items = items.slice();
     if (startId != null) {
-        // شروع از ویدیوی انتخاب‌شده (بدون شافل)
-        const idx = items.findIndex(v => v.id === startId);
+        // شروع از آیتم انتخاب‌شده (بدون شافل)؛ آیتم‌های استوری کلید `_key` دارند (ویدیو و تصویر ممکن است شناسهٔ یکسان داشته باشند)
+        const idx = items.findIndex(v => (v._key != null ? v._key : v.id) === startId);
         if (idx > 0) { const sel = items.splice(idx, 1)[0]; items.unshift(sel); }
     } else {
         // نمایش تصادفی (روی کپی تا ترتیب لیست عادی دست‌نخورده بماند)
         for (let k = items.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); const t = items[k]; items[k] = items[j]; items[j] = t; }
     }
     container.innerHTML = items.map((v, i) => {
+        if (v._kind === 'photo') {
+            // اسلاید تصویر (استوری): تمام‌صفحه با contain روی پس‌زمینهٔ سیاه؛ بدون پخش و ایفریم
+            let d = '';
+            try { if (typeof _hxDateLabel === 'function') d = _hxDateLabel(v.created_at); } catch (e) {}
+            const dateP = d ? `<p class="text-white/60 text-[11px] mt-1">${escHtml(d)}</p>` : '';
+            return `<div class="reels-slide reels-photo snap-start snap-always relative w-full bg-black overflow-hidden" style="height:100%" data-idx="${i}" data-kind="photo">
+                <img src="${safeUrl(v.image || '')}" alt="${escHtml(v.title || '')}" class="absolute inset-0 w-full h-full object-contain" style="object-fit:contain" referrerpolicy="no-referrer">
+                <div class="absolute bottom-0 inset-x-0 p-4 pb-10 bg-gradient-to-t from-black/80 to-transparent pointer-events-none">
+                    ${v.title ? `<h3 class="text-white font-bold text-sm leading-snug line-clamp-2">${escHtml(v.title)}</h3>` : ''}
+                    ${dateP}
+                </div>
+            </div>`;
+        }
         const thumb = safeUrl(v.thumbnail || v._catCover || '');
         const poster = thumb ? `<img src="${safeUrl(thumb)}" class="absolute inset-0 w-full h-full object-cover opacity-50">` : '';
         const embed = safeUrl(v.embed_url || '');
@@ -834,7 +847,7 @@ function _renderReels(items, title, startId) {
 }
 
 function _reelsMount(slide, autoplay) {
-    if (!slide || slide.dataset.mounted === '1') return;
+    if (!slide || slide.dataset.mounted === '1' || slide.dataset.kind === 'photo') return;
     const mount = slide.querySelector('.reels-mount');
     const poster = slide.querySelector('.reels-poster');
     if (!mount) return;
@@ -888,6 +901,7 @@ function closeVideoReels() {
 // ====================================================
 let _galleryCatsLoaded = false;
 let _galleryNavStack = []; // stack for breadcrumb navigation
+let _currentGalleryCatId = null;
 
 async function initGallery() {
     if (typeof _loadMediaTabBanner === 'function') _loadMediaTabBanner('photo');
@@ -982,6 +996,7 @@ function galleryNavToSub(catId, catName, own) {
 
 async function loadGalleryPhotos(categoryId, title, count) {
     if (!_isShown('gallery-photos-view')) pushBack(backToGalleryCategories, 'media');
+    _currentGalleryCatId = categoryId;
     setMediaLoading(true);
     const catsView = document.getElementById('gallery-categories-view');
     const photosView = document.getElementById('gallery-photos-view');
@@ -1060,6 +1075,7 @@ function setAudioTracksAndPlay(tracks, idx) {
     audioCurrentTracks = tracks;
     audioBrowseTracks = tracks;
     audioCurrentIndex = -1;
+    _currentAudioCatId = null;   // فهرست موقت، دسته نیست
     window._audioOrigin = 'playlist';
     _showAudioPlaylistUi('آخرین صوت‌ها');
     document.getElementById('audio-track-count').textContent = toFa(tracks.length) + ' صوت';
@@ -1612,6 +1628,7 @@ function _csPlayVideo(itemId) {
     const filtered = (_csCache.video||[]).filter(it=>{ try{const[y,m,d]=_csItemDate(it);return y===_csYear&&m===_csMonth&&d===_csSelDay;}catch(e){return false;} });
     const sy=_csYear, sm=_csMonth, sd=_csSelDay;
     videoCachedItems = filtered;
+    _currentVideoCatId = null;   // فهرست روز، دسته نیست
     _csLeaveTo('media');
     noBackPush(() => switchMediaTab('video'));
     document.getElementById('video-categories-view')?.classList.add('hidden');
@@ -1708,7 +1725,7 @@ function renderAudioTrackList(pairs) {
     list.className = _viewClasses('items', 'sq') + ' w-full';
     list.innerHTML = items.map(({tr, i: idx}) => {
         const coverSrc = tr.cover || tr._catCover || '';
-        window._mfTmp['audio_' + tr.id] = {id: tr.id, title: tr.title, artist: tr.artist||'', cover: coverSrc, url: tr.url||''};
+        window._mfTmp['audio_' + tr.id] = {id: tr.id, category_id: tr.category_id, title: tr.title, artist: tr.artist||'', cover: coverSrc, url: tr.url||''};
         return _mdAudioItem(tr, idx, { active: _sameQueue && idx === audioCurrentIndex });
     }).join('');
 }
@@ -1842,6 +1859,139 @@ function backToAudioCategories() {
     }
 }
 
+// ====================================================
+// بازگشت «یک سطح بالاتر» دکمه‌های بازگشت زیرهدرِ رسانه (.md-sh)
+// دکمهٔ بازگشت بالای صفحه (.md-head) همان handleBackButton (جای قبلی) است؛ زیرهدرها در سلسله‌مراتب بالا می‌روند:
+//   داخل ویدیو → فهرست دستهٔ همان ویدیو؛ داخل دسته (فهرست/پلی‌لیست/عکس‌ها) → دستهٔ بالاتر (یا ریشهٔ تب).
+// اگر بالای _backStack دقیقاً همان سطح بالاتر است (ورود عادی با drill-down) فقط handleBackButton صدا زده می‌شود؛
+// وگرنه (ورود از خانه/جستجو/تقویم/علاقه‌مندی/استوری) پشتهٔ دسته‌ها از روی درخت دسته‌ها بازسازی و بدون entry تازه
+// بالا می‌رویم. صوتِ در حال پخش قطع نمی‌شود (نوار «در حال پخش»).
+// ====================================================
+const _CAT_API = { video: '/api/videos/categories', audio: '/api/audio/categories', photo: '/api/gallery/categories' };
+const _CAT_CNT = { video: 'video_count', audio: 'track_count', photo: 'photo_count' };
+const _catTrees = {};
+
+// درخت همهٔ دسته‌های یک بخش: Map(id → ردیف دسته با parent_id عددی/null)؛ ۲ دقیقه کش
+function _catMap(kind) {
+    const e = _catTrees[kind];
+    if (e && Date.now() - e.t < 120000) return e.p;
+    const map = new Map();
+    async function walk(parentId) {
+        const cats = await _apiJson(parentId == null ? _CAT_API[kind] : `${_CAT_API[kind]}?parent_id=${encodeURIComponent(parentId)}`);
+        if (!Array.isArray(cats)) return;
+        await Promise.all(cats.map(c => {
+            map.set(Number(c.id), Object.assign({}, c, { id: Number(c.id), parent_id: c.parent_id == null ? null : Number(c.parent_id) }));
+            return Number(c.sub_count) > 0 ? walk(c.id) : null;
+        }));
+    }
+    const p = walk(null).then(() => map);
+    _catTrees[kind] = { t: Date.now(), p };
+    p.catch(() => { if (_catTrees[kind] && _catTrees[kind].p === p) delete _catTrees[kind]; });
+    return p;
+}
+// زنجیرهٔ نیای دسته (از ریشه تا خود دسته، شامل خودش) به شکل عناصر پشتهٔ ناوبری
+function _catChain(map, id, kind) {
+    const out = [];
+    let c = map.get(Number(id));
+    for (let i = 0; c && i < 20; i++) {
+        out.unshift({ id: c.id, name: c.name, own: Number(c[_CAT_CNT[kind]]) || 0 });
+        c = c.parent_id == null ? null : map.get(c.parent_id);
+    }
+    return out;
+}
+// فهرستِ دسته‌های سطح بالاتر از «داخل دستهٔ C»: اگر C زیردسته دارد (نمای «همین دسته») خودِ C، وگرنه والدش.
+// برمی‌گرداند پشتهٔ مقصد (آخرینش = دسته‌ای که زیردسته‌هایش نشان داده می‌شود؛ خالی = ریشه)
+function _upStackFrom(map, kind, catId) {
+    const c = map.get(Number(catId));
+    if (!c) return [];
+    const chain = _catChain(map, c.id, kind);
+    return Number(c.sub_count) > 0 ? chain : chain.slice(0, -1);
+}
+function _sameStackIds(a, b) {
+    return a.length === b.length && a.every((x, i) => Number(x.id) === Number(b[i].id));
+}
+function _topBackIs(fn) {
+    const t = _backStack[_backStack.length - 1];
+    return !!t && t.restore === fn;
+}
+
+async function mediaUpVideo() {
+    const player = _isShown('video-player-view'), list = _isShown('video-list-view');
+    if (!player && !list) {   // فهرست دسته‌ها (زیردسته): یک سطح بالا
+        if (_topBackIs(backToVideoCategories)) handleBackButton(); else backToVideoCategories();
+        return;
+    }
+    let map = null;
+    try { map = await _catMap('video'); } catch (e) {}
+    if (!map) { handleBackButton(); return; }
+    if (player) {
+        // به فهرست دستهٔ همین ویدیو
+        if (_topBackIs(backToVideoList)) { handleBackButton(); return; }
+        const cid = _vpCur && _vpCur.category_id != null ? Number(_vpCur.category_id) : null;
+        const cat = cid != null ? map.get(cid) : null;
+        const ifr = document.getElementById('video-aparat-iframe'); if (ifr) ifr.src = '';
+        if (cat) {
+            _videoNavStack = _upStackFrom(map, 'video', cat.id);
+            noBackPush(() => loadVideoList(cat.id, cat.name, Number(cat.video_count) || 0));
+        } else {
+            _videoNavStack = [];
+            backToVideoCategories();
+        }
+        return;
+    }
+    // فهرست ویدیوهای یک دسته → دستهٔ بالاتر
+    const cid = _currentVideoCatId != null ? Number(_currentVideoCatId) : null;
+    const target = cid != null && map.has(cid) ? _upStackFrom(map, 'video', cid) : [];
+    if (_topBackIs(backToVideoCategories) && cid != null && _sameStackIds(_videoNavStack, target)) { handleBackButton(); return; }
+    _videoNavStack = target;
+    backToVideoCategories();
+}
+
+async function mediaUpAudio() {
+    const pl = _isShown('audio-playlist-view');
+    if (!pl) {   // فهرست دسته‌ها (زیردسته)
+        if (_topBackIs(backToAudioCategories)) handleBackButton(); else backToAudioCategories();
+        return;
+    }
+    let map = null;
+    try { map = await _catMap('audio'); } catch (e) {}
+    if (!map) { handleBackButton(); return; }
+    let cid = _currentAudioCatId != null ? Number(_currentAudioCatId) : null;
+    if (cid != null && map.has(cid)) {
+        const target = _upStackFrom(map, 'audio', cid);
+        if (_topBackIs(backToAudioCategories) && _sameStackIds(_audioNavStack, target)) { handleBackButton(); return; }
+        _audioNavStack = target;
+        backToAudioCategories();
+        return;
+    }
+    // فهرست موقت (آخرین صوت‌ها، تقویم، علاقه‌مندی، جستجو): داخل «آیتم» هستیم → فهرست دستهٔ همان قطعه
+    const tr = audioCurrentTracks[audioCurrentIndex] || audioBrowseTracks[0] || null;
+    const tc = tr && tr.category_id != null ? Number(tr.category_id) : null;
+    const cat = tc != null ? map.get(tc) : null;
+    if (cat) {
+        _audioNavStack = _upStackFrom(map, 'audio', cat.id);
+        noBackPush(() => loadAudioPlaylist(cat.id, cat.name, Number(cat.track_count) || 0));
+    } else {
+        _audioNavStack = [];
+        backToAudioCategories();
+    }
+}
+
+async function mediaUpGallery() {
+    if (!_isShown('gallery-photos-view')) {   // فهرست آلبوم‌ها (زیرآلبوم)
+        if (_topBackIs(backToGalleryCategories)) handleBackButton(); else backToGalleryCategories();
+        return;
+    }
+    let map = null;
+    try { map = await _catMap('photo'); } catch (e) {}
+    if (!map) { handleBackButton(); return; }
+    const cid = _currentGalleryCatId != null ? Number(_currentGalleryCatId) : null;
+    const target = cid != null && map.has(cid) ? _upStackFrom(map, 'photo', cid) : [];
+    if (_topBackIs(backToGalleryCategories) && cid != null && _sameStackIds(_galleryNavStack, target)) { handleBackButton(); return; }
+    _galleryNavStack = target;
+    backToGalleryCategories();
+}
+
 function formatAudioTime(sec) {
     if(isNaN(sec) || !isFinite(sec)) return '۰:۰۰';
     const m = Math.floor(sec / 60);
@@ -1890,10 +2040,16 @@ async function openAudioCatById(catId) {
 // باز کردن یک صوت با track ID
 async function openAudioTrackById(trackId) {
     try {
-        const res = await fetch(`/api/audio/track/${trackId}`).catch(() => null);
-        // اگر endpoint مستقیم نداشتیم، از همه دسته‌ها جستجو کنیم
-        const cats = await sharedJson('/api/audio/categories').catch(() => []);
-        for (const cat of cats) {
+        // دستهٔ قطعه اگر معلوم باشد (نتیجهٔ جستجو category_id دارد) مستقیم همان دسته؛ وگرنه دسته‌های ریشه
+        let cands = [];
+        const tmp = (window._mfTmp || {})['audio_' + trackId];
+        if (tmp && tmp.category_id != null) {
+            const map = await _catMap('audio').catch(() => null);
+            const c = map && map.get(Number(tmp.category_id));
+            if (c) cands = [c];
+        }
+        if (!cands.length) cands = await sharedJson('/api/audio/categories').catch(() => []);
+        for (const cat of cands) {
             const tracks = await fetch(`/api/audio/categories/${cat.id}/tracks`).then(r => r.json()).catch(() => []);
             const idx = tracks.findIndex(t => t.id === trackId);
             if (idx >= 0) {

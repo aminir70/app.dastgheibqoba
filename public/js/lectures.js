@@ -588,11 +588,17 @@ function _paCtrl(uid, src, duration) {
     h += `</div></div>`;
     return h;
 }
-function _buildAudioHtml(tracks) {
+// opts: {cover: نشانی تصویر شاخص مطلب، title: عنوان مطلب}؛ بدون تصویر → جای‌نگهدار پالتی _mdPh('audio')
+function _buildAudioHtml(tracks, opts) {
     if (!tracks || tracks.length === 0) return '';
+    opts = opts || {};
     const multi = tracks.length > 1;
     const uid = 'pa' + (Date.now() % 999999);
-    const head = (titleHtml, subHtml, tools) => `<div class="md-ap-head"><div class="md-ap-cover"><span class="md-ph" aria-hidden="true"><i class="fas fa-headphones"></i></span></div><div class="md-ap-info">${titleHtml}${subHtml}${tools || ''}</div></div>`;
+    const cu = opts.cover ? safeUrl(opts.cover) : '';
+    if (!window._paCover) window._paCover = {};
+    window._paCover[uid] = cu;   // نوار «در حال پخش» همین جلد را نشان می‌دهد
+    const coverHtml = cu ? `<img src="${cu}" alt="" loading="lazy"${act('error', '_mdImgErr', act.el, 'audio')}>` : _mdPh('audio');
+    const head = (titleHtml, subHtml, tools) => `<div class="md-ap-head"><div class="md-ap-cover">${coverHtml}</div><div class="md-ap-info">${titleHtml}${subHtml}${tools || ''}</div></div>`;
     let h = '';
     if (!multi) {
         const tr = tracks[0];
@@ -695,7 +701,7 @@ async function showWPSingleView(postId) {
     const fixSingleTitle = (m) => { if (m.audioTracks.length === 1 && !m.audioTracks[0].title) m.audioTracks[0].title = escHtml(titleText); };
     const partsOf = (m, text) => {
         fixSingleTitle(m);
-        return { text: text, audio: _buildAudioHtml(m.audioTracks), video: _wpVideoHtml(m), n: { audio: m.audioTracks.length, video: m.iframes.length + m.videos.length } };
+        return { text: text, audio: _buildAudioHtml(m.audioTracks, { cover: _wpThumb(post), title: titleText }), video: _wpVideoHtml(m), n: { audio: m.audioTracks.length, video: m.iframes.length + m.videos.length } };
     };
     const mediaSig = (m) => `${m.audioTracks.length}|${m.iframes.length}|${m.videos.length}`;
     const after = (root) => { _paInitAll(root); _fixContentLinks(root); convertDOMNumbers(root); };

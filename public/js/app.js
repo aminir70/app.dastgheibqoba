@@ -147,7 +147,7 @@ function navToScreen(name, opts) {
     // مقداردهی اولیه صفحه — entryهایی که initها بسازند لازم نیست (همین entry کافی است)
     if (!_skipHistoryPush && opts.init !== false) noBackPush(function() {
         if (name === 'live') initLiveScreen();
-        if (name === 'home') { loadBanners(); try { renderContinueReading(); } catch(e) {} }
+        if (name === 'home') { loadBanners(); }
         if (name === 'lectures') { initWP(prevName === 'lectures'); loadSectionContent('lectures'); }
         if (name === 'news') initNews();
         if (name === 'statements') initStatements();
@@ -213,7 +213,6 @@ async function init() {
         loadBanners().catch(e => console.warn('Banners err:', e));
         loadHomeShortcuts().catch(e => console.warn('Shortcuts err:', e));
         loadHomeLinkShortcuts().catch(e => console.warn('LinkShortcuts err:', e));
-        try { renderContinueReading(); } catch(e) {}
         try { freshBegin(['posts']); fetchLatestLectures(); } catch(e) { console.warn('Lectures err:', e); }
         try { loadHomeLatestMedia(); } catch(e) {}
         try { loadHomeStories(); } catch(e) {}
@@ -470,22 +469,33 @@ function startSliderAuto() {
 // آخرین رسانه‌های صفحه اصلی
 // ====================================================
 // ====================================================
-// بخش استوری صفحه اصلی (ویدیوهای تیک‌دار «ویدیوی عمودی (استوری)» از هر دسته)
+// بخش استوری صفحه اصلی: ویدیوهای تیک‌دار «ویدیوی عمودی (استوری)» + آخرین تصاویر گالری، در یک نوار، جدیدترین اول
+// کلید هر استوری (`_key`): ویدیو = شناسهٔ عددی (سازگار با ذخیرهٔ قدیمی)، تصویر = 'p'+شناسه
 // ====================================================
 let _homeStoryItems = [];
 const _STORY_SEEN_LS = 'home_story_seen';
 
 function _storySeenSet() {
-    try { return new Set((JSON.parse(localStorage.getItem(_STORY_SEEN_LS) || '[]') || []).map(Number)); } catch (e) { return new Set(); }
+    try {
+        const raw = JSON.parse(localStorage.getItem(_STORY_SEEN_LS) || '[]') || [];
+        return new Set(raw.map(x => (typeof x === 'string' && /^p\d+$/.test(x)) ? x : Number(x)));
+    } catch (e) { return new Set(); }
 }
-function _storyMarkSeen(id) {
+function _storyMarkSeen(key) {
     try {
         const arr = Array.from(_storySeenSet());
-        id = Number(id);
-        if (arr.includes(id)) return;
-        arr.push(id);
+        if (!(typeof key === 'string' && /^p\d+$/.test(key))) key = Number(key);
+        if (arr.includes(key)) return;
+        arr.push(key);
         localStorage.setItem(_STORY_SEEN_LS, JSON.stringify(arr.slice(-300)));
     } catch (e) {}
+}
+// زمان ایجاد ردیف (UTC سرور 'YYYY-MM-DD HH:MM:SS')؛ بدون مقدار معتبر 0 (ترتیب سرور حفظ می‌شود)
+function _storyTime(it) {
+    const s = String((it && it.created_at) || '');
+    if (!s) return 0;
+    const t = Date.parse(/^\d{4}-\d{2}-\d{2} \d/.test(s) ? s.replace(' ', 'T') + 'Z' : s);
+    return isNaN(t) ? 0 : t;
 }
 
 async function loadHomeStories() {
@@ -493,21 +503,29 @@ async function loadHomeStories() {
     const strip = document.getElementById('home-story-strip');
     if (!sec || !strip) return;
     try {
-        // استوری = هر ویدیویی که در پنل تیک «ویدیوی عمودی (استوری)» دارد، از هر دسته‌ای؛ جدیدترین اول (ترتیب سرور).
-        // همین ویدیوها در «تازه‌ها»ی ویدیو نمی‌آیند.
-        const r = await fetch('/api/videos/latest?stories=1&limit=100');
-        if (!r.ok) return;
-        const items = await r.json();
-        if (!Array.isArray(items) || !items.length) return;
+        // ویدیوی استوری از هر دسته‌ای؛ این ویدیوها در «تازه‌ها»ی ویدیو نمی‌آیند. تصاویر: آخرین عکس‌های گالری.
+        const get = async (url) => {
+            try { const r = await fetch(url); if (!r.ok) return []; const j = await r.json(); return Array.isArray(j) ? j : []; } catch (e) { return []; }
+        };
+        const [vids, photos] = await Promise.all([
+            get('/api/videos/latest?stories=1&limit=100'),
+            get('/api/gallery/latest?limit=20')
+        ]);
+        const items = vids.map(v => Object.assign({}, v, { _kind: 'video', _key: Number(v.id) }))
+            .concat(photos.filter(p => p && p.image).map(p => Object.assign({}, p, { _kind: 'photo', _key: 'p' + p.id })));
+        if (!items.length) return;
+        // جدیدترین اول (Array.sort پایدار است: بدون created_at ترتیب سرور می‌ماند)
+        items.sort((a, b) => _storyTime(b) - _storyTime(a));
         _homeStoryItems = items;
         const seen = _storySeenSet();
         strip.innerHTML = items.slice(0, 10).map(v => {
-            const thumb = safeUrl(v.thumbnail || v._catCover || '');
-            // بدون تصویر شاخص (یا اگر تصویر نیامد) پس‌زمینهٔ تیره با آیکن ویدیو زیر تصویر می‌ماند
-            const ph = '<span class="hx-st-ph"><i class="fas fa-video"></i></span>';
+            const isPhoto = v._kind === 'photo';
+            const thumb = safeUrl(isPhoto ? v.image : (v.thumbnail || v._catCover || ''));
+            // بدون تصویر شاخص (یا اگر تصویر نیامد) پس‌زمینهٔ تیره با آیکن زیر تصویر می‌ماند
+            const ph = `<span class="hx-st-ph"><i class="fas ${isPhoto ? 'fa-image' : 'fa-video'}"></i></span>`;
             const t = ph + (thumb ? `<img src="${thumb}" alt="" loading="lazy" data-error="uiHideSelf">` : '');
-            const ttl = escHtml(v.title || '');
-            return `<button type="button" id="hx-story-${+v.id}"${act('click', 'openHomeStory', v.id)} class="hx-st${seen.has(+v.id) ? ' seen' : ''}" aria-label="استوری: ${ttl}">
+            const ttl = escHtml(v.title || (isPhoto ? 'تصویر' : ''));
+            return `<button type="button" id="hx-story-${escHtml(String(v._key))}"${act('click', 'openHomeStory', v._key)} class="hx-st${seen.has(v._key) ? ' seen' : ''}" aria-label="استوری: ${ttl}">
                 <span class="hx-ring"><span class="hx-st-in">${t}</span></span>
                 <span class="hx-st-t">${ttl}</span>
             </button>`;
@@ -519,27 +537,22 @@ async function loadHomeStories() {
     } catch(e) {}
 }
 
-function openHomeStory(id) {
+function openHomeStory(key) {
     if (typeof _renderReels === 'function' && _homeStoryItems.length) {
-        _storyMarkSeen(id);
-        const tile = document.getElementById('hx-story-' + (+id));
+        _storyMarkSeen(key);
+        const tile = document.getElementById('hx-story-' + String(key));
         if (tile) tile.classList.add('seen');
-        _renderReels(_homeStoryItems, 'استوری', id);
+        _renderReels(_homeStoryItems, 'استوری', key);
     }
 }
 
 // «مشاهده همه»: همهٔ استوری‌ها در نمای ریلز، از جدیدترین
 function openHomeStoriesAll() {
     if (!_homeStoryItems.length) return;
-    openHomeStory(_homeStoryItems[0].id);
+    openHomeStory(_homeStoryItems[0]._key);
 }
 
-let _homeLatestImages = [], _homeLatestVideos = [], _homeLatestAudios = [];
-
-function openHomeImage(idx) {
-    if (!_homeLatestImages.length) return;
-    setGalleryAndOpen(_homeLatestImages, idx);
-}
+let _homeLatestVideos = [], _homeLatestAudios = [];
 
 function openHomeVideo(idx) {
     const v = _homeLatestVideos[idx];
@@ -556,7 +569,7 @@ function openHomeAudio(idx) {
     openAudioSingleScreen(_homeLatestAudios, idx);
 }
 
-// منبع‌های «تازه‌ها»ی خانه (تصویر/ویدیو/صوت) هر کدام مستقل بارگذاری می‌شوند؛ نتیجه به ماژول تب‌دار می‌رسد (freshSet در home.js)
+// منبع‌های «تازه‌ها»ی خانه (ویدیو/صوت) هر کدام مستقل بارگذاری می‌شوند؛ نتیجه به ماژول تب‌دار می‌رسد (freshSet در home.js)
 async function loadHomeLatestMedia() {
     const get = async (url) => {
         try {
@@ -566,9 +579,8 @@ async function loadHomeLatestMedia() {
             return Array.isArray(j) ? j : null;
         } catch (e) { return null; }
     };
-    ['image', 'video', 'audio'].forEach(k => { if (typeof freshBegin === 'function') freshBegin([k]); });
+    ['video', 'audio'].forEach(k => { if (typeof freshBegin === 'function') freshBegin([k]); });
     await Promise.all([
-        get('/api/gallery/latest?limit=12').then(list => { _homeLatestImages = list || []; freshSet('image', list); }),
         get('/api/videos/latest?limit=10').then(list => { _homeLatestVideos = list || []; freshSet('video', list); }),
         get('/api/audio/latest?limit=10').then(list => { _homeLatestAudios = list || []; freshSet('audio', list); })
     ]);

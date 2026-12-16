@@ -278,7 +278,6 @@ body.global-dark .hx-logo { background: var(--hx-card); }
     box-shadow: 0 1px 0 var(--hx-line), 0 10px 24px -16px rgba(13,60,55,.35); color: var(--hx-muted); font-size: 13px; text-align: start; cursor: pointer; }
 .hx-search > i { color: var(--hx-accent); font-size: 15px; }
 .hx-search-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hx-search em { margin-inline-start: auto; font-style: normal; font-size: 10px; color: var(--hx-accent-d); background: var(--hx-soft); border-radius: 8px; padding: 3px 8px; font-weight: 700; }
 #home-scroll-content > #home-top { margin-bottom: 14px !important; }
 
 /* — بخش‌ها — */
@@ -365,6 +364,15 @@ body.global-dark .hx-cont-go { background: #0f766e; }
 .hx-lk-ic { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; font-size: 18px; overflow: hidden; box-shadow: 0 6px 14px -8px rgba(0,0,0,.35); }
 .hx-lk-ic img { width: 100%; height: 100%; object-fit: cover; }
 .hx-lk-label { font-size: 10.5px; font-weight: 700; color: var(--hx-ink2); text-align: center; line-height: 1.45; overflow-wrap: anywhere; }
+/* موبایل: «دسترسی سریع» و «شبکه‌های اجتماعی» هر کدام یک ردیف افقیِ قابل‌اسکرول (دسکتاپ در desktop.css شبکه است) */
+@media (max-width: 639.98px) {
+    .hx-qa { display: flex; flex-wrap: nowrap; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 2px 18px 8px; scroll-snap-type: x proximity; scroll-padding-inline: 18px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .hx-qa::-webkit-scrollbar { display: none; }
+    .hx-qa .hx-q { flex: 0 0 84px; width: 84px; scroll-snap-align: start; }
+    .hx-links { padding: 14px 0; overflow: hidden; }
+    .hx-links-row { flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 0 10px; scroll-snap-type: x proximity; scroll-padding-inline: 10px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    .hx-links-row .hx-lk { flex: 0 0 74px; width: 74px; scroll-snap-align: start; }
+}
 
 /* — تازه‌ها — */
 .hx-tabs { display: flex; background: var(--hx-chip); border-radius: 14px; padding: 4px; gap: 4px; }
@@ -388,9 +396,6 @@ body.global-dark .hx-tab.on { background: #334155; color: #5eead4; }
 .hx-act { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: 12px; cursor: pointer; background: var(--hx-btn); color: #fff; box-shadow: 0 6px 14px -6px rgba(13,148,136,.8); }
 .hx-act.ghost { background: var(--hx-soft); color: var(--hx-accent-d); box-shadow: none; }
 body.global-dark .hx-act.ghost { color: #5eead4; }
-.hx-imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 12px; }
-.hx-img { position: relative; aspect-ratio: 1; border: 0; padding: 0; border-radius: 14px; overflow: hidden; background: var(--hx-chip); cursor: pointer; display: grid; place-items: center; color: var(--hx-muted); }
-.hx-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hx-more-wrap { display: flex; justify-content: center; margin-top: 8px; }
 .hx-morebtn { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--hx-soft); color: var(--hx-accent-d); border-radius: 12px; padding: 0 18px; font-size: 12px; font-weight: 700; cursor: pointer; }
 body.global-dark .hx-morebtn { color: #5eead4; }
@@ -404,10 +409,9 @@ body.global-dark .hx-morebtn { color: #5eead4; }
 .hx-skel-row b + b { width: 45%; margin-bottom: 0; }
 @keyframes hxShimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { .hx-skel-row i, .hx-skel-row b { animation: none; } .hx-hero-track { transition: none; } }
-/* موبایل: چهار ردیف و شش تصویر (بقیه برای دسکتاپ رندر می‌شوند) */
+/* موبایل: چهار ردیف (بقیه برای دسکتاپ رندر می‌شوند) */
 @media (max-width: 639px) {
     .hx-list > .hx-row:nth-child(n+5) { display: none; }
-    .hx-imgs > .hx-img:nth-child(n+7) { display: none; }
 }
 
 /* — نوار پایین: حالت فعال = قرص پشت آیکن — */
@@ -1014,6 +1018,18 @@ a.md-round, a.md-fav { text-decoration: none; }
 .lc-gal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
 .lc-gal a { display: block; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--hx-chip); }
 .wp-content.lc-content .lc-gal img { width: 100%; height: 100%; margin: 0; object-fit: cover; border-radius: 0; box-shadow: none; }
+.wp-content.lc-content .md-ap-cover img, .wp-content.lc-content .md-cv img { width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; border-radius: 0; box-shadow: none; }
+/* پلیر صوت مطلب: جلد = تصویر شاخص مطلب (یا جای‌نگهدار پالتی)، کارت بزرگ‌تر و شیک‌تر */
+.lc-ap { padding: 18px 16px 16px; }
+.lc-ap .md-ap-head { align-items: stretch; gap: 14px; }
+.lc-ap .md-ap-cover { width: 104px; height: 104px; border-radius: 22px; align-self: center; box-shadow: 0 14px 24px -12px rgba(13,60,55,.55), 0 0 0 3px var(--hx-card), 0 0 0 4px var(--hx-rowline); }
+.lc-ap .md-ap-cover .md-ph { position: absolute; inset: 0; font-size: 34px; }
+.lc-ap .md-ap-info { display: flex; flex-direction: column; justify-content: center; }
+.lc-ap .md-ap-info h3 { font-size: 15px; -webkit-line-clamp: 3; }
+.lc-ap .md-ap-info p { font-size: 11px; font-weight: 700; color: var(--hx-accent); }
+.lc-ap .md-ap-tools { margin-top: 10px; }
+.lc-ap .md-ap-prog { margin-top: 14px; }
+@media (max-width: 359px) { .lc-ap .md-ap-cover { width: 84px; height: 84px; } }
 :is(#lectures-single-view, #news-single-view, #statements-single-view) mark.search-hl { background: rgba(185,138,62,.34) !important; color: inherit !important; border-radius: 5px !important; padding: 0 2px !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 body[data-rtheme="dark"] :is(#lectures-single-view, #news-single-view, #statements-single-view) mark.search-hl { background: rgba(212,164,85,.4) !important; }
 @media (prefers-reduced-motion: reduce) { .lc-pending i { animation: none; } .lc-feat, .lc-more { transition: none; } }

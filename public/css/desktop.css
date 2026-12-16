@@ -368,9 +368,6 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
 .hx-th { width: 56px; height: 56px; }
 .hx-title { font-size: 14px; }
 .hx-meta { font-size: 12px; }
-.hx-imgs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.hx-img { transition: transform .22s var(--d-ease); }
-.hx-img:hover { transform: translateY(-3px); }
 .hx-morebtn { font-size: 13px; }
 
 /* بنرها: کنار هم. بنر عریض (۴:۱ و مانند آن) در تمام پهنای ستون ۱۱۸۰px نزدیک ۳۰۰px بلند می‌شد؛
@@ -404,16 +401,14 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
     #home-top { grid-row: 1; }
     #home-story-section { grid-row: 2; }
     #home-live-banner { grid-row: 3; }
-    /* ردیف ۴: اسلایدر (ستون‌های ۱–۸) کنار «ادامهٔ مطالعه» و «دسترسی سریع» (ستون‌های ۹–۱۲، هر دو در یک خانه) */
+    /* ردیف ۴: اسلایدر (ستون‌های ۱–۸) کنار «دسترسی سریع» (ستون‌های ۹–۱۲) */
     #home-slider { grid-column: 1 / span 8; grid-row: 4; align-self: start; }
     #slider-viewport { height: 372px !important; }
-    #home-continue { grid-column: 9 / -1; grid-row: 4; align-self: start; }
     #home-col-shortcuts { grid-column: 9 / -1; grid-row: 4; align-self: start; }
-    #home-scroll-content:has(#home-continue:not(.hidden)) #home-col-shortcuts { align-self: end; }
     #home-col-shortcuts .hx-sh { margin-bottom: 12px; }
-    #home-col-shortcuts .hx-qa { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-    #home-col-shortcuts .hx-q { padding: 12px 4px 10px; }
-    #home-col-shortcuts .hx-q-ic { width: 42px; height: 42px; font-size: 17px; border-radius: 14px; }
+    #home-col-shortcuts .hx-qa { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(118px, auto); gap: 12px; }
+    #home-col-shortcuts .hx-q { padding: 14px 4px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #home-col-shortcuts .hx-q-ic { width: 46px; height: 46px; font-size: 18px; border-radius: 15px; }
     #home-col-shortcuts .hx-q-label { font-size: 11.5px; }
     #home-banner-after_slider { grid-row: 5; }
     #home-books-section { grid-row: 6; }
@@ -427,7 +422,6 @@ body.global-dark #home-desktop-header > button:first-of-type { border-color: var
        وقتی هر دو بنر دارند در یک ردیف دوستونه کنار هم می‌نشینند (هر کدام نیمی از ردیف) */
     #home-scroll-content:has(#home-banner-after_fresh:not(:empty)):has(#home-banner-after_shortcuts:not(:empty)) #home-banner-after_fresh { grid-column: 1 / span 6; grid-row: 9; }
     #home-scroll-content:has(#home-banner-after_fresh:not(:empty)):has(#home-banner-after_shortcuts:not(:empty)) #home-banner-after_shortcuts { grid-column: 7 / -1; grid-row: 9; }
-    #home-continue .hx-cont { padding: 12px; }
 }
 
 /* =====================================================================
@@ -513,6 +507,8 @@ body.global-dark #screen-media > .md-head { background: rgba(15, 23, 42, .92) !i
 .md-photo:hover img { transform: scale(1.05); }
 .md-reels { max-width: 560px; padding: 14px 16px; }
 .md-reels:hover { box-shadow: var(--d-shadow-hover); }
+/* اسلاید تصویر در ریلز/استوری: عنوان و تاریخ زیر خود عکسِ وسط‌چین، نه کنار لبهٔ صفحه */
+.reels-photo > div:last-child { width: min(100%, 640px); margin-inline: auto; }
 #media-search-results { max-width: 1000px; }
 .md-subtabs { max-width: 380px; }
 

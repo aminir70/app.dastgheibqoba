@@ -21,9 +21,9 @@
     <link rel="stylesheet" href="/vendor/fa/all.app.min.css?v=6b01eab3">
 
     <link rel="stylesheet" href="/css/tailwind.dist.css?v=f71bb252">
-    <link rel="stylesheet" href="/css/app.css?v=5ab298e5">
+    <link rel="stylesheet" href="/css/app.css?v=b878f7cd">
     <!-- چیدمان دسکتاپ: فقط از ۶۴۰px به بالا بارگذاری/اعمال می‌شود؛ موبایل از آن اثر نمی‌گیرد -->
-    <link rel="stylesheet" href="/css/desktop.css?v=027d3715" media="(min-width: 640px)">
+    <link rel="stylesheet" href="/css/desktop.css?v=cee834d3" media="(min-width: 640px)">
 </head>
 <body class="font-vazir antialiased text-gray-800">
 
@@ -234,7 +234,6 @@
                     <button type="button" class="hx-search" data-click="openGlobalSearch" aria-label="جستجو در کتاب‌ها، سخنرانی‌ها، صوت و ویدیو">
                         <i class="fas fa-search"></i>
                         <span class="hx-search-t">جستجو در کتاب‌ها، سخنرانی‌ها، صوت و ویدیو</span>
-                        <em>همه‌جا</em>
                     </button>
                 </div>
 
@@ -274,9 +273,6 @@
                 </div>
                 <!-- BANNERS position: after_slider -->
                 <div id="home-banner-after_slider" class="px-4 flex flex-col gap-3"></div>
-
-                <!-- ۵) ادامهٔ مطالعه (فقط وقتی سابقهٔ مطالعه هست) -->
-                <div id="home-continue" class="hx-sec hidden"></div>
 
                 <!-- ۶) کتابخانه -->
                 <div id="home-books-section" class="hx-sec">
@@ -396,7 +392,7 @@
 
             <!-- نوار عنوان پلی‌لیست صوت — خارج از scroll تا همیشه بالا بچسبه -->
             <div id="audio-playlist-header-bar" class="hidden md-sh md-sh-bar shrink-0">
-                <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                <button type="button" aria-label="یک سطح بالاتر" data-click="mediaUpAudio" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
                 <div class="md-sh-t"><h2 id="audio-cat-title"></h2><span id="audio-track-count" class="md-count"></span></div>
                 <div class="md-chips">
                     <div class="md-menu-wrap">
@@ -432,7 +428,7 @@
                     <!-- نمای دسته‌بندی‌ها -->
                     <div class="flex flex-col w-full md-gap">
                       <div id="video-cats-header" class="hidden md-sh">
-                        <button type="button" aria-label="بازگشت" id="video-cats-back-btn" data-click="handleBackButton" style="display:none" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                        <button type="button" aria-label="بازگشت" id="video-cats-back-btn" data-click="mediaUpVideo" style="display:none" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
                         <div class="md-sh-t"><h2 id="video-cats-title">گالری ویدیو</h2></div>
                       </div>
                       <button type="button" id="video-reels-banner" data-click="openAllVideoReels" class="hidden md-reels">
@@ -446,7 +442,7 @@
                     <!-- نمای لیست ویدیوها -->
                     <div id="video-list-view" class="hidden flex-col w-full md-gap">
                         <div class="md-sh">
-                            <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                            <button type="button" aria-label="یک سطح بالاتر" data-click="mediaUpVideo" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
                             <div class="md-sh-t"><h2 id="video-cat-title">ویدیوها</h2><span id="video-count-badge" class="md-count"></span></div>
                             <div class="md-chips">
                                 <button type="button" data-click="openVideoReels" id="video-reels-btn" class="md-chip md-chip-rose"><i class="fas fa-film"></i>ریلز</button>
@@ -465,7 +461,7 @@
                     <!-- نمای پخش ویدیو -->
                     <div id="video-player-view" class="hidden flex-col w-full md-gap">
                         <div class="md-sh">
-                            <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                            <button type="button" aria-label="یک سطح بالاتر" data-click="mediaUpVideo" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
                             <div class="md-sh-t"><small>در حال پخش</small><h2 id="video-player-title" class="md-t2">پخش ویدیو</h2></div>
                         </div>
                         <!-- پلیر آپارات -->
@@ -494,7 +490,7 @@
                     <!-- نمای دسته‌بندی‌ها -->
                     <div class="flex flex-col w-full md-gap">
                       <div id="audio-cats-header" class="hidden md-sh">
-                        <button type="button" aria-label="بازگشت" id="audio-cats-back-btn" data-click="handleBackButton" style="display:none" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                        <button type="button" aria-label="بازگشت" id="audio-cats-back-btn" data-click="mediaUpAudio" style="display:none" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
                         <div class="md-sh-t"><h2 id="audio-cats-title">گالری صوت</h2></div>
                       </div>
                       <div id="audio-categories-view" class="md-cats md-list md-sq w-full"></div>
@@ -559,7 +555,7 @@
                     <!-- نمای دسته‌بندی‌ها -->
                     <div class="flex flex-col w-full md-gap">
                       <div id="gallery-cats-header" class="hidden md-sh">
-                        <button type="button" aria-label="بازگشت" id="gallery-back-btn" data-click="handleBackButton" style="display:none" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                        <button type="button" aria-label="بازگشت" id="gallery-back-btn" data-click="mediaUpGallery" style="display:none" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
                         <div class="md-sh-t"><h2 id="gallery-cat-list-title">گالری عکس</h2></div>
                       </div>
                       <div id="gallery-categories-view" class="md-cats md-grid md-sq w-full"></div>
@@ -568,7 +564,7 @@
                     <!-- نمای تصاویر داخل دسته -->
                     <div id="gallery-photos-view" class="hidden flex-col w-full md-gap">
                         <div class="md-sh">
-                            <button type="button" aria-label="بازگشت" data-click="handleBackButton" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
+                            <button type="button" aria-label="یک سطح بالاتر" data-click="mediaUpGallery" class="hx-iconbtn"><i class="fas fa-arrow-right"></i></button>
                             <div class="md-sh-t"><h2 id="gallery-category-title">تصاویر</h2><span id="gallery-photo-count" class="md-count"></span></div>
                         </div>
                         <div id="gallery-photos-grid" class="md-photos w-full"></div>
@@ -1357,14 +1353,14 @@
 
 <script src="/js/dist/utils.min.js?v=3c8e73c1"></script>
 <script src="/js/dist/offline.min.js?v=0ea6c6e0"></script>
-<script src="/js/dist/books.min.js?v=aaeced69"></script>
-<script src="/js/dist/lectures.min.js?v=b965aca9"></script>
-<script src="/js/dist/media.min.js?v=85ba19f5"></script>
-<script src="/js/dist/news.min.js?v=c838bcb2"></script>
-<script src="/js/dist/home.min.js?v=b11405a6"></script>
-<script src="/js/dist/nowplaying.min.js?v=8b7688df"></script>
+<script src="/js/dist/books.min.js?v=e494d6c5"></script>
+<script src="/js/dist/lectures.min.js?v=0b856c77"></script>
+<script src="/js/dist/media.min.js?v=b485cd3f"></script>
+<script src="/js/dist/news.min.js?v=a04fc07a"></script>
+<script src="/js/dist/home.min.js?v=0ee800c9"></script>
+<script src="/js/dist/nowplaying.min.js?v=6089be3e"></script>
 <script src="/js/dist/aichat.min.js?v=4665e37b"></script>
-<script src="/js/dist/app.min.js?v=0c3080ac"></script>
+<script src="/js/dist/app.min.js?v=4cd2b9ef"></script>
 
 <!-- PWA Install Modal -->
 <div id="pwa-install-modal" class="hidden fixed inset-0 z-[9999] flex items-end justify-center p-4" style="background:rgba(0,0,0,0.5)" data-click="closePwaModal">

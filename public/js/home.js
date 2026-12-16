@@ -1,79 +1,24 @@
 // ====================================================
-// صفحهٔ اصلی (طراحی تازه): «ادامهٔ مطالعه» و ماژول «تازه‌ها»
+// صفحهٔ اصلی (طراحی تازه): ماژول «تازه‌ها»
 // (بقیهٔ خانه — اسلایدر، استوری، میانبرها، بنرها — در app.js و کتابخانهٔ خانه در books.js است)
 // ====================================================
 
 function _hxJalToday() { const n = new Date(); return _gregToJal(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
 
 // ----------------------------------------------------
-// ادامهٔ مطالعه: آخرین کتاب دیتابیسی که خوانده شده (کلیدهای book_<id>_last_read / book_<id>_page در localStorage؛
-// کتاب‌خوان هر بار باز شدن و ورق زدن آن‌ها را به‌روز می‌کند)
-// ----------------------------------------------------
-function _hxLastReadBook() {
-    let best = null;
-    try {
-        const books = (typeof allBooks !== 'undefined' && Array.isArray(allBooks)) ? allBooks : [];
-        for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i) || '';
-            const m = /^book_(\d+)_last_read$/.exec(k);
-            if (!m) continue;
-            const t = parseInt(localStorage.getItem(k), 10);
-            if (!t) continue;
-            const id = +m[1];
-            const book = books.find(b => +b.id === id);
-            if (!book || book.book_type === 'pdf') continue;   // PDF در تب جدید باز می‌شود و صفحه‌ای ثبت نمی‌شود
-            if (!best || t > best.t) best = { book, t };
-        }
-    } catch (e) { return null; }
-    return best && best.book;
-}
-
-function renderContinueReading() {
-    const box = document.getElementById('home-continue');
-    if (!box) return;
-    const book = _hxLastReadBook();
-    if (!book) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-    let saved = 0;
-    try { saved = parseInt(localStorage.getItem('book_' + book.id + '_page') || '0', 10); } catch (e) {}
-    if (isNaN(saved) || saved < 0) saved = 0;
-    const total = parseInt(book.page_count, 10) || 0;
-    if (total && saved > total - 1) saved = total - 1;
-    const pageNo = saved + 1;
-    const pct = total ? Math.max(1, Math.min(100, Math.round(pageNo / total * 100))) : 0;
-    const cover = book.cover
-        ? `<img src="${safeUrl(book.cover)}" alt="" loading="lazy" data-error="uiHideSelf">`
-        : '';
-    box.innerHTML = `<button type="button" class="hx-cont"${act('click', 'openContinueReading', +book.id)} aria-label="ادامهٔ مطالعهٔ ${escHtml(book.title || '')}">
-        <span class="hx-cont-cover">${cover}</span>
-        <span class="hx-cont-t">
-            <small><i class="fas fa-book-open"></i> ادامهٔ مطالعه</small>
-            <b>${escHtml(book.title || '')}</b>
-            ${total ? `<span class="hx-bar"><i style="width:${pct}%"></i></span>` : ''}
-            <span class="hx-cont-meta"><span>صفحهٔ ${toFa(pageNo)}${total ? ' از ' + toFa(total) : ''}</span>${total ? `<span>${toFa(pct)}٪</span>` : ''}</span>
-        </span>
-        <span class="hx-cont-go" aria-hidden="true"><i class="fas fa-chevron-left"></i></span>
-    </button>`;
-    box.classList.remove('hidden');
-}
-
-// صفحهٔ ذخیره‌شدهٔ همان کتاب را خود openBook برمی‌گرداند
-function openContinueReading(bookId) { openBook(bookId); }
-
-// ----------------------------------------------------
-// «تازه‌ها»: یک کارت با تب (مطالب | صوت | ویدیو | تصاویر)
+// «تازه‌ها»: یک کارت با تب (مطالب | صوت | ویدیو)
 // داده‌ها را loaderهای موجود می‌دهند (freshSet): fetchLatestLectures، loadHomeLatestMedia
 // ----------------------------------------------------
-const _FRESH_KINDS = ['posts', 'audio', 'video', 'image'];
+const _FRESH_KINDS = ['posts', 'audio', 'video'];
 const _FRESH_META = {
     posts: { label: 'مطالب', all: 'همهٔ مطالب' },
     audio: { label: 'صوت', all: 'همهٔ صوت‌ها' },
-    video: { label: 'ویدیو', all: 'همهٔ ویدیوها' },
-    image: { label: 'تصاویر', all: 'همهٔ تصاویر' }
+    video: { label: 'ویدیو', all: 'همهٔ ویدیوها' }
 };
 const _FRESH_LS = 'home_fresh_tab';
 const _fresh = {
     posts: { s: 'idle', items: [] }, audio: { s: 'idle', items: [] },
-    video: { s: 'idle', items: [] }, image: { s: 'idle', items: [] },
+    video: { s: 'idle', items: [] },
     sel: null, userPicked: false
 };
 
@@ -173,9 +118,7 @@ function _hxListHtml(kind) {
                 act('click', 'openHomeVideo', i), i === 0 ? 'play' : 'ghost', 'fa-play', 'پخش ویدیو: ' + title);
         }).join('') + '</div>';
     }
-    return '<div class="hx-imgs">' + items.slice(0, 8).map((ph, i) =>
-        `<button type="button" class="hx-img"${act('click', 'openHomeImage', i)} aria-label="${escHtml(ph.title || 'نمایش تصویر')}"><i class="fas fa-image"></i><img src="${safeUrl(ph.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-error="uiHideSelf"></button>`
-    ).join('') + '</div>';
+    return '';
 }
 
 function _hxGoAllAttr(kind) { return act('click', 'freshGoAll', act.s(kind)); }
@@ -245,7 +188,6 @@ function freshGoAll(kind) {
     if (kind === 'posts') navToScreen('lectures');
     else if (kind === 'audio') navToMediaTab('audio');
     else if (kind === 'video') navToMediaTab('video');
-    else if (kind === 'image') navToMediaTab('photo');
 }
 
 // مطلب (سخنرانی) از کارت «تازه‌ها»: همان باز کردن «آخرین مطالب» قدیمی
