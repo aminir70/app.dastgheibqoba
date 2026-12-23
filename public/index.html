@@ -1355,7 +1355,7 @@
 <script src="/js/dist/offline.min.js?v=0ea6c6e0"></script>
 <script src="/js/dist/books.min.js?v=e494d6c5"></script>
 <script src="/js/dist/lectures.min.js?v=0c7994eb"></script>
-<script src="/js/dist/media.min.js?v=c6ff46c2"></script>
+<script src="/js/dist/media.min.js?v=2b69a93a"></script>
 <script src="/js/dist/news.min.js?v=51d20c47"></script>
 <script src="/js/dist/home.min.js?v=0ee800c9"></script>
 <script src="/js/dist/nowplaying.min.js?v=664be9b6"></script>
@@ -1503,8 +1503,11 @@
   #reels-container::-webkit-scrollbar{display:none;}
   .reels-mount{position:absolute;inset:0;overflow:hidden;}
   .reels-mount iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:none;}
-  /* عمودی/استوری: ایفریم دقیقاً هم‌اندازهٔ صفحه؛ خود پلیر ویدیو را کامل جا می‌دهد (بدون بزرگ‌نمایی/بریدن) */
-  .reels-mount.cover iframe{width:100%;height:100%;}
+  /* عمودی/استوری: پلیر آپارات همیشه کادر ۱۶:۹ است و ویدیو وسط آن. ارتفاع ایفریم طوری است که خودِ ویدیو (نسبت --ar = عرض÷ارتفاع)
+     تا جای ممکن صفحه را پر کند ولی بریده نشود؛ فقط حاشیهٔ کناری کادر بیرون می‌ماند */
+  .reels-mount.cover{container-type:size;}
+  .reels-mount.cover iframe{--h:min(100vh,calc(100vw / var(--ar,.75)));height:var(--h);width:calc(var(--h) * 16 / 9);max-width:none;}
+  @supports (width:1cqw){.reels-mount.cover iframe{--h:min(100cqh,calc(100cqw / var(--ar,.75)));}}
   /* افقی/واید: نمایش ۱۶:۹ وسط‌چین (نوار بالا و پایین) */
   .reels-mount.contain iframe{width:100%;height:56.25vw;max-height:100%;}
 </style>

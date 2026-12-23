@@ -28,7 +28,7 @@ async function startServer({ env = {} } = {}) {
     cwd: ROOT,
     env: {
       ...process.env,
-      PORT: String(port), DB_PATH: dbPath, WP_MIRROR: '0', BOOKS_INDEX_PATH: dbPath + '.books-index',
+      PORT: String(port), DB_PATH: dbPath, WP_MIRROR: '0', VIDEO_RATIO: '0', BOOKS_INDEX_PATH: dbPath + '.books-index',
       ADMIN_PASSWORD, JWT_SECRET, NODE_ENV: 'test', ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],

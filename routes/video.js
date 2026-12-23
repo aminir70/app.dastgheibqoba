@@ -7,6 +7,7 @@ const { failMsg, sanText, sanUrl } = require('../lib/sanitize');
 const { adminAuth } = require('../lib/auth');
 const { _discardUploads, unlinkPublicFile, uploadImage } = require('../lib/uploads');
 const { _deleteCategoryTree, extractAparatThumb, parseEmbedUrl } = require('../lib/media-util');
+const { parseAspect } = require('../lib/video-ratio');
 const ROOT = path.resolve(__dirname, '..');
 
 // استخراج thumbnail از فایل ویدیویی با ffmpeg
@@ -92,7 +93,7 @@ app.post('/api/admin/video/items',adminAuth,uploadImage.single('gallery_image'),
     const vertical=(req.body.vertical==='1'||req.body.vertical==='on'||req.body.vertical===true)?1:0;
     mainDb.get('SELECT MAX(sort_order) as mx FROM video_items WHERE category_id=?',[catId],(err,r)=>{
         const so=(r&&r.mx!=null)?r.mx+1:0;
-        mainDb.run('INSERT INTO video_items (category_id,title,embed_url,thumbnail,description,sort_order,publish_date,vertical) VALUES (?,?,?,?,?,?,?,?)',[catId,title,embedUrl,thumbnail,desc,so,publishDate,vertical],function(err2){
+        mainDb.run('INSERT INTO video_items (category_id,title,embed_url,thumbnail,description,sort_order,publish_date,vertical,aspect) VALUES (?,?,?,?,?,?,?,?,?)',[catId,title,embedUrl,thumbnail,desc,so,publishDate,vertical,parseAspect(req.body.aspect)],function(err2){
             if(err2){_discardUploads(req);return res.status(500).json({error:failMsg(err2)});}
             // Auto-set category cover if empty
             if(thumbnail) mainDb.run('UPDATE video_categories SET cover=? WHERE id=? AND (cover IS NULL OR cover="")',[thumbnail,catId]);
@@ -143,10 +144,11 @@ app.put('/api/admin/video/items/:id',adminAuth,uploadImage.single('gallery_image
     const publishDate=req.body.publish_date||null;
     const vertical=(req.body.vertical==='1'||req.body.vertical==='on'||req.body.vertical===true)?1:0;
     const sets=['title=?','description=?','publish_date=?','vertical=?'];const vals=[title,desc,publishDate,vertical];
+    if(req.body.aspect!==undefined){sets.push('aspect=?');vals.push(parseAspect(req.body.aspect));}
     const newCat=req.body.category_id!==undefined&&req.body.category_id!==''?+req.body.category_id:null;   // انتقال به دستهٔ دیگر (اختیاری)
     if(newCat!==null&&!(Number.isInteger(newCat)&&newCat>0)){_discardUploads(req);return res.status(400).json({error:'دسته‌بندی نامعتبر'});}
     const embedRaw=req.body.embed_url||'';
-    if(embedRaw.trim()){const embedUrl=parseEmbedUrl(embedRaw);if(embedUrl){sets.push('embed_url=?');vals.push(embedUrl);}}
+    if(embedRaw.trim()){const embedUrl=parseEmbedUrl(embedRaw);if(embedUrl){sets.push('embed_url=?','aspect_auto=CASE WHEN embed_url=? THEN aspect_auto END');vals.push(embedUrl,embedUrl);}}
     const thumbUrlInput=req.body.thumb_url&&req.body.thumb_url.trim().length>5?sanUrl(req.body.thumb_url):null;
     if(req.file){sets.push('thumbnail=?');vals.push(`/gallery/${req.file.filename}`);}
     else if(thumbUrlInput){sets.push('thumbnail=?');vals.push(thumbUrlInput);}

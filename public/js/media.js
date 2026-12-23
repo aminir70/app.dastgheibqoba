@@ -788,6 +788,15 @@ function openVideoReels() {
     _renderReels(items, catTitle ? catTitle.textContent : 'ریلز');
 }
 
+// نسبت تصویر استوری (عرض ÷ ارتفاع): انتخاب ادمین ← خوانده‌شده از آپارات ← ۳:۴.
+// پیش‌فرض ۳:۴ است چون نه ۹:۱۶ و نه ۳:۴ با آن بریده نمی‌شود. مقدار خودکارِ افقی یعنی ویدیوی عمودی با حاشیهٔ آماده داخل
+// فایل ۱۶:۹ ضبط شده؛ نادیده گرفته می‌شود تا کوچک نشود.
+function _reelsAspect(v) {
+    const m = Number(v.aspect), a = Number(v.aspect_auto);
+    if (m > 0) return Math.min(m, 1.7778);
+    return a >= 0.3 && a <= 1 ? a : 0.75;
+}
+
 function _renderReels(items, title, startId) {
     if (typeof npPauseForVideo === 'function') npPauseForVideo();
     const screen = document.getElementById('video-reels-screen');
@@ -824,8 +833,9 @@ function _renderReels(items, title, startId) {
         const dateStr = v.publish_date ? `<p class="text-white/60 text-[11px] mt-1">${escHtml(toFa(v.publish_date))}</p>` : '';
         // عمودی → cover (پر صفحه)، افقی → contain (واید) — بر اساس فلگ ادمین
         const mountCls = (v.vertical == 1 || v.vertical === '1' || v.vertical === true) ? 'cover' : 'contain';
+        const ar = mountCls === 'cover' ? ` style="--ar:${_reelsAspect(v)}"` : '';
         return `<div class="reels-slide snap-start snap-always relative w-full bg-black overflow-hidden" style="height:100%" data-idx="${i}" data-embed="${embed}">
-            <div class="reels-mount ${mountCls} absolute inset-0 overflow-hidden"></div>
+            <div class="reels-mount ${mountCls} absolute inset-0 overflow-hidden"${ar}></div>
             <div class="reels-poster absolute inset-0 flex items-center justify-center bg-black cursor-pointer">
                 ${poster}
                 <div class="relative w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/40 shadow-lg"><i class="fas fa-play text-white text-xl mr-[-2px]"></i></div>

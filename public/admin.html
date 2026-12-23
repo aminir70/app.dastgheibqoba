@@ -435,6 +435,7 @@
 
           <div><label class="block text-xs font-bold text-gray-500 mb-2">تاریخ انتشار (اختیاری)</label><div class="flex gap-2"><input type="text" id="vitem-publish-date" placeholder="مثال: ۱۴۰۳/۰۱/۱۵" maxlength="10" class="flex-1 bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500 text-sm text-right" dir="ltr"><button type="button" class="shrink-0 bg-gray-50 hover:bg-teal-50 border border-gray-200 hover:border-teal-300 px-3 rounded-xl text-gray-400 hover:text-teal-600 transition" title="انتخاب از تقویم" data-click="openJalaliPickerById" data-args='["vitem-publish-date"]'><i class="fas fa-calendar-alt"></i></button></div></div>
           <label class="flex items-center gap-2 cursor-pointer bg-rose-50 border border-rose-200 p-3 rounded-xl"><input type="checkbox" id="vitem-vertical" class="w-4 h-4 accent-rose-500"><span class="text-xs font-bold text-rose-700">ویدیوی عمودی (استوری) — برای نمایش تمام‌صفحه در ریلز</span></label>
+          <div><label for="vitem-aspect" class="block text-xs font-bold text-gray-500 mb-2">نسبت تصویر استوری</label><select id="vitem-aspect" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500 text-sm"><option value="">خودکار</option><option value="0.5625">۹:۱۶ (استوری/ریلز)</option><option value="0.75">۳:۴</option><option value="0.8">۴:۵</option><option value="1">مربع ۱:۱</option><option value="1.7778">۱۶:۹ (افقی)</option></select><p class="text-[11px] text-gray-400 mt-1">اگر استوری بریده یا کوچک دیده شد، نسبت درست همان ویدیو را انتخاب کنید.</p></div>
           <button type="submit" id="btn-add-vitem" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2"><i class="fas fa-plus"></i>افزودن ویدیو</button>
         </form>
       </div>
@@ -463,6 +464,7 @@
           <div><label class="block text-xs font-bold text-gray-500 mb-2">توضیحات</label><textarea id="edit-vitem-desc" rows="2" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500 text-sm resize-none"></textarea></div>
           <div><label class="block text-xs font-bold text-gray-500 mb-2">تاریخ انتشار</label><div class="flex gap-2"><input type="text" id="edit-vitem-publish-date" placeholder="مثال: ۱۴۰۳/۰۱/۱۵" maxlength="10" class="flex-1 bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500 text-sm text-right" dir="ltr"><button type="button" class="shrink-0 bg-gray-50 hover:bg-teal-50 border border-gray-200 hover:border-teal-300 px-3 rounded-xl text-gray-400 hover:text-teal-600 transition" title="انتخاب از تقویم" data-click="openJalaliPickerById" data-args='["edit-vitem-publish-date"]'><i class="fas fa-calendar-alt"></i></button></div></div>
           <label class="flex items-center gap-2 cursor-pointer bg-rose-50 border border-rose-200 p-3 rounded-xl"><input type="checkbox" id="edit-vitem-vertical" class="w-4 h-4 accent-rose-500"><span class="text-xs font-bold text-rose-700">ویدیوی عمودی (استوری)</span></label>
+          <div><label for="edit-vitem-aspect" class="block text-xs font-bold text-gray-500 mb-2">نسبت تصویر استوری</label><select id="edit-vitem-aspect" class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-teal-500 text-sm"><option value="">خودکار</option><option value="0.5625">۹:۱۶ (استوری/ریلز)</option><option value="0.75">۳:۴</option><option value="0.8">۴:۵</option><option value="1">مربع ۱:۱</option><option value="1.7778">۱۶:۹ (افقی)</option></select><p class="text-[11px] text-gray-400 mt-1">اگر استوری بریده یا کوچک دیده شد، نسبت درست همان ویدیو را انتخاب کنید.</p></div>
           <button type="submit" id="btn-save-vitem" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2"><i class="fas fa-save"></i>ذخیره تغییرات</button>
         </form>
       </div>
@@ -1482,7 +1484,7 @@
 <script src="/js/admin/settings.js?v=04b57dc5"></script>
 <script src="/js/admin/gallery.js?v=ba92b372"></script>
 <script src="/js/admin/audio.js?v=cb0c470e"></script>
-<script src="/js/admin/video.js?v=f52a5940"></script>
+<script src="/js/admin/video.js?v=bb2483b3"></script>
 <script src="/js/admin/home-shortcuts.js?v=50116fa5"></script>
 
 <!-- Link Shortcuts Icon Picker Modal -->

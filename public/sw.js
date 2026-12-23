@@ -1,7 +1,7 @@
 // Service Worker - مرکز نشر آثار
-const CACHE_NAME = 'nashr-asar-v74';
-const STATIC_CACHE = 'nashr-static-v74';
-const DYNAMIC_CACHE = 'nashr-dynamic-v74';
+const CACHE_NAME = 'nashr-asar-v75';
+const STATIC_CACHE = 'nashr-static-v75';
+const DYNAMIC_CACHE = 'nashr-dynamic-v75';
 // کش جدای تصاویر (بین نسخه‌ها پاک نمی‌شود) با سقف تعداد
 const IMG_CACHE = 'nashr-img-v1';
 const IMG_CACHE_MAX = 300;

@@ -409,7 +409,7 @@ test('ویدیو: ایجاد با لینک آپارات، تبدیل به embed 
 
 test('ویدیو: ایجاد با کد iframe و تامبنیل آپلودی', async () => {
   const code = '<iframe src="https://www.aparat.com/video/video/embed/videohash/xyz789/vt/frame" allowfullscreen></iframe>';
-  const r = await form('POST', '/api/admin/video/items', { category_id: vSub, title: 'ویدیو با کد', embed_input: code, vertical: '1' }, { gallery_image: await img('t.png') });
+  const r = await form('POST', '/api/admin/video/items', { category_id: vSub, title: 'ویدیو با کد', embed_input: code, vertical: '1', aspect: '0.75' }, { gallery_image: await img('t.png') });
   assert.equal(r.status, 200, r.text);
   assert.equal(r.body.embed_url, 'https://www.aparat.com/video/video/embed/videohash/xyz789/vt/frame');
   assert.match(r.body.thumbnail, /^\/gallery\//);
@@ -417,6 +417,13 @@ test('ویدیو: ایجاد با کد iframe و تامبنیل آپلودی', a
   assert.ok(files.exists(r.body.thumbnail));
   const row = (await get(`/api/videos/categories/${vSub}/items`)).body.find(i => i.id === r.body.id);
   assert.equal(row.vertical, 1);
+  assert.equal(row.aspect, 0.75);
+  // نسبت تصویر: ارسال‌نشده = بدون تغییر، خالی = خودکار
+  const aspect = async () => (await get(`/api/videos/categories/${vSub}/items`)).body.find(i => i.id === r.body.id).aspect;
+  await form('PUT', `/api/admin/video/items/${r.body.id}`, { title: 'ویدیو با کد', vertical: '1' });
+  assert.equal(await aspect(), 0.75);
+  await form('PUT', `/api/admin/video/items/${r.body.id}`, { title: 'ویدیو با کد', vertical: '1', aspect: '' });
+  assert.equal(await aspect(), null);
   // حذف: تامبنیل آپلودی پاک می‌شود
   assert.equal((await srv.api('DELETE', `/api/admin/video/items/${r.body.id}`, { cookie })).status, 200);
   assert.ok(!files.exists(r.body.thumbnail));

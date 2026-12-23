@@ -196,6 +196,7 @@ async function addVideoItem(e){
   const publishDate=document.getElementById('vitem-publish-date').value;
   if(publishDate) fd.append('publish_date',publishDate);
   fd.append('vertical',document.getElementById('vitem-vertical').checked?'1':'0');
+  fd.append('aspect',document.getElementById('vitem-aspect').value);
   const btn=document.getElementById('btn-add-vitem');
   btn.innerHTML='<i class="fas fa-spinner fa-spin ml-2"></i>در حال افزودن...'; btn.disabled=true;
   try{
@@ -281,6 +282,7 @@ async function openEditVideoItem(id,catId){
       document.getElementById('edit-vitem-desc').value=v.description||'';
       document.getElementById('edit-vitem-publish-date').value=v.publish_date||'';
       document.getElementById('edit-vitem-vertical').checked=(v.vertical==1||v.vertical===true);
+      document.getElementById('edit-vitem-aspect').value=v.aspect?String(v.aspect):'';
     }
   }catch(e){}
   const m=document.getElementById('edit-video-item-modal');
@@ -302,6 +304,7 @@ async function saveEditVideoItem(e){
   const publishDate=document.getElementById('edit-vitem-publish-date').value;
   if(publishDate) fd.append('publish_date',publishDate);
   fd.append('vertical',document.getElementById('edit-vitem-vertical').checked?'1':'0');
+  fd.append('aspect',document.getElementById('edit-vitem-aspect').value);
   const newCat=document.getElementById('edit-vitem-category').value;
   const moved=!!newCat&&newCat!==String(catId);
   if(moved) fd.append('category_id',newCat);

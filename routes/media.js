@@ -1,5 +1,6 @@
 'use strict';
 const { mainDb } = require('../lib/db');
+const { fillMissing } = require('../lib/video-ratio');
 
 function mountLatest(app) {
 // === PUBLIC LATEST MEDIA APIs ===
@@ -12,7 +13,10 @@ app.get('/api/gallery/latest',(req,res)=>{
 app.get('/api/videos/latest',(req,res)=>{
     const stories=req.query.stories==='1';
     const limit=Math.min(parseInt(req.query.limit||'5')||5,stories?100:20);
-    mainDb.all(`SELECT vi.*, COALESCE(NULLIF(vi.thumbnail,''), vc.cover) as thumbnail, COALESCE(vc.cover,'') as _catCover FROM video_items vi LEFT JOIN video_categories vc ON vi.category_id=vc.id WHERE COALESCE(vi.vertical,0)=${stories?1:0} ORDER BY COALESCE(vi.publish_date, vi.created_at) DESC LIMIT ?`,[limit],(err,rows)=>res.json(rows||[]));
+    mainDb.all(`SELECT vi.*, COALESCE(NULLIF(vi.thumbnail,''), vc.cover) as thumbnail, COALESCE(vc.cover,'') as _catCover FROM video_items vi LEFT JOIN video_categories vc ON vi.category_id=vc.id WHERE COALESCE(vi.vertical,0)=${stories?1:0} ORDER BY COALESCE(vi.publish_date, vi.created_at) DESC LIMIT ?`,[limit],(err,rows)=>{
+        res.json(rows||[]);
+        if(stories&&rows) fillMissing(rows).catch(()=>{});   // نسبت تصویرِ استوری‌های تازه، در پس‌زمینه
+    });
 });
 app.get('/api/audio/search',(req,res)=>{
     const q=(req.query.q||'').trim().substring(0,100);
