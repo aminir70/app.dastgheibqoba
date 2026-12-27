@@ -115,6 +115,7 @@ async function showNewsPosts(catId, catName) {
 function showNewsSingle(postId) {
     const post = cachedNewsPosts.find(p => p.id === postId);
     if (!post) return;
+    const listTop = document.getElementById('news-scroll').scrollTop;   // برگشت به همان جای فهرست
     _pnhNews(function() {
         withoutHistory(function() {
             newsState.view = 'posts';
@@ -127,6 +128,7 @@ function showNewsSingle(postId) {
             const pv = document.getElementById('news-posts-view');
             if (sv) { sv.classList.add('hidden'); sv.classList.remove('flex'); }
             if (pv) { pv.classList.remove('hidden'); pv.classList.add('flex'); }
+            document.getElementById('news-scroll').scrollTop = listTop;
         });
     });
     newsState.view = 'single';
@@ -241,6 +243,7 @@ async function showStatementsPosts(catId, catName) {
 function showStatementsSingle(postId) {
     const post = cachedStatementsPosts.find(p => p.id === postId);
     if (!post) return;
+    const listTop = document.getElementById('statements-scroll').scrollTop;   // برگشت به همان جای فهرست
     _pnhNews(function() {
         withoutHistory(function() {
             statementsState.view = 'posts';
@@ -253,6 +256,7 @@ function showStatementsSingle(postId) {
             const pv = document.getElementById('statements-posts-view');
             if (sv) { sv.classList.add('hidden'); sv.classList.remove('flex'); }
             if (pv) { pv.classList.remove('hidden'); pv.classList.add('flex'); }
+            document.getElementById('statements-scroll').scrollTop = listTop;
         });
     });
     statementsState.view = 'single';

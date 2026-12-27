@@ -63,7 +63,7 @@ function _mdVideoItem(v, o) {
     o = o || {};
     const click = act('click', o.click || 'playVideoItem', v.id);
     const desc = (_mediaViewMode === 'large' && v.description && !o.sub) ? `<span class="md-ds">${escHtml(v.description)}</span>` : '';
-    return `<div class="md-item">
+    return `<div class="md-item${o.active ? ' on' : ''}" data-vid="${Number(v.id)}">
         <button type="button" class="md-it"${click}>
             <span class="md-cv">${_mdVideoThumb(v)}${_mdDur(v.duration)}</span>
             <span class="md-tx"><b class="md-t">${escHtml(v.title)}</b>${desc}${o.sub ? `<span class="md-d">${escHtml(o.sub)}</span>` : ''}${v.publish_date ? `<span class="md-d">${escHtml(toFa(v.publish_date))}</span>` : ''}</span>
@@ -644,13 +644,45 @@ async function loadVideoList(categoryId, title, count) {
     } finally { setMediaLoading(false); }
 }
 
+// فهرست و پخش‌کننده یک اسکرول مشترک دارند و پخش‌کننده آن را صفر می‌کند؛ هنگام برگشت، فهرست به همان جا می‌رود
+let _videoListTop = 0;
+function _mediaScroller() { return document.querySelector('#screen-media .md-scroll'); }
+// top: جای قبلی اسکرول (یا null). اگر آخرین ویدیوی پخش‌شده آنجا دیده نشود (از «ویدیوهای بعدی» جلو رفته، فهرست تازه
+// گرفته شده، …) همان ویدیو وسط صفحه می‌آید؛ در هر حال نشان‌دار می‌شود.
+function _restoreVideoList(top) {
+    const sc = _mediaScroller(), list = document.getElementById('video-items-list');
+    if (!sc || !list) return;
+    if (top != null) sc.scrollTop = top;
+    let row = null;
+    list.querySelectorAll('.md-item').forEach(el => {
+        const on = !!_vpCur && Number(el.dataset.vid) === Number(_vpCur.id);
+        el.classList.toggle('on', on);
+        if (on) row = el;
+    });
+    if (!row) return;
+    const r = row.getBoundingClientRect(), b = sc.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) sc.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+}
+
 function playVideoItem(itemId) {
     const item = videoCachedItems.find(v => v.id === itemId);
     if(!item) return;
 
+    const sc = _isShown('video-list-view') && _mediaScroller();
+    if (sc) _videoListTop = sc.scrollTop;
     // back از پخش: به لیستی که از آن آمدیم (پخش ویدیوی دیگر از همین‌جا entry نمی‌سازد)
     if (!_isShown('video-player-view')) pushBack(_isShown('video-list-view') ? backToVideoList : backToVideoCategories, 'media');
     _openVideoPlayer(item);
+}
+
+// عوض‌کردن src یک ایفریم بارشده یک entry به تاریخچهٔ مرورگر اضافه می‌کند و «بازگشت» بعدی فقط همان را برمی‌گرداند (انگار کار
+// نکرده). ایفریم تازه entry نمی‌سازد، پس هر بار عنصر عوض می‌شود.
+function _setVideoFrame(url) {
+    const old = document.getElementById('video-aparat-iframe');
+    if (!old) return;
+    const f = old.cloneNode(false);
+    f.src = url || 'about:blank';
+    old.replaceWith(f);
 }
 
 // فقط پخش‌کنندهٔ این ویدیو دیده شود و بالای صفحه باشد: هر چیز دیگر تب ویدیو (دسته‌ها، لیست،
@@ -666,7 +698,7 @@ function _openVideoPlayer(item) {
 
     _vpCur = item;
     document.getElementById('video-player-title').textContent = item.title;
-    document.getElementById('video-aparat-iframe').src = item.embed_url;
+    _setVideoFrame(item.embed_url);
     if (typeof trackView === 'function') trackView('media', 'video', item.id, item.title);
 
     // تاریخ، علاقه‌مندی و اشتراک‌گذاری زیر پخش‌کننده
@@ -701,7 +733,7 @@ function _renderVideoItems(pairs) {
     list.innerHTML = items.map(({v}) => {
         const thumb = v.thumbnail || v._catCover || '';
         window._mfTmp['video_' + v.id] = {id: v.id, category_id: v.category_id, title: v.title, description: v.description||'', thumbnail: thumb, _catCover: v._catCover||'', embed_url: v.embed_url||''};
-        return _mdVideoItem(v);
+        return _mdVideoItem(v, { active: !!_vpCur && _vpCur.id === v.id });
     }).join('');
 }
 
@@ -714,7 +746,7 @@ function backToVideoCategories() {
     _videoCatsLoaded = false;
     const catsView = document.getElementById('video-categories-view');
     if(listView) { listView.classList.add('hidden'); listView.classList.remove('flex'); }
-    if(playerView) { playerView.classList.add('hidden'); playerView.classList.remove('flex'); const ifr=document.getElementById('video-aparat-iframe'); if(ifr) ifr.src=''; }
+    if(playerView) { playerView.classList.add('hidden'); playerView.classList.remove('flex'); _setVideoFrame(''); }
     if(catsView) catsView.classList.remove('hidden');
 
     // اگر از list/player برمی‌گردیم، در همان سطح فعلی بمانیم (پاپ نکنیم)
@@ -736,8 +768,9 @@ function backToVideoCategories() {
 function backToVideoList() {
     const listView = document.getElementById('video-list-view');
     const playerView = document.getElementById('video-player-view');
-    if(playerView) { playerView.classList.add('hidden'); playerView.classList.remove('flex'); document.getElementById('video-aparat-iframe').src = ''; }
+    if(playerView) { playerView.classList.add('hidden'); playerView.classList.remove('flex'); _setVideoFrame(''); }
     if(listView) { listView.classList.remove('hidden'); listView.classList.add('flex'); }
+    _restoreVideoList(_videoListTop);
 }
 
 // ====================================================
@@ -1939,10 +1972,11 @@ async function mediaUpVideo() {
         if (_topBackIs(backToVideoList)) { handleBackButton(); return; }
         const cid = _vpCur && _vpCur.category_id != null ? Number(_vpCur.category_id) : null;
         const cat = cid != null ? map.get(cid) : null;
-        const ifr = document.getElementById('video-aparat-iframe'); if (ifr) ifr.src = '';
+        _setVideoFrame('');
         if (cat) {
             _videoNavStack = _upStackFrom(map, 'video', cat.id);
-            noBackPush(() => loadVideoList(cat.id, cat.name, Number(cat.video_count) || 0));
+            await noBackPush(() => loadVideoList(cat.id, cat.name, Number(cat.video_count) || 0));
+            if (_isShown('video-list-view') && _currentVideoCatId === cat.id) _restoreVideoList(null);
         } else {
             _videoNavStack = [];
             backToVideoCategories();

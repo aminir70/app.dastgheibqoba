@@ -694,10 +694,13 @@ async function showWPSingleView(postId) {
 
     const _prevCatId = wpState.currentCat.id;
     const _prevCatName = wpState.currentCat.name;
+    const _listTop = wpState.view === 'posts' ? document.getElementById('lectures-scroll').scrollTop : null;
     _pnhLectures(function() {
         withoutHistory(function() {
             if (_prevCatId) {
                 showWPPostsView(_prevCatId, _prevCatName);
+                // همان جای فهرست که بود (متن اسکرول مشترک را صفر کرده)
+                if (_listTop != null) document.getElementById('lectures-scroll').scrollTop = _listTop;
             } else {
                 showWPMainCategories();
             }
