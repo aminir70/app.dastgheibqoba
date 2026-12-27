@@ -799,6 +799,7 @@ body.global-dark .md-fold { background: rgba(15,23,42,.85); color: #5eead4; }
 .md-own { box-shadow: inset 0 0 0 1.5px rgba(13,148,136,.30); }
 .md-own-ic { width: 62px; height: 48px; flex: none; border-radius: 14px; display: grid; place-items: center; color: #fff; font-size: 16px; background: linear-gradient(135deg, var(--hx-accent), var(--hx-accent-d)); }
 body.global-dark .md-own { box-shadow: inset 0 0 0 1.5px rgba(45,212,191,.30); }
+body.global-dark .md-own-ic { color: #06302c; }
 /* قطعهٔ در حال پخش */
 .md-item.on { background: var(--hx-soft); box-shadow: inset 0 0 0 1.5px rgba(13,148,136,.40); }
 .md-item.on .md-t { color: var(--hx-accent-d); }

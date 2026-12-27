@@ -627,6 +627,8 @@ async function loadVideoList(categoryId, title, count) {
     document.getElementById('video-cat-title').textContent = title;
     document.getElementById('video-count-badge').textContent = count > 0 ? `${toFa(count)} ویدیو` : '';
     if(list) list.innerHTML = '';
+    const _contBox = document.getElementById('video-continue');
+    if (_contBox) _contBox.classList.add('hidden');
 
     try {
         const sortParam = _videoSort === 'date' ? '?sort=date' : '';
@@ -644,6 +646,40 @@ async function loadVideoList(categoryId, title, count) {
     } finally { setMediaLoading(false); }
 }
 
+// آخرین ویدیوی دیده‌شدهٔ هر دسته، روی همین گوشی: [[categoryId, videoId], …] (جدیدترین اول، حداکثر ۱۰۰ دسته)
+const _VIDEO_LAST_KEY = 'video_last_seen';
+function _videoLastAll() {
+    try { const a = JSON.parse(localStorage.getItem(_VIDEO_LAST_KEY) || '[]'); return Array.isArray(a) ? a.filter(Array.isArray) : []; } catch (e) { return []; }
+}
+function _videoLastGet(catId) {
+    const e = _videoLastAll().find(x => Number(x[0]) === Number(catId));
+    return e ? Number(e[1]) : null;
+}
+function _videoLastSet(item) {
+    const cid = Number(item.category_id);
+    if (!cid || !Number(item.id)) return;
+    try { localStorage.setItem(_VIDEO_LAST_KEY, JSON.stringify([[cid, Number(item.id)]].concat(_videoLastAll().filter(x => Number(x[0]) !== cid)).slice(0, 100))); } catch (e) {}
+}
+// شناسهٔ ردیفی که در فهرست فعلی نشان‌دار می‌شود: آخرین ویدیوی همین دسته، یا (فهرست روز تقویم و …) همان ویدیوی پخش‌شده
+function _videoMarkId() {
+    const id = _currentVideoCatId != null ? _videoLastGet(_currentVideoCatId) : null;
+    return id != null ? id : (_vpCur ? Number(_vpCur.id) : null);
+}
+// کارت «ادامه از آخرین قسمت» بالای فهرست یک دسته
+function _renderVideoContinue() {
+    const box = document.getElementById('video-continue');
+    if (!box) return;
+    const id = _currentVideoCatId != null ? _videoLastGet(_currentVideoCatId) : null;
+    const items = videoCachedItems || [];
+    const v = id != null && items.length > 1 ? items.find(x => Number(x.id) === id) : null;
+    box.classList.toggle('hidden', !v);
+    box.innerHTML = v ? `<button type="button"${act('click', 'playVideoItem', v.id)} class="md-row md-own w-full">
+        <span class="md-own-ic"><i class="fas fa-play"></i></span>
+        <span class="md-tx"><span class="md-d">ادامه از آخرین قسمت</span><b class="md-t">${escHtml(v.title)}</b></span>
+        <i class="fas fa-chevron-left md-go"></i>
+    </button>` : '';
+}
+
 // فهرست و پخش‌کننده یک اسکرول مشترک دارند و پخش‌کننده آن را صفر می‌کند؛ هنگام برگشت، فهرست به همان جا می‌رود
 let _videoListTop = 0;
 function _mediaScroller() { return document.querySelector('#screen-media .md-scroll'); }
@@ -652,10 +688,14 @@ function _mediaScroller() { return document.querySelector('#screen-media .md-scr
 function _restoreVideoList(top) {
     const sc = _mediaScroller(), list = document.getElementById('video-items-list');
     if (!sc || !list) return;
-    if (top != null) sc.scrollTop = top;
+    // کارت «ادامه» ممکن است تازه پیدا شده یا بلندتر شده باشد؛ فهرست نباید به همان اندازه جابه‌جا شود
+    const before = list.offsetTop;
+    _renderVideoContinue();
+    if (top != null) sc.scrollTop = top > before ? top + list.offsetTop - before : top;
+    const mark = _videoMarkId();
     let row = null;
     list.querySelectorAll('.md-item').forEach(el => {
-        const on = !!_vpCur && Number(el.dataset.vid) === Number(_vpCur.id);
+        const on = mark != null && Number(el.dataset.vid) === mark;
         el.classList.toggle('on', on);
         if (on) row = el;
     });
@@ -697,6 +737,7 @@ function _openVideoPlayer(item) {
     if(playerView) { playerView.classList.remove('hidden'); playerView.classList.add('flex'); }
 
     _vpCur = item;
+    _videoLastSet(item);
     document.getElementById('video-player-title').textContent = item.title;
     _setVideoFrame(item.embed_url);
     if (typeof trackView === 'function') trackView('media', 'video', item.id, item.title);
@@ -726,6 +767,8 @@ function _renderVideoItems(pairs) {
     if (!list) return;
     const items = pairs || videoCachedItems.map((v, i) => ({v, i}));
     list.className = _viewClasses('items') + ' w-full';
+    _renderVideoContinue();
+    const mark = _videoMarkId();
     if (!items.length) {
         list.innerHTML = _mdEmpty('fa-calendar-times', 'ویدیویی در این تاریخ وجود ندارد');
         return;
@@ -733,7 +776,7 @@ function _renderVideoItems(pairs) {
     list.innerHTML = items.map(({v}) => {
         const thumb = v.thumbnail || v._catCover || '';
         window._mfTmp['video_' + v.id] = {id: v.id, category_id: v.category_id, title: v.title, description: v.description||'', thumbnail: thumb, _catCover: v._catCover||'', embed_url: v.embed_url||''};
-        return _mdVideoItem(v, { active: !!_vpCur && _vpCur.id === v.id });
+        return _mdVideoItem(v, { active: mark != null && Number(v.id) === mark });
     }).join('');
 }
 
