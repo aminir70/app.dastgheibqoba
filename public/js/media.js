@@ -665,7 +665,7 @@ function _videoMarkId() {
     const id = _currentVideoCatId != null ? _videoLastGet(_currentVideoCatId) : null;
     return id != null ? id : (_vpCur ? Number(_vpCur.id) : null);
 }
-// کارت «ادامه از آخرین قسمت» بالای فهرست یک دسته
+// کارت «ادامه از آخرین بخش مشاهده‌شده» بالای فهرست یک دسته
 function _renderVideoContinue() {
     const box = document.getElementById('video-continue');
     if (!box) return;
@@ -675,7 +675,7 @@ function _renderVideoContinue() {
     box.classList.toggle('hidden', !v);
     box.innerHTML = v ? `<button type="button"${act('click', 'playVideoItem', v.id)} class="md-row md-own w-full">
         <span class="md-own-ic"><i class="fas fa-play"></i></span>
-        <span class="md-tx"><span class="md-d">ادامه از آخرین قسمت</span><b class="md-t">${escHtml(v.title)}</b></span>
+        <span class="md-tx"><span class="md-d">ادامه از آخرین بخش مشاهده‌شده</span><b class="md-t">${escHtml(v.title)}</b></span>
         <i class="fas fa-chevron-left md-go"></i>
     </button>` : '';
 }
