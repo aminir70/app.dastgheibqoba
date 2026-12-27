@@ -10,6 +10,7 @@
 |---|---|---|
 | `library.sqlite` | `sqlite3 .backup` سپس gzip | ۱۴ روز |
 | دیتابیس PostgreSQL چت‌بات (سرویس `db` در `chatbot/`) | `pg_dump` داخل کانتینر سپس gzip؛ اگر docker یا کانتینر در دسترس نباشد هشدار داده می‌شود و بکاپ ادامه پیدا می‌کند | ۱۴ روز |
+| فایل‌های آپلودی چت‌بات (volume `uploads`) | `tar` از کانتینر `api` ← `files/<تاریخ>/chatbot-uploads` | ۷ روز |
 | `.env` و `chatbot/.env` | tar با دسترسی ۰۶۰۰ | ۱۴ روز |
 | `books/`, `public/gallery|covers|content|audio|ticket-files|icons|banners|sliders|logos|img` | `rsync --link-dest` | ۷ روز |
 
@@ -22,6 +23,22 @@
 ```bash
 bash scripts/backup.sh                 # اجرای دستی
 bash scripts/backup.sh --install-cron  # هر شب ۳:۱۷
+```
+
+هر خروجی اول در پوشهٔ موقت ساخته و بررسی می‌شود (`integrity_check` برای SQLite، خط پایانی
+برای `pg_dump`) و فقط اگر سالم بود جای نسخهٔ همان روز می‌نشیند. اگر بخشی ناموفق باشد خط آخر
+`~/backup.log` تعدادش را می‌گوید و کد خروج ۱ است.
+
+**دسترسی به docker:** اگر کاربر cron مستقیم به docker دسترسی نداشته باشد، `sudo -n docker`
+امتحان می‌شود (نیازمند sudo بدون رمز). عضویت در گروه `docker` توصیه نمی‌شود؛ عملاً دسترسی root است.
+
+### آزمون بازیابی (بدون دست زدن به دیتابیس اصلی)
+
+```bash
+T=$(mktemp -d)
+gunzip -c "$(ls ~/backups/db/app-*.sqlite.gz | tail -1)" > "$T/app.sqlite"
+sqlite3 "$T/app.sqlite" "PRAGMA integrity_check; SELECT COUNT(*) FROM books; SELECT COUNT(*) FROM users;"
+rm -r "$T"
 ```
 
 اگر فضای آزاد کمتر از ۲ گیگ باشد، بکاپ فایل‌ها رد می‌شود تا دیسک پر نشود.
