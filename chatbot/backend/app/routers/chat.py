@@ -13,7 +13,7 @@ from ..db import SessionLocal, get_db
 from ..limits import (check_global_budget, check_user_limits, record_usage,
                       user_quota)
 from ..models import Conversation, ConversationMessage, EndUser
-from ..rag import (NOT_FOUND, build_messages, find_ruling, format_sources,
+from ..rag import (NOT_FOUND, build_messages, find_ruling, format_sources, is_smalltalk,
                    looks_not_found, retrieve, rewrite_query,
                    select_cited_sources)
 from ..openai_client import chat_stream
@@ -212,7 +212,10 @@ def chat_endpoint(
 
             # سؤال محاوره‌ای → عبارت رسمی و اصطلاحات رساله (برای جستجو)
             rw_query, rw_keywords, rw_p, rw_c = rewrite_query(s, question, history)
-            chunks, primary_ids, emb_tokens = retrieve(s, retrieval_q, (rw_query, rw_keywords))
+            if is_smalltalk(question, rw_query, rw_keywords):
+                chunks, primary_ids, emb_tokens = [], [], 0
+            else:
+                chunks, primary_ids, emb_tokens = retrieve(s, retrieval_q, (rw_query, rw_keywords))
             context, sources = format_sources(s, chunks, primary_ids)
 
             prices = get_setting(s, "model_prices", {})

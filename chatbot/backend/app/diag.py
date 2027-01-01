@@ -3,13 +3,14 @@
 
     docker compose exec api python -m app.diag
     docker compose exec api python -m app.diag --want 1458 "متن سؤال"
+    docker compose exec api python -m app.diag --answer 3 "متن سؤال"     # سه بار پاسخ هم بساز
 """
 import sys
 
 from .db import SessionLocal
 from .openai_client import chat as chat_once
-from .rag import (REWRITE_PROMPT, _parse_rewrite, _query_terms, find_ruling,
-                  keyword_search, own_label, retrieve, vector_search)
+from .rag import (REWRITE_PROMPT, _parse_rewrite, _query_terms, build_messages,
+                  find_ruling, format_sources, keyword_search, own_label, retrieve, vector_search)
 from .settings_store import get_setting
 from .text_norm import normalize_fa
 
@@ -21,7 +22,11 @@ def _lbl(c):
 
 
 def main(argv):
-    want = None
+    want, answers = None, 0
+    if "--answer" in argv:
+        i = argv.index("--answer")
+        answers = int(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
     if "--want" in argv:
         i = argv.index("--want")
         want = argv[i + 1]
@@ -80,6 +85,13 @@ def main(argv):
         if want:
             hit = any((own_label(c.content) or "").endswith(" " + want) for c, _ in chunks)
             print(f"\n== نتیجه: مسأله {want} {'به مدل می‌رسد ✓' if hit else 'به مدل نمی‌رسد ✗'}")
+        if answers and chunks:
+            context, _ = format_sources(s, chunks, primary)
+            msgs = build_messages(s, [], context, q)
+            model = get_setting(s, "answer_model", "gpt-4o-mini")
+            for n in range(answers):
+                text, p, c = chat_once(model, msgs, float(get_setting(s, "temperature", 0.1)))
+                print(f"\n== پاسخ {n + 1} ({model}، توکن {p}+{c})\n{text}")
     finally:
         s.close()
 

@@ -8,6 +8,7 @@ from functools import reduce
 from sqlalchemy import case, desc, func, or_
 from sqlalchemy.orm import Session
 
+from .defaults import CORE_RULES
 from .models import Chunk, Document
 from .openai_client import chat as chat_once, embed_texts
 from .settings_store import get_setting
@@ -112,6 +113,9 @@ REWRITE_PROMPT = (
     "- در سؤال ارث، وارثان را با نسبتشان به خودِ میت بیان کن، نه با یکدیگر: «ما سه برادر و یک خواهریم و از "
     "پدرمان ارث می‌بریم» → query: «تقسیم ارث میت بین فرزندان: سه پسر و یک دختر»، keywords: "
     '["پسر و دختر", "اولاد", "ارث اولاد", "دو برابر دختر", "طبقه اول"].\n'
+    "- در سؤالِ فراموش شدن، کم یا زیاد شدنِ جزئی از نماز، نام رسمیِ همان جزء و «رکن» را هم بیاور: «رفتم رکوع "
+    "فهمیدم فقط حمد خوندم» → query: «فراموش کردن سوره در نماز و فهمیدن آن بعد از رسیدن به رکوع»، "
+    'keywords: ["حمد و سوره", "فراموش کند", "رکوع بفهمد", "رکن نیست", "قرائت"].\n'
     "- نام آیت‌الله دستغیب، احوال‌پرسی و کلمه‌های محاوره‌ای را در keywords نیاور.\n"
     "- اگر پیام فقط احوال‌پرسی یا تشکر است: {\"query\": \"\", \"keywords\": []}\n"
     "فقط JSON بنویس، بدون هیچ توضیح دیگری."
@@ -120,7 +124,8 @@ REWRITE_PROMPT = (
 
 def _parse_rewrite(text: str):
     """(query, keywords) from the model's JSON reply; tolerant of code fences
-    and stray text. Returns (None, []) when it can't be read."""
+    and stray text. Returns (None, []) when it can't be read; an empty query
+    ("") means the model judged the message to be small talk, not a question."""
     m = re.search(r"\{[\s\S]*\}", text or "")
     if not m:
         return None, []
@@ -136,7 +141,7 @@ def _parse_rewrite(text: str):
             k = normalize_fa(k).strip()
             if 2 <= len(k) <= 40 and k not in kws and k not in _STOP:
                 kws.append(k)
-    return (q or None), kws[:8]
+    return q, kws[:8]
 
 
 def rewrite_query(db: Session, question: str, history=None):
@@ -238,6 +243,59 @@ def find_ruling(db: Session, number: int):
         .order_by(Chunk.id.asc())
         .first()
     )
+
+
+# Many rulings are conditional on a technical term they do not define: "اگر رکنی
+# را فراموش کند ... نماز باطل است". Given only that ruling, the model guessed that
+# the surah is a رکن and told a user their valid prayer was void. Whenever such a
+# ruling (or the question) speaks of the رکن of prayer, the ruling that LISTS
+# them (and the one for parts that are not رکن) must be in the context too.
+_RUKN_RE = re.compile(r"(?<![^\W_])(?:رکن|ارکان)")
+
+
+def _needs_rukn_rulings(asked: str, top_rulings) -> bool:
+    """`asked` = the question with its formal phrasing and keywords. A ruling that
+    merely mentions a رکن in passing must not trigger this for unrelated topics
+    (حج also has ارکان), so for rulings a validity verdict is required too."""
+    asked = normalize_fa(asked or "")
+    if _RUKN_RE.search(asked) and not re.search(r"حج|عمره|طواف", asked):
+        return True
+    if "نماز" not in asked:
+        return False
+    return any("نماز" in t and "باطل" in t and _RUKN_RE.search(t)
+               for t in map(normalize_fa, top_rulings))
+
+
+def rukn_rulings(db: Session):
+    """[(Chunk, filename)]: the ruling that lists the رکن of prayer, and the one
+    for forgetting a part that is NOT a رکن (the counterpart of "اگر رکنی را
+    فراموش کند"). Either may be missing if the documents don't contain it."""
+    norm_content = _norm_content_expr()
+
+    def first(parts, *order):
+        return (
+            db.query(Chunk, Document.filename)
+            .join(Document, Document.id == Chunk.document_id)
+            .filter(Document.status == "ready")
+            .filter(*[norm_content.contains(p) for p in parts])
+            .order_by(*order, func.length(Chunk.content), Chunk.id.asc())
+            .first()
+        )
+
+    counted = norm_content.op("~")(r"(رکن|ارکان)[^\n]{0,60}(پنج|5)\s*(چیز|تا|رکن|مورد)")
+    rows = [
+        first(("نماز", "رکن", "نیت", "تکبیره", "قیام", "رکوع", "سجده"),
+              case((counted, 0), else_=1)),
+        first(("نماز", "رکن نیست فراموش کند", "صحیح است")),
+    ]
+    return [(r[0], r[1]) for r in rows if r]
+
+
+def is_smalltalk(question: str, rw_query, rw_keywords) -> bool:
+    """A message with nothing to search for ("ا"، "سلام"): the rewriter found no
+    question in it AND it has no search term of its own. Searching anyway always
+    returns *some* ruling, which was then shown as the source of a greeting."""
+    return rw_query == "" and not rw_keywords and not _query_terms(normalize_fa(question))
 
 
 def _query_terms(q_norm: str, limit: int = 8):
@@ -406,6 +464,11 @@ def retrieve(db: Session, query: str, rewrite=None):
     # keep primary chunks (up to cap), then fill with neighbors so that
     # content split across chunk boundaries (lists, multi-part answers) stays whole
     chosen = {}
+    asked = " ".join([query, rw_query or "", *(rw_keywords or [])])
+    if _needs_rukn_rulings(asked, [c.content for c, _f in primary[:6]]):
+        for c, f in rukn_rulings(db):
+            chosen[c.id] = (c, f)
+        max_chunks += len(chosen)                     # extra, not instead of a hit
     for c, f in primary:
         if len(chosen) >= max_chunks:
             break
@@ -526,7 +589,9 @@ def select_cited_sources(answer: str, entries, limit: int = 4):
 def build_messages(db: Session, history, context: str, question: str):
     """system prompt + recent history + current question with its context."""
     system_prompt = get_setting(db, "system_prompt", "")
-    messages = [{"role": "system", "content": system_prompt}]
+    # CORE_RULES are appended in code because the prompt is editable: an admin's
+    # customised copy never receives fixes made to the shipped default.
+    messages = [{"role": "system", "content": f"{system_prompt.rstrip()}\n\n{CORE_RULES}"}]
     for h in history:
         messages.append({"role": h.role, "content": h.content})
     messages.append({
