@@ -579,7 +579,7 @@ function saveSelectionToNote() {
 // ====================================================
 // زدن روی نتیجهٔ جستجوی داخل کتاب: برو به صفحه، جستجو را ببند و اگر از فهرست جستجو شده بود متن را باز کن
 // (openReader وقتی متن از قبل باز است کاری نمی‌کند؛ از فهرست، back دوباره فهرست را نشان می‌دهد)
-function goToPageFromSearch(idx){goToPage(idx);closeSearch();openReader();}
+function goToPageFromSearch(idx,q){if(q)_searchHighlightQuery=q;goToPage(idx);closeSearch();openReader();}
 // جلد کتاب نیامد: تصویر پنهان و جلد جایگزین (برادر بعدی) نمایش داده شود
 function bookCoverImgErr(img){img.style.display='none';img.nextElementSibling.style.display='flex';}
 // جستجوی داخل کتاب: از فهرست (کتاب‌خوان بسته) با تم برنامه، از کتاب‌خوان با تم خود کتاب‌خوان باز می‌شود (.sm-app)
@@ -592,11 +592,13 @@ function openSearch(){
 }
 function closeSearch(){document.getElementById('search-modal').classList.add('hidden');document.getElementById('search-modal').classList.remove('flex');}
 function performSearch(){
-    const q=document.getElementById('search-input').value.trim().toLowerCase();if(!q)return;
-    const results=bookData.filter(p=>p.name.toLowerCase().includes(q)||p.text.toLowerCase().includes(q));
+    const q=document.getElementById('search-input').value.trim();if(!q)return;
+    const results=searchPages(bookData,q);
     const c=document.getElementById('search-results');
+    c.scrollTop=0;
     if(!results.length){c.innerHTML='<div class="rd-empty"><span class="rd-empty-ic"><i class="fas fa-search"></i></span><b>نتیجه‌ای یافت نشد</b><p>عبارت دیگری را امتحان کنید.</p></div>';return;}
-    c.innerHTML='<p class="rd-res-n">'+toFa(results.length)+' صفحه پیدا شد</p>'+results.map(p=>{const s=p.text.replace(/<[^>]*>/g,'').substring(0,120);return`<button type="button"${act('click', 'goToPageFromSearch', p.index)} class="rd-res"><span class="rd-res-h"><b>${escHtml(toFa(p.name))}</b><i class="tc-n">صفحهٔ ${toFa(p.index+1)}</i></span><span class="rd-res-s">${escHtml(toFa(s))}...</span></button>`;}).join('');
+    c.innerHTML='<p class="rd-res-n">'+toFa(results.length)+' صفحه پیدا شد</p>'+results.map(p=>`<button type="button"${act('click','goToPageFromSearch',p.index,act.s(q))} class="rd-res"><span class="rd-res-h"><b>${escHtml(toFa(p.name))}</b><i class="tc-n">صفحهٔ ${toFa(p.index+1)}</i></span><span class="rd-res-s">${escHtml(toFa(searchSnippet(p.text,q)))}</span></button>`).join('');
+    _hlQuery(c,q);
 }
 
 // ====================================================
@@ -875,50 +877,17 @@ function copyPageText(){const p=bookData[currentIndex];if(!p)return;navigator.cl
 // ====================================================
 // هایلایت کلمه جستجو (جستجوی سراسری)
 // ====================================================
-function _normIdxToOrigRange(origText, nf, normStart, normLen) {
-    let ni = 0, origStart = 0, origEnd = origText.length, foundStart = false;
-    for (let oi = 0; oi < origText.length; oi++) {
-        if (ni === normStart && !foundStart) { origStart = oi; foundStart = true; }
-        if (ni === normStart + normLen) { origEnd = oi; break; }
-        ni += nf(origText[oi]).length;
-    }
-    if (!foundStart) origStart = 0;
-    return [origStart, origEnd];
+// اول خود عبارت؛ اگر یک‌جا نبود (مثلاً وسطش تگ است) کلمه‌به‌کلمه. اعراب و نیم‌فاصله مهم نیست.
+function _hlQuery(el, query, opts) {
+    const q = toFa(query);   // رقم‌های صفحه فارسی‌اند
+    return highlightQueryIn(el, q, Object.assign({ phrase: true }, opts)) || highlightQueryIn(el, q, opts);
 }
-
 function applySearchHighlight() {
     const tc = document.getElementById('text-content');
     if (!tc || !_searchHighlightQuery) return;
     const query = _searchHighlightQuery;
     _searchHighlightQuery = null;
-    const nf = (typeof _normFa === 'function') ? _normFa : (s => (s||'').toString().toLowerCase());
-    const nq = nf(query);
-    if (!nq || nq.length < 2) return;
-    let firstMark = null, changed = true, iter = 0;
-    while (changed && iter < 300) {
-        changed = false; iter++;
-        const walker = document.createTreeWalker(tc, NodeFilter.SHOW_TEXT);
-        let node;
-        while ((node = walker.nextNode())) {
-            if (node.parentElement && node.parentElement.tagName === 'MARK') continue;
-            const origText = node.textContent;
-            const ni = nf(origText).indexOf(nq);
-            if (ni < 0) continue;
-            const [os, oe] = _normIdxToOrigRange(origText, nf, ni, nq.length);
-            const mark = document.createElement('mark');
-            mark.style.cssText = 'background:#fde047;border-radius:3px;padding:0 2px;color:inherit;';
-            mark.className = 'search-hl';
-            mark.textContent = origText.slice(os, oe);
-            const frag = document.createDocumentFragment();
-            if (os > 0) frag.appendChild(document.createTextNode(origText.slice(0, os)));
-            frag.appendChild(mark);
-            if (oe < origText.length) frag.appendChild(document.createTextNode(origText.slice(oe)));
-            node.parentNode.replaceChild(frag, node);
-            if (!firstMark) firstMark = mark;
-            changed = true; break;
-        }
-    }
-    if (firstMark) setTimeout(() => firstMark.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200);
+    _hlQuery(tc, query, { scroll: true, delay: 200 });
 }
 
 // ====================================================

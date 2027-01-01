@@ -476,7 +476,7 @@ showWPSingleView(postId)   // نمایش پست منفرد
 
 - **کتابخانه:** کارت `_libCard` (جلد ۳:۴، نوار پیشرفت و درصد *زیر* جلد، دکمهٔ `.hx-dl` گوشهٔ جلد؛ `updateDlBtn` برای خانه و کتابخانه یکی است). فیلتر «همه | در حال مطالعه | دانلودشده» (`setLibFilter`، فقط در حافظه؛ از `book_<id>_last_read` و `isBookOffline`؛ بخش خالی و نوارِ تک‌بخشی پنهان). `_renderLibGrid()` شبکه را می‌سازد و با `_libRefresh()` بعد از `closeToc/closeReader` و رفتن به کتابخانه تازه می‌شود. خطای دریافت فهرست بدون کش → `loadErrorHtml(['reloadBooks'])` (`window._booksErr`).
 - **فهرست کتاب:** از تم برنامه (روشن/تاریک سراسری) پیروی می‌کند، نه تم خواندن (دیگر در `applyTheme` نیست). کارت «در حال مطالعه» با کلاس‌های `hx-cont`؛ فصل‌ها `.tc-sea` (aria-expanded)، فصل/صفحهٔ جاری `.cur/.on` با `_syncTocCurrent`.
-- **کتاب‌خوان:** `applyTheme` اتریبیوت `body[data-rtheme]` (light|sepia|dark) را می‌گذارد؛ فقط توکن‌های `#reader-overlay`، `#settings-modal`، `#note-modal`، `#search-modal`، `#share-image-modal` را عوض می‌کند (متن با `--text-color/--title-color` کاربر همان است). جستجوی داخل کتاب وقتی از فهرست باز شود `.sm-app` می‌گیرد و تم برنامه را دارد. ارتفاع‌ها: `--rd-head-h` و `--rd-foot-h` (با `--np-h` سازگار). برگهٔ تنظیمات با `style.transform` باز/بسته می‌شود؛ حالت انتخاب دکمه‌ها کلاس `.on` است (نه کلاس‌های Tailwind).
+- **کتاب‌خوان:** `applyTheme` اتریبیوت `body[data-rtheme]` (light|sepia|dark) را می‌گذارد؛ فقط توکن‌های `#reader-overlay`، `#settings-modal`، `#note-modal`، `#search-modal`، `#share-image-modal` را عوض می‌کند (متن با `--text-color/--title-color` کاربر همان است). جستجوی داخل کتاب وقتی از فهرست باز شود `.sm-app` می‌گیرد و تم برنامه را دارد. ارتفاع‌ها: `--rd-head-h` و `--rd-foot-h` (با `--np-h` سازگار). **جستجوی داخل کتاب** در کلاینت است (`performSearch` → `searchPages/searchSnippet/findNorm` در utils.js): بدون HTML و بدون حساسیت به اعراب/تشدید، ی/ي، نیم‌فاصله و رقم؛ اول عنوان‌ها، بعد متن، و اگر عبارت کامل نبود همهٔ کلمه‌ها. هرگز `includes` خام روی متن کتاب نزنید. تست: `test/find-in-book.test.js`. برگهٔ تنظیمات با `style.transform` باز/بسته می‌شود؛ حالت انتخاب دکمه‌ها کلاس `.on` است (نه کلاس‌های Tailwind).
 
 ---
 
@@ -685,7 +685,7 @@ JWT_SECRET=...
 - `tailwind.config.js` فایل‌های `actions.js` و `dist/actions.min.js` را از content کنار می‌گذارد (فقط نام رویداد
   دارند، نه کلاس؛ وگرنه کلاس `.blur` ساخته می‌شود).
 - `public/sw.js`: بسته‌های JS پیش‌کش نمی‌شوند (network-first و بعد کش در اولین بارگذاری)؛ با تغییر پوستهٔ اپ
-  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v78).
+  شمارهٔ `nashr-*-vNN` را بالا ببرید (فعلاً v79).
 
 **قاعده:** هیچ داده‌ای از API نباید بدون `escHtml` وارد `innerHTML` شود. sanitizer
 سمت سرور یک blacklist است و به‌تنهایی کافی نیست.

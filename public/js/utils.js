@@ -95,10 +95,52 @@ function _hlNormalize(s) {
     }
     return { text: out, map };
 }
+// متن ساده و نرمال‌شده برای «پیدا کردن» (بدون HTML؛ ی/ي، ک/ك، ة/ه، آ/ا، اعراب و تشدید، کشیده، نیم‌فاصله و رقم یکی می‌شوند)
+function plainText(html) {
+    return String(html == null ? '' : html)
+        .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<\/?(p|br|div|li|ul|ol|h[1-6]|tr|td|th|table|blockquote|hr|section)\b[^>]*>/gi, ' ')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/gi, ' ').replace(/&zwnj;/gi, '\u200c').replace(/&quot;/gi, '"').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&');
+}
+function findNorm(s) {
+    return String(s == null ? '' : s).toLowerCase()
+        .replace(/[\u064b-\u0655\u0670\u0640]/g, '')
+        .replace(/[\u064a\u0649]/g, '\u06cc').replace(/\u0643/g, '\u06a9').replace(/\u0629/g, '\u0647').replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+        .replace(/[\u06f0-\u06f9\u0660-\u0669]/g, d => String(d.charCodeAt(0) & 15))
+        .replace(/[\u200c\s]+/g, ' ').trim();
+}
+// جستجو در صفحه‌های یک کتاب ({name, text}): اول صفحه‌هایی که عبارت در عنوانشان است، بعد در متن؛ اگر عبارت کامل
+// هیچ‌جا نبود، صفحه‌هایی که همهٔ کلمه‌ها را دارند. متن نرمال‌شده روی خود صفحه نگه داشته می‌شود (جستجوی بعدی سریع).
+function searchPages(pages, query) {
+    const q = findNorm(query);
+    if (!q) return [];
+    pages.forEach(p => { if (!p._sn) p._sn = { n: findNorm(p.name), t: findNorm(plainText(p.text)) }; });
+    const inName = pages.filter(p => p._sn.n.includes(q));
+    const inText = pages.filter(p => !p._sn.n.includes(q) && p._sn.t.includes(q));
+    if (inName.length || inText.length) return inName.concat(inText);
+    const words = q.split(' ').filter(w => w.length > 1);
+    if (words.length < 2) return [];
+    return pages.filter(p => words.every(w => p._sn.n.includes(w) || p._sn.t.includes(w)));
+}
+// تکه‌ای از متن (با اعراب اصلی) دور اولین یافته؛ اگر در متن نبود، ابتدای متن
+function searchSnippet(html, query, len) {
+    const src = plainText(html).replace(/\s+/g, ' ').trim();
+    const { text, map } = _hlNormalize(src);
+    const q = _hlNormalize(String(query)).text.trim();
+    let at = q ? text.indexOf(q) : -1;
+    if (at < 0) for (const w of q.split(' ')) { if (w.length > 1 && (at = text.indexOf(w)) >= 0) break; }
+    let a = at > 0 ? Math.max(0, map[at] - 40) : 0;
+    if (a) { const sp = src.indexOf(' ', a); if (sp >= 0 && sp < map[at]) a = sp + 1; }   // از وسط کلمه شروع نشود
+    const b = a + (len || 140);
+    return (a ? '… ' : '') + src.slice(a, b) + (b < src.length ? ' …' : '');
+}
+// opts.phrase: خود عبارت یک‌جا (نه کلمه‌به‌کلمه)
 function highlightQueryIn(root, query, opts) {
     if (!root || !query) return null;
     opts = opts || {};
-    const words = [...new Set(_hlNormalize(String(query)).text.split(' ').filter(w => w.length > 1))]
+    const qn = _hlNormalize(String(query)).text.trim();
+    const words = [...new Set((opts.phrase ? [qn] : qn.split(' ')).filter(w => w.length > 1))]
         .sort((a, b) => b.length - a.length);
     if (!words.length) return null;
     const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
